@@ -1,7 +1,10 @@
 /**
  * Phase 2 — experimental Vietnamese tone analysis (Southern-first).
- * Not validated for numerical scores. Never invents tone grades.
+ * Server assess path still withholds numerical scores.
+ * Client coach uses lib/pronunciation/pitchCompare for local heuristic contours.
  */
+
+import { HEURISTIC_ASSESSMENT_LABEL } from "@/lib/pronunciation/coachTypes";
 
 export type ToneAnalysisResult = {
   status: "not_validated" | "unavailable" | "unreliable";
@@ -11,7 +14,7 @@ export type ToneAnalysisResult = {
 };
 
 /**
- * Placeholder for F0 contour extract → normalize → align → compare.
+ * Server-side stub: F0 compare runs in the browser coach.
  * Until native-speaker validation, always withhold numerical tone scores.
  */
 export function analyzeToneExperimental(_args: {
@@ -23,7 +26,7 @@ export function analyzeToneExperimental(_args: {
   return {
     status: "not_validated",
     toneScore: null,
-    tip: "Tone contour analysis is experimental and not shown as a score yet.",
-    experimentalLabel: "Tone assessment pending validation",
+    tip: "Tone contour analysis is heuristic on-device and not shown as a score yet.",
+    experimentalLabel: HEURISTIC_ASSESSMENT_LABEL,
   };
 }
