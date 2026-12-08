@@ -22,8 +22,17 @@ test.describe("Journey C — Pronunciation (mocked provider)", () => {
     await choiceA.click();
     await page.getByRole("button", { name: /^Next$/ }).click();
 
-    await expect(page.getByRole("button", { name: /Record pronunciation/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Play native|Play audio/i }).first()).toBeVisible();
+    // Coach opt-in (Phase 3) or legacy SpeakCompareAssess — either is honest (no fake %)
+    await expect(
+      page.getByText(/Pronunciation coach|Deepgram compares what it heard/i).first(),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page
+        .getByRole("button", {
+          name: /Listen first|Record your pronunciation|Record pronunciation|^Listen$/i,
+        })
+        .first(),
+    ).toBeVisible();
 
     // Continue without recording — no invented score required to progress
     await page.getByRole("button", { name: /^Continue$/ }).click();

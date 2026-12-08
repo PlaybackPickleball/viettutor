@@ -11,7 +11,7 @@ type Props = {
 
 /**
  * Exercise D — ÁMi Lingua pronunciation coach (Listen / Record / Results).
- * Local pitch heuristic only; no invented numerical scores.
+ * Local pitch heuristic + optional Deepgram transcript match; no invented %.
  */
 export function TonePronunciationPractice({ toneId, dialect, baselineHz }: Props) {
   return (
@@ -20,6 +20,8 @@ export function TonePronunciationPractice({ toneId, dialect, baselineHz }: Props
       dialect={dialect}
       baselineHz={baselineHz}
       allowMockPreview
+      enableTranscriptMatch
+      itemId={`tone-say-${toneId}`}
     />
   );
 }

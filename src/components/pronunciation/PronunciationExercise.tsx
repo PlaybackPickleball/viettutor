@@ -10,10 +10,18 @@ import {
   type CoachToneAssessment,
 } from "@/lib/pronunciation/coachTypes";
 import {
+  fusePitchAndTranscript,
+  transcriptMatchLabel,
+} from "@/lib/pronunciation/coachFusion";
+import {
   assessToneHeuristic,
   mockToneAssessment,
   templateSvgPath,
 } from "@/lib/pronunciation/pitchCompare";
+import { assessVietnamesePronunciation } from "@/lib/vi/assessClient";
+import {
+  recordPronunciationAttempt,
+} from "@/lib/vi/assessmentProgress";
 import type { ToneDialect, ToneId } from "@/lib/tones/types";
 import { getToneCard } from "@/lib/tones/catalog";
 
@@ -23,12 +31,19 @@ type Props = {
   toneId: ToneId;
   dialect: ToneDialect;
   baselineHz?: number | null;
-  /** Target utterance for ListenControls. */
+  /** Target utterance for ListenControls + Deepgram expected text. */
   utterance?: string;
   /** Display syllable (hand font). */
   written?: string;
   /** When true, Results can show mock overlay before a real take. */
   allowMockPreview?: boolean;
+  /**
+   * Phase 3: after local pitch, optionally call POST /api/vi/assess for transcript match.
+   * Match / No match shown separately — never blended into %.
+   */
+  enableTranscriptMatch?: boolean;
+  /** Progress item id when recording Deepgram attempts. */
+  itemId?: string;
   onCompleted?: (assessment: CoachToneAssessment) => void;
 };
 
@@ -40,7 +55,7 @@ function formatMs(ms: number): string {
 
 /**
  * Reusable ÁMi Lingua pronunciation coach: Listen → Record → Results.
- * Phase 1 UI + Phase 2 local pitch heuristic (no invented %).
+ * Phase 1–2 UI + local pitch; Phase 3 optional Deepgram transcript match (null scores).
  */
 export function PronunciationExercise({
   toneId,
@@ -49,6 +64,8 @@ export function PronunciationExercise({
   utterance,
   written,
   allowMockPreview = false,
+  enableTranscriptMatch = false,
+  itemId,
   onCompleted,
 }: Props) {
   const card = getToneCard(toneId);
@@ -68,6 +85,7 @@ export function PronunciationExercise({
   );
   const [playKey, setPlayKey] = useState(0);
   const [analyzing, setAnalyzing] = useState(false);
+  const [checkingTranscript, setCheckingTranscript] = useState(false);
 
   const mediaRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -165,6 +183,7 @@ export function PronunciationExercise({
         label: HEURISTIC_ASSESSMENT_LABEL,
         tip: "Unable to assess reliably — please try again (louder, then pause).",
         verdict: "inconclusive",
+        transcript: null,
       });
       setScreen("results");
       return;
@@ -177,11 +196,12 @@ export function PronunciationExercise({
     setAnalyzing(true);
     setScreen("results");
 
+    let pitchResult: CoachToneAssessment;
     try {
       const buf = await blob.arrayBuffer();
       const ctx = new AudioContext();
       const decoded = await ctx.decodeAudioData(buf.slice(0));
-      const result = assessToneHeuristic({
+      pitchResult = assessToneHeuristic({
         toneId,
         dialect,
         channel: decoded.getChannelData(0),
@@ -189,20 +209,54 @@ export function PronunciationExercise({
         baselineHz,
       });
       await ctx.close();
-      setAssessment(result);
-      setPlayKey((k) => k + 1);
-      onCompleted?.(result);
     } catch {
-      setAssessment({
+      pitchResult = {
         ...mockToneAssessment(toneId),
         mode: "heuristic",
         label: HEURISTIC_ASSESSMENT_LABEL,
         tip: "Unable to decode that recording for pitch — replay still works. Try again.",
         verdict: "inconclusive",
-      });
+        transcript: null,
+      };
     } finally {
       setAnalyzing(false);
     }
+
+    let fused = fusePitchAndTranscript(pitchResult, null);
+    setAssessment(fused);
+    setPlayKey((k) => k + 1);
+
+    if (enableTranscriptMatch) {
+      setCheckingTranscript(true);
+      try {
+        const feedback = await assessVietnamesePronunciation({
+          expected: sayText,
+          mime,
+          audio: blob,
+          itemId,
+          dialect: dialect === "northern" ? "northern" : "southern",
+        });
+        fused = fusePitchAndTranscript(pitchResult, feedback);
+        setAssessment(fused);
+        if (itemId) {
+          recordPronunciationAttempt({
+            itemId,
+            expectedText: sayText,
+            dialect: dialect === "northern" ? "northern" : "southern",
+            accuracyScore: null,
+            overallScore: null,
+            toneScore: null,
+            match: feedback.match,
+            recognizedText: feedback.recognizedText,
+            status: feedback.status,
+          });
+        }
+      } finally {
+        setCheckingTranscript(false);
+      }
+    }
+
+    onCompleted?.(fused);
   }
 
   async function startRecording() {
@@ -268,6 +322,7 @@ export function PronunciationExercise({
   const referencePath = assessment.referencePath || templateSvgPath(toneId);
   const showMockBadge =
     assessment.mode === "mock" || (allowMockPreview && !assessment.learnerPath);
+  const matchLabel = transcriptMatchLabel(assessment.transcript);
   const curves = [
     {
       path: referencePath,
@@ -408,9 +463,69 @@ export function PronunciationExercise({
           />
 
           <p className="text-sm leading-relaxed text-ink">{assessment.tip}</p>
+
+          {/* Phase 3: Match / No match — separate from pitch tip; never a % */}
+          {enableTranscriptMatch ? (
+            <div
+              className="rounded-xl bg-ink/[0.04] px-3 py-3"
+              role="status"
+              aria-label="Transcript match"
+            >
+              <div className="mb-1 flex flex-wrap items-center gap-2">
+                <span className="quiet-label">Transcript</span>
+                <span className="rounded-md bg-ink/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-ink/55">
+                  {assessment.transcript?.label ?? "Deepgram · not a score"}
+                </span>
+                {checkingTranscript ? (
+                  <span className="ml-auto text-xs text-ink/45">Checking…</span>
+                ) : matchLabel ? (
+                  <span
+                    className={`ml-auto font-display text-lg ${
+                      matchLabel === "Match"
+                        ? "text-emerald-700"
+                        : matchLabel === "No match"
+                          ? "text-coral"
+                          : "text-ink/50"
+                    }`}
+                  >
+                    {matchLabel}
+                  </span>
+                ) : null}
+              </div>
+              {assessment.transcript?.recognizedText || assessment.transcript?.expectedText ? (
+                <p className="text-xs text-ink/55">
+                  {assessment.transcript.expectedText ? (
+                    <>
+                      Expected{" "}
+                      <span className="font-hand text-base text-ink" lang="vi">
+                        {assessment.transcript.expectedText}
+                      </span>
+                    </>
+                  ) : null}
+                  {assessment.transcript.recognizedText ? (
+                    <>
+                      {" · heard "}
+                      <span className="font-hand text-base text-ink" lang="vi">
+                        {assessment.transcript.recognizedText}
+                      </span>
+                    </>
+                  ) : null}
+                </p>
+              ) : null}
+              {assessment.transcript?.tip ? (
+                <p className="mt-1 text-sm text-ink/80">{assessment.transcript.tip}</p>
+              ) : !checkingTranscript && !assessment.transcript ? (
+                <p className="mt-1 text-xs text-ink/45">
+                  Transcription check skipped or unavailable — pitch tip above is separate.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
           <p className="text-xs text-ink/45">
-            No numerical tone or phonetic score — pitch alone cannot prove accuracy. Tone score:{" "}
-            {assessment.toneScore === null ? "null" : assessment.toneScore}.
+            No numerical tone or phonetic score — pitch and transcript stay separate. Tone score:{" "}
+            {assessment.toneScore === null ? "null" : assessment.toneScore}. Phonetic:{" "}
+            {assessment.phoneticScore === null ? "null" : assessment.phoneticScore}.
           </p>
 
           {error ? <p className="text-sm text-coral">{error}</p> : null}

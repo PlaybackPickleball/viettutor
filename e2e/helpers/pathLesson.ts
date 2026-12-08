@@ -24,6 +24,20 @@ export async function completeCurrentExercise(page: Page) {
     return;
   }
 
+  // speak-compare / Pronunciation coach — before Hear Listen (coach also has Listen).
+  // Do NOT match Hear's disabled "Listen first" gate — only coach / legacy speak UI.
+  const coachOrSpeak =
+    (await page.getByText(/Pronunciation coach/i).isVisible().catch(() => false)) ||
+    (await page
+      .getByRole("button", { name: /Record pronunciation|Record your pronunciation/i })
+      .isVisible()
+      .catch(() => false));
+  if (coachOrSpeak) {
+    await page.getByRole("button", { name: /^Continue$/ }).click();
+    await nextBtn.click();
+    return;
+  }
+
   // hear-sound — start listen
   const listen = page.locator("button.teacher-btn-primary").filter({ hasText: /^Listen$/ });
   if (await listen.isVisible().catch(() => false)) {
@@ -44,13 +58,6 @@ export async function completeCurrentExercise(page: Page) {
     return;
   }
 
-  // speak-compare — continue without a new take
-  if (await page.getByText(/Record pronunciation/i).isVisible().catch(() => false)) {
-    await page.getByRole("button", { name: /^Continue$/ }).click();
-    await nextBtn.click();
-    return;
-  }
-
   // write-trace skip
   const skipTrace = page.getByRole("button", { name: /Skip trace/i });
   if (await skipTrace.isVisible().catch(() => false)) {
@@ -66,7 +73,7 @@ export async function completeCurrentExercise(page: Page) {
   }
   if (
     (await page.getByRole("button", { name: /^Continue$/ }).isVisible().catch(() => false)) &&
-    !(await page.getByText(/Record pronunciation/i).isVisible().catch(() => false))
+    !(await page.getByText(/Pronunciation coach|Record pronunciation/i).isVisible().catch(() => false))
   ) {
     await page.getByRole("button", { name: /^Continue$/ }).click();
     await nextBtn.click();
