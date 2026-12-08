@@ -2,13 +2,21 @@
 
 import { useEffect, useRef, useState } from "react";
 import { SpeakCompareAssess } from "@/components/phonics/path/SpeakCompareAssess";
+import { PronunciationExercise } from "@/components/pronunciation/PronunciationExercise";
 import { speakVietnamese } from "@/lib/audio";
+import { detectToneId } from "@/lib/phonics/engine";
+import { PRONUNCIATION_COACH_OPT_IN } from "@/lib/pronunciation/coachTypes";
 import { packImageUrl, vocabNativePathForWord, type PackWord } from "@/lib/vocabulary";
 
 type Props = {
   word: PackWord;
   /** When false, skip Deepgram speak panel (list preview). */
   withSpeak?: boolean;
+  /**
+   * Opt-in ÁMi pronunciation coach (pitch + Deepgram match).
+   * Defaults to Phase 3 flag; set false to keep legacy SpeakCompareAssess only.
+   */
+  withCoach?: boolean;
   onKnow?: () => void;
   onAgain?: () => void;
   onSpoken?: () => void;
@@ -17,11 +25,12 @@ type Props = {
 
 /**
  * Consistent card: fixed illustration frame (aspect-square), VI + EN, native TTS,
- * optional Deepgram match — no invented scores.
+ * optional coach / Deepgram match — no invented scores.
  */
 export function VocabFlashcard({
   word,
   withSpeak = true,
+  withCoach = PRONUNCIATION_COACH_OPT_IN,
   onKnow,
   onAgain,
   onSpoken,
@@ -94,14 +103,26 @@ export function VocabFlashcard({
 
       {withSpeak ? (
         <div className="mt-4">
-          <SpeakCompareAssess
-            itemId={`pack-${word.id}`}
-            expectedText={word.vi}
-            onPlayNative={() =>
-              void speakVietnamese(word.vi, { nativePath: vocabNativePathForWord(word) })
-            }
-            onPracticed={onSpoken}
-          />
+          {withCoach ? (
+            <PronunciationExercise
+              toneId={detectToneId(word.vi)}
+              dialect="southern"
+              utterance={word.vi}
+              written={word.vi}
+              enableTranscriptMatch
+              itemId={`pack-${word.id}`}
+              onCompleted={() => onSpoken?.()}
+            />
+          ) : (
+            <SpeakCompareAssess
+              itemId={`pack-${word.id}`}
+              expectedText={word.vi}
+              onPlayNative={() =>
+                void speakVietnamese(word.vi, { nativePath: vocabNativePathForWord(word) })
+              }
+              onPracticed={onSpoken}
+            />
+          )}
         </div>
       ) : null}
 

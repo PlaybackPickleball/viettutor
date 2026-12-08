@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { normalizeViWord, wordsMatch } from "@/lib/vi/feedback";
+import {
+  fromDeepgramTranscript,
+  normalizeViWord,
+  wordsMatch,
+  type ViPronunciationFeedback,
+} from "@/lib/vi/feedback";
 import { normalizeToBaseline } from "@/lib/tones/pitch";
+import {
+  assertFusionHonesty,
+  fusePitchAndTranscript,
+  transcriptMatchLabel,
+} from "./coachFusion";
 import {
   HEURISTIC_ASSESSMENT_LABEL,
   MOCK_ASSESSMENT_LABEL,
@@ -133,5 +143,112 @@ describe("feedback rules · Southern merger", () => {
     expect(expectedToneIds("nga", "southern")).toEqual(["hoi", "nga"]);
     expect(expectedToneIds("hoi", "northern")).toEqual(["hoi"]);
     expect(expectedToneIds("sac", "southern")).toEqual(["sac"]);
+  });
+});
+
+describe("Phase 3 fusion honesty", () => {
+  const pitch = mockToneAssessment("sac");
+
+  it("keeps toneScore / phoneticScore null when fusing a Match", () => {
+    const dg = fromDeepgramTranscript({
+      expected: "má",
+      httpOk: true,
+      transcript: "má",
+      confidence: 0.92,
+    });
+    expect(dg.match).toBe(true);
+    const fused = fusePitchAndTranscript(pitch, dg);
+    expect(fused.toneScore).toBeNull();
+    expect(fused.phoneticScore).toBeNull();
+    expect(fused.transcript?.match).toBe(true);
+    expect(transcriptMatchLabel(fused.transcript)).toBe("Match");
+    // Pitch tip unchanged; match lives on transcript only.
+    expect(fused.tip).toBe(pitch.tip);
+    expect(fused.tip).not.toMatch(/Match|No match/i);
+    expect(fused.transcript?.tip).toMatch(/Match/i);
+    expect(fused.tip).not.toMatch(/\b\d{1,3}%\b/);
+    expect(fused.transcript?.tip).not.toMatch(/\b\d{1,3}%\b/);
+    expect(() => assertFusionHonesty(fused)).not.toThrow();
+  });
+
+  it("keeps Match separate from pitch on No match — never maps confidence to %", () => {
+    const dg = fromDeepgramTranscript({
+      expected: "má",
+      httpOk: true,
+      transcript: "ma",
+      confidence: 0.88,
+    });
+    expect(dg.match).toBe(false);
+    const fused = fusePitchAndTranscript(
+      {
+        ...pitch,
+        mode: "heuristic",
+        label: HEURISTIC_ASSESSMENT_LABEL,
+        verdict: "plausible",
+        tip: "Contour looks like sắc — heuristic only.",
+      },
+      dg,
+    );
+    expect(fused.toneScore).toBeNull();
+    expect(fused.phoneticScore).toBeNull();
+    expect(fused.verdict).toBe("plausible");
+    expect(transcriptMatchLabel(fused.transcript)).toBe("No match");
+    expect(fused.tip).toMatch(/Contour looks like/i);
+    expect(fused.tip).not.toMatch(/No match/i);
+    expect(fused.transcript?.tip).toMatch(/No match/i);
+    // Confidence must not appear as a displayed score field.
+    expect(fused).not.toHaveProperty("accuracyScore");
+    expect(String(JSON.stringify(fused))).not.toMatch(/"toneScore":\s*\d/);
+    expect(String(JSON.stringify(fused))).not.toMatch(/"phoneticScore":\s*\d/);
+  });
+
+  it("null transcript leaves pitch-only assessment with null scores", () => {
+    const fused = fusePitchAndTranscript(pitch, null);
+    expect(fused.transcript).toBeNull();
+    expect(fused.toneScore).toBeNull();
+    expect(fused.phoneticScore).toBeNull();
+    expect(transcriptMatchLabel(fused.transcript)).toBeNull();
+    expect(fused.label).toBe(MOCK_ASSESSMENT_LABEL);
+  });
+
+  it("low Deepgram confidence → Unavailable match, still null scores", () => {
+    const dg = fromDeepgramTranscript({
+      expected: "má",
+      httpOk: true,
+      transcript: "má",
+      confidence: 0.1,
+    });
+    expect(dg.match).toBeNull();
+    expect(dg.status).toBe("low_confidence");
+    const fused = fusePitchAndTranscript(pitch, dg);
+    expect(fused.toneScore).toBeNull();
+    expect(fused.phoneticScore).toBeNull();
+    expect(transcriptMatchLabel(fused.transcript)).toBe("Unavailable");
+    expect(fused.transcript?.tip).not.toMatch(/\b\d{1,3}%\b/);
+  });
+
+  it("assertFusionHonesty rejects invented percentages", () => {
+    const bad: typeof pitch = {
+      ...pitch,
+      tip: "You scored 87% on tone",
+    };
+    expect(() => assertFusionHonesty(bad)).toThrow(/percentage/i);
+
+    const badTranscript = fusePitchAndTranscript(pitch, {
+      status: "match",
+      provider: "deepgram",
+      scoringAvailable: false,
+      suitableForAutoGrade: true,
+      overallScore: null,
+      accuracyScore: null,
+      fluencyScore: null,
+      expectedText: "má",
+      recognizedText: "má",
+      match: true,
+      tip: "Match at 94% confidence",
+      toneScore: null,
+      toneStatus: "not_validated",
+    } satisfies ViPronunciationFeedback);
+    expect(() => assertFusionHonesty(badTranscript)).toThrow(/percentage/i);
   });
 });

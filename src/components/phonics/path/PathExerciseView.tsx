@@ -5,12 +5,14 @@ import { LetterTraceCanvas } from "@/components/LetterTraceCanvas";
 import { ListenControls } from "@/components/ListenControls";
 import { StrokeDemo } from "@/components/StrokeDemo";
 import { SpeakCompareAssess } from "@/components/phonics/path/SpeakCompareAssess";
+import { PronunciationExercise } from "@/components/pronunciation/PronunciationExercise";
 import { SyllableBuilder } from "@/components/phonics/SyllableBuilder";
 import { WordArt } from "@/components/phonics/WordArt";
 import { WordGloss } from "@/components/phonics/WordGloss";
 import { ViDiacriticHelper } from "@/components/vi/ViDiacriticHelper";
 import { alphabetNativePathForGrapheme } from "@/lib/alphabetAudio";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
+import { detectToneId } from "@/lib/phonics/engine";
 import {
   EXERCISE_TYPE_LABEL,
   STEP_ROLE_LABEL,
@@ -19,6 +21,7 @@ import {
   type PathExercise,
 } from "@/lib/phonics/learningPath";
 import { resolveWordArt } from "@/lib/phonics/wordArt";
+import { PRONUNCIATION_COACH_OPT_IN } from "@/lib/pronunciation/coachTypes";
 import { gradeTypedVi } from "@/lib/vocabulary/mastery/typing";
 
 type Props = {
@@ -239,18 +242,38 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
               </p>
             )
           ) : null}
-          <SpeakCompareAssess
-            itemId={exercise.id}
-            expectedText={exercise.targetWritten || exercise.audioUtterance || ""}
-            onPlayNative={() => void playAudio(false)}
-            onPracticed={() => {
-              if (!solved) {
-                finishUngraded(
-                  "Practice saved — Deepgram match when configured; otherwise compare by ear.",
-                );
-              }
-            }}
-          />
+          {PRONUNCIATION_COACH_OPT_IN ? (
+            <PronunciationExercise
+              toneId={detectToneId(
+                exercise.targetWritten || exercise.audioUtterance || "ma",
+              )}
+              dialect="southern"
+              utterance={exercise.audioUtterance || exercise.targetWritten || ""}
+              written={exercise.targetWritten || undefined}
+              enableTranscriptMatch
+              itemId={exercise.id}
+              onCompleted={() => {
+                if (!solved) {
+                  finishUngraded(
+                    "Practice saved — pitch tip + Deepgram match when configured; never a fake %.",
+                  );
+                }
+              }}
+            />
+          ) : (
+            <SpeakCompareAssess
+              itemId={exercise.id}
+              expectedText={exercise.targetWritten || exercise.audioUtterance || ""}
+              onPlayNative={() => void playAudio(false)}
+              onPracticed={() => {
+                if (!solved) {
+                  finishUngraded(
+                    "Practice saved — Deepgram match when configured; otherwise compare by ear.",
+                  );
+                }
+              }}
+            />
+          )}
           {!solved ? (
             <button
               type="button"

@@ -13,12 +13,19 @@ export type {
   AssessmentMode,
   CoachToneAssessment,
   ContourVerdict,
+  TranscriptMatchInfo,
 } from "./coachTypes";
 export {
   HEURISTIC_ASSESSMENT_LABEL,
   MOCK_ASSESSMENT_LABEL,
+  PRONUNCIATION_COACH_OPT_IN,
   VALIDATED_ASSESSMENT_LABEL,
 } from "./coachTypes";
+export {
+  assertFusionHonesty,
+  fusePitchAndTranscript,
+  transcriptMatchLabel,
+} from "./coachFusion";
 export {
   assessToneHeuristic,
   contourConfidence,
