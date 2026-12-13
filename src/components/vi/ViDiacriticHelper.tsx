@@ -3,6 +3,7 @@
 import { COMBINED_DIACRITICS } from "@/lib/tones/diacritics";
 
 /** Compact helper for adult beginners typing Vietnamese diacritics on mobile/desktop. */
+/** Base inserts — combined marks (ắ ầ ế ộ ớ ữ) live only in the Combined row. */
 const INSERTS = [
   "ă",
   "â",
@@ -18,13 +19,11 @@ const INSERTS = [
   "ạ",
   "é",
   "è",
-  "ế",
   "ề",
   "ó",
   "ò",
   "ố",
   "ồ",
-  "ớ",
   "ờ",
   "ú",
   "ù",
@@ -32,8 +31,10 @@ const INSERTS = [
   "ừ",
 ] as const;
 
-/** Combined vowel + tone marks (ắ ầ ế ộ ớ ữ) — teaching / typing set. */
-const COMBINED = COMBINED_DIACRITICS.map((c) => c.letter);
+/** Combined vowel + tone marks — no overlap with INSERTS keys. */
+const COMBINED = COMBINED_DIACRITICS.map((c) => c.letter).filter(
+  (ch) => !(INSERTS as readonly string[]).includes(ch),
+);
 
 type Props = {
   onInsert: (ch: string) => void;

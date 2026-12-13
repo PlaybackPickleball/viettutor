@@ -50,7 +50,7 @@ describe("course selection", () => {
     expect(store.snapshot()[COURSE_KEY]).toBeUndefined();
   });
 
-  it("shows the welcome chooser even when Vietnamese progress already exists", () => {
+  it("keeps loadCourse unset until chosen, without wiping Vietnamese progress", () => {
     const mem = installBrowserStorage();
     const seeded = loadProgress();
     seeded.practiceDates = [new Date().toISOString().slice(0, 10)];
@@ -76,6 +76,25 @@ describe("course selection", () => {
     expect(loadCourse(store).record?.active).toBe("en_to_vi");
     expect(mem.get("ami-lingua.progress.v2")).toBe(before);
     expect(loadProgress().letters.a.attempts).toBe(4);
+  });
+
+  it("auto-applies Vietnamese when only VI progress exists", async () => {
+    const { resolveCourseEntry } = await import("./store");
+    const mem = installBrowserStorage();
+    const seeded = loadProgress();
+    seeded.letters.a = { ...seeded.letters.a, heard: true };
+    saveProgress(seeded);
+    const store = {
+      getItem: (key: string) => mem.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        mem.set(key, value);
+      },
+    };
+    const before = mem.get("ami-lingua.progress.v2");
+    const resolved = resolveCourseEntry(store);
+    expect(resolved.record?.active).toBe("en_to_vi");
+    expect(resolved.autoApplied).toBe(true);
+    expect(mem.get("ami-lingua.progress.v2")).toBe(before);
   });
 
   it("keeps both courses when the learner switches", () => {

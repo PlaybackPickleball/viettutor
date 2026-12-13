@@ -118,6 +118,8 @@ export function BottomNav() {
             <Link
               key={item.label}
               href={item.href}
+              aria-current={active ? "page" : undefined}
+              aria-label={item.label}
               className={`flex min-w-[3.5rem] flex-col items-center gap-1 rounded-xl px-1.5 py-1.5 text-[10px] sm:min-w-[4.25rem] sm:px-2 sm:text-[11px] ${
                 active ? "text-coral" : "text-ink/45 hover:text-ink/70"
               }`}

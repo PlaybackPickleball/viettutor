@@ -14,7 +14,9 @@ import {
   markJourneyLessonComplete,
   nextJourneyEngineLesson,
 } from "@/lib/journey";
-import { loadPathProgress, recordExerciseResult } from "@/lib/phonics/learningPath";
+import { browserStore } from "@/lib/experience/store";
+import { loadResume, touchGuidedActivity } from "@/lib/experience/resume";
+import { loadPathProgress, recordExerciseResult, starsText } from "@/lib/phonics/learningPath";
 import type { LearningLesson } from "@/lib/phonics/learningPath/types";
 
 /** Reusable journey lesson player — same exercise UI as Đánh Vần path. */
@@ -47,12 +49,22 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
     );
     setLocked(status === "locked");
     setReplay(status === "completed");
-    setExIndex(0);
+    const resume = loadResume(browserStore());
+    const saved =
+      resume.guided?.lessonId === lesson.id &&
+      typeof resume.guided.exerciseIndex === "number" &&
+      resume.guided.exerciseIndex > 0 &&
+      resume.guided.exerciseIndex < lesson.exercises.length &&
+      status !== "completed"
+        ? resume.guided.exerciseIndex
+        : 0;
+    setExIndex(saved);
     setFinished(false);
     correctRef.current = 0;
     gradedRef.current = 0;
+    touchGuidedActivity(browserStore(), lesson.id, saved);
     setReady(true);
-  }, [lesson.id, lesson.order, lesson.titleEn, lesson.durationMin, unitId]);
+  }, [lesson.id, lesson.order, lesson.titleEn, lesson.durationMin, lesson.exercises.length, unitId]);
 
   const next = nextJourneyEngineLesson(lesson.id);
   const exercise = lesson.exercises[exIndex];
@@ -91,10 +103,13 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
   function handleContinue() {
     if (exIndex + 1 >= lesson.exercises.length) {
       markJourneyLessonComplete(lesson.id);
+      touchGuidedActivity(browserStore(), lesson.id, 0);
       setFinished(true);
       return;
     }
-    setExIndex((i) => i + 1);
+    const nextIndex = exIndex + 1;
+    setExIndex(nextIndex);
+    touchGuidedActivity(browserStore(), lesson.id, nextIndex);
   }
 
   if (finished) {
@@ -112,9 +127,11 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
             ? "Replay stamped — completed lessons stay reviewable."
             : "Nice work — unlock the next lesson."}
         </p>
-        <p className="mt-6 text-center text-3xl tracking-widest text-coral">
-          {"★".repeat(stars)}
-          <span className="text-ink/20">{"★".repeat(Math.max(0, 3 - stars))}</span>
+        <p
+          className="mt-6 text-center text-3xl tracking-widest text-coral"
+          aria-label={`${stars} of 3 stars`}
+        >
+          {starsText(stars)}
         </p>
         <p className="mt-2 text-center text-sm text-ink/50">
           Stars reflect exercise accuracy — not a pronunciation score. Tone skills enter SRS.

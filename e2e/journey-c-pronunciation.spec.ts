@@ -13,7 +13,7 @@ test.describe("Journey C — Pronunciation (mocked provider)", () => {
     await page.goto("/danh-van/path/w0-l01");
     // Hear → Recognize → Say: finish Hear (auto-advance), pick Recognize, assert Say
     await page.locator("button.teacher-btn-primary", { hasText: /^Listen$/ }).click();
-    await page.getByRole("button", { name: /^I heard it$/i }).click();
+    await page.getByRole("button", { name: /Continue → Recognize/i }).click();
     // No separate Next after Hear — Recognize MCQ should appear
     await expect(page.getByRole("button", { name: /^Next$/ })).toHaveCount(0);
 
@@ -36,7 +36,7 @@ test.describe("Journey C — Pronunciation (mocked provider)", () => {
     ).toBeVisible();
 
     // Skip speaking without recording — advances directly (no invented score, no Next)
-    await page.getByRole("button", { name: /^Skip speaking$/ }).click();
+    await page.getByRole("button", { name: /Skip speaking/i }).click();
     await expect(page.getByRole("button", { name: /^Next$/ })).toHaveCount(0);
     await expect(
       page.getByText(/Type what you heard|Pronunciation coach/i).first(),
