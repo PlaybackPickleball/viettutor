@@ -19,6 +19,8 @@ type Props = {
   onPlayingChange: (playing: boolean) => void;
   onDuration?: (sec: number) => void;
   onEnded?: () => void;
+  /** Fired when media cannot load or play — never leave a silent “playing” UI. */
+  onPlaybackError?: (message: string) => void;
   seekTo?: number | null;
   seekNonce?: number;
 };
@@ -39,6 +41,7 @@ export function KaraokePlayer({
   onPlayingChange,
   onDuration,
   onEnded,
+  onPlaybackError,
   seekTo,
   seekNonce = 0,
 }: Props) {
@@ -46,12 +49,21 @@ export function KaraokePlayer({
   const rafRef = useRef<number | null>(null);
   const loopRef = useRef(loop);
   const durationRef = useRef(durationSec);
+  const stallTimerRef = useRef<number | null>(null);
+  const onPlaybackErrorRef = useRef(onPlaybackError);
+  onPlaybackErrorRef.current = onPlaybackError;
   loopRef.current = loop;
   durationRef.current = durationSec;
 
   useEffect(() => {
-    const audio = new Audio(audioUrl);
+    const audio = new Audio();
+    // Help browsers pick a decoder when the stream omits a useful extension.
     audio.preload = "auto";
+    try {
+      audio.setAttribute("playsinline", "true");
+    } catch {
+      /* */
+    }
     const el = audio as HTMLMediaElement & {
       preservesPitch?: boolean;
       mozPreservesPitch?: boolean;
@@ -84,6 +96,10 @@ export function KaraokePlayer({
       onPlayingChange(false);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
+      if (stallTimerRef.current != null) {
+        window.clearTimeout(stallTimerRef.current);
+        stallTimerRef.current = null;
+      }
       onTime(audio.currentTime);
     };
     const onSeeked = () => onTime(audio.currentTime);
@@ -97,21 +113,35 @@ export function KaraokePlayer({
       onPlayingChange(false);
       onEnded?.();
     };
+    const onError = () => {
+      onPlayingChange(false);
+      onPlaybackErrorRef.current?.(
+        "Track unavailable right now — retry, or use greeting replay instead.",
+      );
+    };
 
     audio.addEventListener("play", onPlay);
     audio.addEventListener("pause", onPause);
     audio.addEventListener("seeked", onSeeked);
     audio.addEventListener("loadedmetadata", onMeta);
     audio.addEventListener("ended", onEnd);
+    audio.addEventListener("error", onError);
+
+    audio.src = audioUrl;
+    audio.load();
 
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (stallTimerRef.current != null) window.clearTimeout(stallTimerRef.current);
       audio.pause();
       audio.removeEventListener("play", onPlay);
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("seeked", onSeeked);
       audio.removeEventListener("loadedmetadata", onMeta);
       audio.removeEventListener("ended", onEnd);
+      audio.removeEventListener("error", onError);
+      audio.removeAttribute("src");
+      audio.load();
       audioRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -133,12 +163,79 @@ export function KaraokePlayer({
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    if (playing) {
-      void audio.play().catch(() => onPlayingChange(false));
-    } else {
+
+    if (!playing) {
       audio.pause();
+      if (stallTimerRef.current != null) {
+        window.clearTimeout(stallTimerRef.current);
+        stallTimerRef.current = null;
+      }
+      return;
     }
-  }, [playing, onPlayingChange]);
+
+    let cancelled = false;
+
+    const waitForCanPlay = () =>
+      new Promise<void>((resolve, reject) => {
+        if (audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+          resolve();
+          return;
+        }
+        const onReady = () => {
+          cleanup();
+          resolve();
+        };
+        const onErr = () => {
+          cleanup();
+          reject(new Error("load"));
+        };
+        const cleanup = () => {
+          audio.removeEventListener("canplay", onReady);
+          audio.removeEventListener("error", onErr);
+        };
+        audio.addEventListener("canplay", onReady, { once: true });
+        audio.addEventListener("error", onErr, { once: true });
+        // Nudge decode when the element was created before the stream responded.
+        if (audio.readyState === 0) audio.load();
+      });
+
+    void (async () => {
+      try {
+        await waitForCanPlay();
+        if (cancelled) return;
+        await audio.play();
+        if (cancelled) return;
+        // Stall guard: silent/blocked media can sit at 0:00 while “playing”.
+        const startedAt = audio.currentTime;
+        stallTimerRef.current = window.setTimeout(() => {
+          const a = audioRef.current;
+          if (!a || a.paused) return;
+          if (a.currentTime <= startedAt + 0.05) {
+            a.pause();
+            onPlayingChange(false);
+            onPlaybackErrorRef.current?.(
+              "Playback didn’t advance — retry, or hide this bonus and use greeting replay.",
+            );
+          }
+        }, 2200);
+      } catch (err) {
+        if (cancelled) return;
+        onPlayingChange(false);
+        const name = err instanceof DOMException ? err.name : "";
+        if (name === "NotAllowedError") {
+          onPlaybackErrorRef.current?.("Tap Play again — the browser blocked autoplay.");
+        } else {
+          onPlaybackErrorRef.current?.(
+            "Track unavailable right now — retry, or use greeting replay instead.",
+          );
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [playing, onPlayingChange, audioUrl, trackId]);
 
   useEffect(() => {
     if (seekTo == null || Number.isNaN(seekTo)) return;

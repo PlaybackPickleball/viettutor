@@ -338,6 +338,10 @@ export function SingPlayerClient({ songId }: { songId: string }) {
           onDuration={(sec) => setDurationSec(sec)}
           onPlayingChange={setPlaying}
           onEnded={() => markSingMode(song.id, mode)}
+          onPlaybackError={(message) => {
+            setGateError(message);
+            setPlaying(false);
+          }}
         />
       ) : null}
 
