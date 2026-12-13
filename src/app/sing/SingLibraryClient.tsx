@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
-import { getKaraokeSong } from "@/lib/karaoke/catalog";
+import { hasApprovedKaraoke } from "@/lib/karaoke/catalog";
 import {
   isKaraokeHookTouched,
   listKaraokeCurriculumHooks,
@@ -99,7 +99,7 @@ function SongCard({
   progress?: SingProgress;
   saved?: boolean;
 }) {
-  const karaoke = Boolean(getKaraokeSong(song.id));
+  const karaoke = hasApprovedKaraoke(song.id);
   const ready = canPlayAudio(song) || karaoke;
   const href = `/sing/${song.id}`;
   return (

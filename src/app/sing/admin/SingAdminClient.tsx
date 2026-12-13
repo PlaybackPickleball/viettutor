@@ -20,6 +20,79 @@ import type {
   VocalType,
 } from "@/lib/sing/types";
 
+const MASTER_UPLOAD_SONGS = [
+  { id: "xin-chao-moi-ngay", label: "Xin chào mỗi ngày" },
+  { id: "hat-mua-vuong-van", label: "Hạt Mưa Vương Vấn" },
+  { id: "ngay-mai-nguoi-ta-lay-chong", label: "Ngày Mai Người Ta Lấy Chồng" },
+] as const;
+
+function MasterUploadPanel() {
+  const [status, setStatus] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function upload(songId: string, file: File | null) {
+    if (!file) return;
+    setBusyId(songId);
+    setStatus(null);
+    try {
+      const form = new FormData();
+      form.set("file", file, file.name);
+      const res = await fetch(`/api/sing/masters/${encodeURIComponent(songId)}`, {
+        method: "PUT",
+        body: form,
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        byteLength?: number;
+      };
+      if (!res.ok || !data.ok) {
+        setStatus(data.error || `Upload failed (${res.status})`);
+        return;
+      }
+      setStatus(`Stored ${songId} (${data.byteLength ?? file.size} bytes) for gated streaming.`);
+    } catch {
+      setStatus("Upload failed — check you are signed in as Sing admin.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <section className="ami-card mt-6 px-4 py-5">
+      <h2 className="font-display text-xl text-ink">Licensed master storage</h2>
+      <p className="mt-2 text-sm text-ink/55">
+        Masters are not shipped in the public app bundle. Upload each approved master once; playback
+        stays on <code>/api/sing/stream</code> after identity checks.
+      </p>
+      <ul className="mt-4 space-y-3">
+        {MASTER_UPLOAD_SONGS.map((song) => (
+          <li key={song.id} className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-sm text-ink" lang="vi">
+              {song.label}
+            </span>
+            <label className="teacher-btn-secondary inline-flex cursor-pointer items-center justify-center px-3 py-2 text-sm">
+              {busyId === song.id ? "Uploading…" : "Choose audio"}
+              <input
+                type="file"
+                accept="audio/mpeg,audio/wav,audio/mp4,audio/ogg,.mp3,.wav,.m4a,.ogg"
+                className="sr-only"
+                disabled={busyId !== null}
+                onChange={(e) => {
+                  const file = e.target.files?.[0] ?? null;
+                  e.target.value = "";
+                  void upload(song.id, file);
+                }}
+              />
+            </label>
+          </li>
+        ))}
+      </ul>
+      {status ? <p className="mt-3 text-xs text-ink/55">{status}</p> : null}
+    </section>
+  );
+}
+
 export function SingAdminClient() {
   const [drafts, setDrafts] = useState<MusicStudioDraft[]>([]);
   const [audit, setAudit] = useState<RightsAuditEntry[]>([]);
@@ -92,6 +165,8 @@ export function SingAdminClient() {
         Admin workflow for original educational songs and rights documentation. Never upload
         unlicensed commercial masters or lyrics.
       </p>
+
+      <MasterUploadPanel />
 
       <section className="ami-card mt-6 px-4 py-5">
         <h2 className="font-display text-xl text-ink">Bilingual karaoke synchronization</h2>

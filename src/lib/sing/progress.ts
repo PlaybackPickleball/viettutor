@@ -1,4 +1,4 @@
-import { getKaraokeSong } from "@/lib/karaoke/catalog";
+import { hasApprovedKaraoke } from "@/lib/karaoke/catalog";
 import { normalizeStoredMode } from "./modes";
 import type { PracticeHistoryEntry, SingMode, SingProgress } from "./types";
 
@@ -101,7 +101,7 @@ export const KARAOKE_MODE_COUNT = 3;
 export const KARAOKE_MODE_IDS: SingMode[] = ["understand", "sing", "speak"];
 
 export function isKaraokeCatalogSong(songId: string): boolean {
-  return Boolean(getKaraokeSong(songId));
+  return hasApprovedKaraoke(songId);
 }
 
 export function modeSlotCountForSong(songId: string): number {

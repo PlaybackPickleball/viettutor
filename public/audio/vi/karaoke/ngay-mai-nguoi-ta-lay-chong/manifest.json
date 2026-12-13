@@ -1,6 +1,6 @@
 {
   "songId": "ngay-mai-nguoi-ta-lay-chong",
-  "source": "/audio/vi/karaoke/ngay-mai-nguoi-ta-lay-chong/source/quang-toan-learn-lines.mp3",
+  "source": "private-media/ami-sing/karaoke-source/quang-toan-learn-lines.mp3 (gitignored; not publicly served)",
   "voice": "Quang Toan - Deep Vietnamese Storyteller (ElevenLabs)",
   "detect": {
     "noiseDb": -32,

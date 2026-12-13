@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { promises as fs } from "fs";
 import { beginAlignJob, endAlignJob, MAX_ALIGN_UPLOAD_BYTES } from "@/lib/karaoke/alignGuard";
 import { requireSingAdmin } from "@/lib/karaoke/adminAuth";
-import { getFixtureKaraokeSong } from "@/lib/karaoke/catalog";
+import { getFixtureKaraokeSong } from "@/lib/karaoke/catalog.server";
 import { runForcedAlignmentJob } from "@/lib/karaoke/pipelineServer";
 import { parseSafeSongId } from "@/lib/karaoke/safeId";
 import {

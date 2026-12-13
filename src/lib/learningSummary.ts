@@ -13,8 +13,12 @@ import {
 } from "@/lib/progress";
 import { loadPhonicsProgress, phonicsMastery } from "@/lib/phonics";
 import { loadPathProgress, pathMastery } from "@/lib/phonics/learningPath";
-import { listKaraokeSongs } from "@/lib/karaoke/catalog";
+import {
+  APPROVED_KARAOKE_LINE_TOTALS,
+  APPROVED_KARAOKE_SONG_IDS,
+} from "@/lib/karaoke/approvedIds";
 import { getLearnLyricsProgress } from "@/lib/sing/learnLyrics/progress";
+import { getSong } from "@/lib/sing/catalog";
 import {
   loadPracticeHistory,
   loadSingProgress,
@@ -74,8 +78,6 @@ export function buildProgressSummary(
   const pathState = loadPathProgress();
   const vocab = loadVocab();
   const sing = loadSingProgress();
-  const karaoke = listKaraokeSongs();
-
   let modesCompletedTotal = 0;
   let modeSlots = 0;
   let vocabSaved = 0;
@@ -88,13 +90,14 @@ export function buildProgressSummary(
     vocabSaved += p.vocabSaved ?? 0;
   }
 
-  const learnSongs = karaoke.map((s) => {
-    const lp = getLearnLyricsProgress(s.id);
+  const learnSongs = APPROVED_KARAOKE_SONG_IDS.map((id) => {
+    const lp = getLearnLyricsProgress(id);
+    const song = getSong(id);
     return {
-      songId: s.id,
-      title: s.title,
+      songId: id,
+      title: song?.title ?? id,
       completed: lp.completedLineIds.length,
-      total: s.lines.length,
+      total: APPROVED_KARAOKE_LINE_TOTALS[id],
     };
   });
   const sentencesCompleted = learnSongs.reduce((a, s) => a + s.completed, 0);

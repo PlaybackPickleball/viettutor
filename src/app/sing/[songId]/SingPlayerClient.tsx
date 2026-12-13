@@ -11,7 +11,7 @@ import { LocalMp3Importer } from "@/components/LocalMp3Importer";
 import { LyricTimingEditor } from "@/components/LyricTimingEditor";
 import { SingSpeakMic } from "@/components/SingSpeakMic";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
-import { getKaraokeSong, registerKaraokeOverride } from "@/lib/karaoke/catalog";
+import { registerKaraokeOverride } from "@/lib/karaoke/catalog";
 import type { KaraokeSong } from "@/lib/karaoke/types";
 import { getSong } from "@/lib/sing/catalog";
 import { isLocalAssetSong, isSingDevMode } from "@/lib/sing/devMode";
@@ -49,9 +49,7 @@ const SPEEDS = [0.75, 1, 1.25] as const;
 export function SingPlayerClient({ songId }: { songId: string }) {
   const router = useRouter();
   const song = useMemo(() => getSong(songId), [songId]);
-  const [karaokeDoc, setKaraokeDoc] = useState<KaraokeSong | undefined>(() =>
-    getKaraokeSong(songId),
-  );
+  const [karaokeDoc, setKaraokeDoc] = useState<KaraokeSong | undefined>(undefined);
 
   useEffect(() => {
     let cancelled = false;
