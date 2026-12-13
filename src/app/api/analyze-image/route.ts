@@ -18,7 +18,7 @@ export async function POST(request: Request) {
 
   const viewerKey =
     identity.kind === "person" ? `u:${identity.userId}` : `k:${identity.idp.sub}`;
-  const limited = takeRateLimitToken(`analyze-image:${viewerKey}`, {
+  const limited = await takeRateLimitToken(`analyze-image:${viewerKey}`, {
     limit: 12,
     windowMs: 60_000,
   });

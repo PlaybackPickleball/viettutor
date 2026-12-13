@@ -5,11 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { BilingualKaraokePlayer } from "@/components/karaoke/BilingualKaraokePlayer";
 import { KaraokePlayer, formatKaraokeTime } from "@/components/KaraokePlayer";
-import {
-  getFixtureKaraokeSong,
-  getKaraokeSong,
-  registerKaraokeOverride,
-} from "@/lib/karaoke/catalog";
+import { registerKaraokeOverride } from "@/lib/karaoke/catalog";
 import { describePipeline, flagUncertainTokens } from "@/lib/karaoke/pipeline";
 import type { KaraokeSong, LyricToken } from "@/lib/karaoke/types";
 import { msToSec, secToMs } from "@/lib/karaoke/types";
@@ -33,18 +29,13 @@ function saveDraftLocal(song: KaraokeSong) {
 }
 
 export function AlignAdminClient({ songId }: { songId: string }) {
-  const fixture = useMemo(() => getFixtureKaraokeSong(songId), [songId]);
-  const [song, setSong] = useState<KaraokeSong | null>(() =>
-    fixture ? structuredClone(fixture) : getKaraokeSong(songId) ?? null,
-  );
+  const [song, setSong] = useState<KaraokeSong | null>(null);
   const [tokenId, setTokenId] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [title, setTitle] = useState(fixture?.title ?? songId);
-  const [artist, setArtist] = useState(fixture?.artist ?? "");
-  const [lyricsVi, setLyricsVi] = useState(
-    () => fixture?.lines.map((l) => l.textVi).join("\n") ?? "",
-  );
+  const [title, setTitle] = useState(songId);
+  const [artist, setArtist] = useState("");
+  const [lyricsVi, setLyricsVi] = useState("");
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [isolateVocals, setIsolateVocals] = useState(true);
   const [playing, setPlaying] = useState(false);

@@ -3,7 +3,7 @@
  * Does not rewrite Sing playback; deep-links into existing `/sing/[id]`.
  */
 
-import { listKaraokeSongs } from "@/lib/karaoke/catalog";
+import { hasApprovedKaraoke } from "@/lib/karaoke/catalog";
 import { getSong } from "@/lib/sing/catalog";
 import { canPlayAudio, canShowLyrics, rightsAllowPlayback } from "@/lib/sing/rights";
 import type { SingSong } from "@/lib/sing/types";
@@ -58,14 +58,13 @@ const CURRICULUM_HOOK_DEFS: Omit<KaraokeCurriculumHook, "source" | "href">[] = [
 
 /** Eligible = approved karaoke doc + Sing rights allow playback (licensed or original). */
 export function isCurriculumKaraokeEligible(songId: string): boolean {
-  const karaoke = listKaraokeSongs().find((s) => s.id === songId);
-  if (!karaoke || karaoke.publishStatus !== "approved") return false;
+  if (!hasApprovedKaraoke(songId)) return false;
   const song = getSong(songId);
   if (!song) return false;
   if (song.source !== "licensed" && song.source !== "original") return false;
   if (!rightsAllowPlayback(song)) return false;
   // Prefer playable catalog entries; karaoke-ready without hosted audio still OK if lyrics gate passes.
-  return canPlayAudio(song) || canShowLyrics(song) || Boolean(karaoke.audioUrl);
+  return canPlayAudio(song) || canShowLyrics(song) || Boolean(song.audioUrl);
 }
 
 export function listKaraokeCurriculumHooks(): KaraokeCurriculumHook[] {

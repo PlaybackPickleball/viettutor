@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   const viewerKey =
     identity.kind === "person" ? `u:${identity.userId}` : `k:${identity.idp.sub}`;
 
-  const limited = takeRateLimitToken(`tts:${viewerKey}`, { limit: 40, windowMs: 60_000 });
+  const limited = await takeRateLimitToken(`tts:${viewerKey}`, { limit: 40, windowMs: 60_000 });
   if (!limited.ok) {
     return NextResponse.json(
       { ok: false, message: "Too many TTS requests — try again shortly." },

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireSingAdmin, requireSingViewer } from "@/lib/karaoke/adminAuth";
-import { getFixtureKaraokeSong } from "@/lib/karaoke/catalog";
+import { getFixtureKaraokeSong } from "@/lib/karaoke/catalog.server";
 import { parseSafeSongId } from "@/lib/karaoke/safeId";
 import { readApprovedSong, writeApprovedSong } from "@/lib/karaoke/store";
 import { toGatedPlaybackUrl } from "@/lib/sing/masters";

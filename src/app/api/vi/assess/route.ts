@@ -20,7 +20,7 @@ export async function POST(request: Request) {
 
   const viewerKey =
     identity.kind === "person" ? `u:${identity.userId}` : `k:${identity.idp.sub}`;
-  const limited = takeRateLimitToken(`vi-assess:${viewerKey}`, {
+  const limited = await takeRateLimitToken(`vi-assess:${viewerKey}`, {
     limit: 30,
     windowMs: 60_000,
   });

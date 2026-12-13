@@ -56,17 +56,20 @@ public/sing/private/
 /data/karaoke/uploads/
 /data/karaoke/stems/
 /data/karaoke/align/
-# Keep approved JSON when present; ignore runtime noise
+# Approved karaoke JSON is admin/runtime only — fixtures live under src/lib/karaoke/fixtures
+/data/karaoke/approved/
 /data/karaoke/*.log
 
-# Ignore MP3s by default; allow only licensed demo masters we intentionally ship
-# (under data/sing/masters — never public/sing, which is statically downloadable)
+# Licensed Sing masters: never pack for publish (static hosts may expose any shipped file).
+# Keep local copies under private-media/ami-sing/masters or data/sing/masters for stream seeding.
+/data/sing/masters/
+/private-media/
+
+# Ignore MP3s by default; allow listed lesson clips only (never licensed song masters).
 *.mp3
 *.MP3
-!data/sing/masters/*.wav
-!data/sing/masters/ngay-mai-nguoi-ta-lay-chong.mp3
-!data/sing/masters/hat-mua-vuong-van.mp3
-!data/sing/masters/xin-chao-moi-ngay.wav
+*.wav
+*.WAV
 # VLA-109 alphabet letter clips (ElevenLabs Thanh Ngọc) — Nicola approved; studio gated by
 # ALPHABET_LETTER_AUDIO_ENABLED in src/lib/alphabetAudio.ts.
 !public/audio/vi/alphabet/*.mp3
@@ -79,5 +82,6 @@ public/sing/private/
 public/audio/vi/vocabulary/batches/**/*.mp3
 # Essential Sentences Lesson 1 voiceovers — gated by SENTENCE_NATIVE_AUDIO_ENABLED.
 !public/audio/vi/sentences/*.mp3
-# Karaoke Learn-the-Lyrics spoken line clips (not singing masters).
+# Karaoke Learn-the-Lyrics spoken line clips (not singing masters / not full source).
 !public/audio/vi/karaoke/**/*.mp3
+public/audio/vi/karaoke/**/source/
