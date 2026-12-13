@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 describe("resume home primary", () => {
-  it("starts guided at Xin chào · Sound a without inventing completion", () => {
+  it("starts guided at Xin chào without inventing completion; alphabet is opt-in track", () => {
     installBrowserStorage();
     const store = memoryStore();
     const primary = resolveHomePrimary(store, defaultPathProgress());
@@ -52,6 +52,20 @@ describe("resume home primary", () => {
     expect(resolveContinueLearning(defaultJourneyProgress(), defaultProgress(), defaultPathProgress()).lessonId).toBe(
       "u1-l01",
     );
+  });
+
+  it("keeps active guided learners on guided — does not bounce them to alphabet", () => {
+    const mem = installBrowserStorage();
+    const store = {
+      getItem: (key: string) => mem.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        mem.set(key, value);
+      },
+    };
+    touchGuidedActivity(store, "u1-l01", 1);
+    const primary = resolveHomePrimary(store, defaultPathProgress());
+    expect(primary.track).toBe("guided");
+    expect(primary.href).toBe("/learn/u1-l01");
   });
 
   it("after Đánh Vần Sound a, next is Letter b → ba when that track was last", () => {
