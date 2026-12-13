@@ -147,6 +147,18 @@ export function DashboardClient() {
           <PlayIcon />
           {primary.ctaLabel}
         </Link>
+        {primary.track !== "alphabet" ? (
+          <p className="mt-3 text-xs text-ink/45">
+            Brand-new to letters?{" "}
+            <Link href="/alphabet" className="font-medium text-ink/70 underline">
+              Start Alphabet
+            </Link>
+            {" · "}
+            <Link href="/alphabet/chart" className="font-medium text-ink/70 underline">
+              29-letter chart
+            </Link>
+          </p>
+        ) : null}
       </section>
 
       {reviewDue > 0 ? (

@@ -4,6 +4,15 @@
  */
 
 import {
+  getAlphabetGroup,
+} from "@/lib/alphabetFoundations/groups";
+import {
+  alphabetOverallProgress,
+  isAlphabetFresh,
+  loadAlphabetFoundations,
+  resolveAlphabetContinue,
+} from "@/lib/alphabetFoundations/progress";
+import {
   continuePathHref,
   getPathLesson,
   isPathLessonComplete,
@@ -18,7 +27,7 @@ import { browserStore } from "./store";
 
 export const RESUME_KEY = "ami-lingua.resume.v1";
 
-export type ViTrack = "guided" | "danh_van";
+export type ViTrack = "guided" | "danh_van" | "alphabet";
 
 export type TrackResumePointer = {
   lessonId: string;
@@ -33,6 +42,7 @@ export type ResumeRecord = {
   lastViTrack?: ViTrack;
   guided?: TrackResumePointer;
   danhVan?: TrackResumePointer;
+  alphabet?: TrackResumePointer;
   updatedAt: string;
 };
 
@@ -45,13 +55,18 @@ export function parseResume(raw: string | null): ResumeRecord {
   try {
     const parsed = JSON.parse(raw) as Partial<ResumeRecord>;
     if (parsed.version !== 1) return defaultResume();
+    const lastViTrack =
+      parsed.lastViTrack === "danh_van" ||
+      parsed.lastViTrack === "guided" ||
+      parsed.lastViTrack === "alphabet"
+        ? parsed.lastViTrack
+        : undefined;
     return {
       version: 1,
-      lastViTrack: parsed.lastViTrack === "danh_van" || parsed.lastViTrack === "guided"
-        ? parsed.lastViTrack
-        : undefined,
+      lastViTrack,
       guided: sanitizePointer(parsed.guided),
       danhVan: sanitizePointer(parsed.danhVan),
+      alphabet: sanitizePointer(parsed.alphabet),
       updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : new Date().toISOString(),
     };
   } catch {
@@ -111,6 +126,23 @@ export function touchDanhVanActivity(
     danhVan: {
       lessonId,
       exerciseIndex,
+      updatedAt: new Date().toISOString(),
+    },
+  });
+}
+
+export function touchAlphabetActivity(
+  store: KeyValueStore,
+  groupId: string,
+  stepIndex = 0,
+): ResumeRecord {
+  const prev = loadResume(store);
+  return saveResume(store, {
+    ...prev,
+    lastViTrack: "alphabet",
+    alphabet: {
+      lessonId: groupId,
+      exerciseIndex: stepIndex,
       updatedAt: new Date().toISOString(),
     },
   });
@@ -252,9 +284,35 @@ function guidedTarget(resume: ResumeRecord): HomePrimaryTarget {
   };
 }
 
+function alphabetTarget(store: KeyValueStore): HomePrimaryTarget {
+  const foundations = loadAlphabetFoundations(store);
+  const cont = resolveAlphabetContinue(foundations);
+  const overall = alphabetOverallProgress(foundations);
+  const group = getAlphabetGroup(cont.groupId);
+  const ctaLabel =
+    cont.ctaKind === "resume"
+      ? "Resume"
+      : cont.ctaKind === "start_next"
+        ? "Start next"
+        : "Start Alphabet · 3 min";
+  return {
+    href: cont.href,
+    courseLabel: "Bảng chữ cái · Alphabet",
+    lessonTitle: cont.titleEn,
+    durationMin: group?.durationMin ?? 3,
+    ctaKind: cont.ctaKind,
+    ctaLabel,
+    progressLabel: `${overall.completed}/${overall.total} groups`,
+    progressPct: overall.pct,
+    track: "alphabet",
+  };
+}
+
 /**
  * One primary Home destination for the Vietnamese course.
  * Prefers the last meaningful track; never invents guided completion from Đánh Vần stamps alone.
+ * Alphabet Foundations is a beginner path when that track was last — not the default Home lead
+ * for every new learner (Family Inbox owns heritage Home lead in a follow-up PR).
  */
 export function resolveHomePrimary(
   store: KeyValueStore = browserStore(),
@@ -267,10 +325,17 @@ export function resolveHomePrimary(
   if (resume.lastViTrack === "guided") {
     return guidedTarget(resume);
   }
+  if (resume.lastViTrack === "alphabet") {
+    return alphabetTarget(store);
+  }
   // No track yet — if Đánh Vần has stamps but guided has none, prefer Đánh Vần.
   const pathTouched = Object.keys(path.lessons).length > 0;
   if (pathTouched) {
     return danhVanTarget(path, resume);
+  }
+  const foundations = loadAlphabetFoundations(store);
+  if (!isAlphabetFresh(foundations)) {
+    return alphabetTarget(store);
   }
   return guidedTarget(resume);
 }

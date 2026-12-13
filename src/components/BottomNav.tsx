@@ -79,6 +79,7 @@ export function BottomNav() {
           icon: LearnIcon,
           match: (p: string) =>
             p.startsWith("/learn") ||
+            p.startsWith("/alphabet") ||
             p.startsWith("/danh-van") ||
             p.startsWith("/dau-thanh") ||
             p.startsWith("/tones") ||

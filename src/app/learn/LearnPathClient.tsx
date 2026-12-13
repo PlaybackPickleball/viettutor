@@ -75,6 +75,28 @@ export function LearnPathClient() {
       </header>
 
       <section className="ami-card px-4 py-5">
+        <p className="quiet-label">First structured unit</p>
+        <p className="mt-1 font-display text-xl text-ink">Bảng chữ cái · Alphabet</p>
+        <p className="mt-1 text-sm text-ink/60">
+          Seven letter groups · 29-letter chart · Southern first · ~3 min
+        </p>
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <Link href="/alphabet" className="teacher-btn-primary flex-1 text-center">
+            Open Alphabet
+          </Link>
+          <Link href="/alphabet/chart" className="teacher-btn-secondary flex-1 text-center">
+            29-letter chart
+          </Link>
+        </div>
+        <Link
+          href="/learn/u1-l01"
+          className="mt-3 block text-center text-sm font-medium text-coral underline"
+        >
+          Optional · Try a lesson (Saigon café Xin chào)
+        </Link>
+      </section>
+
+      <section className="ami-card mt-4 px-4 py-5">
         <p className="quiet-label">Continue · Guided course</p>
         <p className="mt-1 font-display text-xl text-ink">
           Unit {continueTarget.unitId.replace("u", "")} · {continueTarget.unitTitle}
@@ -111,7 +133,8 @@ export function LearnPathClient() {
         <p className="quiet-label">Standalone path</p>
         <p className="mt-1 font-display text-lg text-ink">Đánh Vần · Build syllables</p>
         <p className="mt-1 text-sm text-ink/55">
-          Foundations Hear → Recognize → Say → Recall — progress stays separate from guided lessons.
+          Foundations Hear → Recognize → Say → Recall — progress stays separate from guided lessons
+          and Alphabet Foundations.
         </p>
         <Link href="/danh-van" className="teacher-btn-secondary mt-3 w-full text-center">
           Open Đánh Vần · Build syllables
