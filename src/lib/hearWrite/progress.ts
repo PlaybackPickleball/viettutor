@@ -54,6 +54,12 @@ export function saveHearWriteProgress(state: HearWriteProgressState) {
   localStorage.setItem(KEY, JSON.stringify(next));
 }
 
+function masteryNeedForLevel(levelId: HearWriteLevelId): number {
+  if (levelId <= 1) return 0;
+  const prev = itemsForLevel((levelId - 1) as HearWriteLevelId);
+  return Math.max(3, Math.ceil(prev.length * 0.35));
+}
+
 function recomputeUnlock(state: HearWriteProgressState): HearWriteLevelId {
   let unlocked: HearWriteLevelId = 1;
   for (const level of HEAR_WRITE_LEVELS) {
@@ -63,11 +69,26 @@ function recomputeUnlock(state: HearWriteProgressState): HearWriteLevelId {
     }
     const prev = itemsForLevel((level.id - 1) as HearWriteLevelId);
     const mastered = prev.filter((i) => state.items[i.id]?.mastered).length;
-    const need = Math.max(3, Math.ceil(prev.length * 0.35));
+    const need = masteryNeedForLevel(level.id);
     if (mastered >= need) unlocked = level.id;
     else break;
   }
   return unlocked;
+}
+
+/** Exact unlock copy for locked level chips (requirement next to the button). */
+export function unlockRequirementLabel(
+  state: HearWriteProgressState,
+  levelId: HearWriteLevelId,
+): string | null {
+  if (levelId <= 1 || levelId <= state.unlockedLevel) return null;
+  const prevId = (levelId - 1) as HearWriteLevelId;
+  const prev = itemsForLevel(prevId);
+  const mastered = prev.filter((i) => state.items[i.id]?.mastered).length;
+  const need = masteryNeedForLevel(levelId);
+  const prevMeta = HEAR_WRITE_LEVELS.find((l) => l.id === prevId);
+  const prevName = prevMeta?.titleEn ?? `Level ${prevId}`;
+  return `Master ${need} on ${prevName} (${mastered}/${need})`;
 }
 
 /** Record a check. One correct answer masters the combo (dictation stamp). */

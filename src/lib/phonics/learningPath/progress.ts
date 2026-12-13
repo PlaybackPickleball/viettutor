@@ -85,6 +85,12 @@ export function starsFromRatio(
   return 0;
 }
 
+/** Shared ★☆☆ text for completion + map (avoid dim ★★★ that looks like three earned). */
+export function starsText(n: number): string {
+  const clamped = Math.max(0, Math.min(3, Math.floor(n)));
+  return `${"★".repeat(clamped)}${"☆".repeat(Math.max(0, 3 - clamped))}`;
+}
+
 function defaultSkill(): SkillProgressRecord {
   return {
     exposures: 0,
@@ -202,10 +208,10 @@ export function isPathLessonComplete(state: PathProgressState, lessonId: string)
 }
 
 /**
- * Nicola testing: all playable lessons/worlds open (mastery gates off).
- * Flip to false to restore sequential unlock pacing.
+ * Tester unlock for all playable lessons. Off for MVP beginner pacing —
+ * Foundations Sound a first, then sequential unlock.
  */
-export const DEMO_UNLOCK_ALL_PATH = true;
+export const DEMO_UNLOCK_ALL_PATH = false;
 
 /**
  * Unlock: prior lesson in same world complete; world N unlocks when prior world

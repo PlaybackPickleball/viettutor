@@ -16,6 +16,7 @@ import {
   levelMasteryCounts,
   loadHearWriteProgress,
   recordHearWriteAttempt,
+  unlockRequirementLabel,
   type HearWriteItem,
   type HearWriteLevelId,
   type HearWriteProgressState,
@@ -136,27 +137,32 @@ export function HearWriteClient({
 
       <section className="ami-card px-4 py-4">
         <p className="quiet-label">Level</p>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-col gap-2">
           {HEAR_WRITE_LEVELS.map((l) => {
             const locked = l.id > progress.unlockedLevel;
             const active = l.id === level;
+            const unlockHint = locked ? unlockRequirementLabel(progress, l.id) : null;
             return (
-              <button
-                key={l.id}
-                type="button"
-                disabled={locked}
-                onClick={() => setLevel(l.id)}
-                className={`rounded-2xl px-3 py-2 text-sm transition ${
-                  active
-                    ? "bg-coral/15 font-medium text-ink ring-2 ring-coral"
-                    : locked
-                      ? "bg-ink/5 text-ink/35"
-                      : "bg-soft text-ink/70 hover:ring-1 hover:ring-coral/30"
-                }`}
-              >
-                {l.titleEn}
-                {locked ? " · lock" : ""}
-              </button>
+              <div key={l.id} className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={locked}
+                  onClick={() => setLevel(l.id)}
+                  className={`rounded-2xl px-3 py-2 text-sm transition ${
+                    active
+                      ? "bg-coral/15 font-medium text-ink ring-2 ring-coral"
+                      : locked
+                        ? "bg-ink/5 text-ink/35"
+                        : "bg-soft text-ink/70 hover:ring-1 hover:ring-coral/30"
+                  }`}
+                >
+                  {l.titleEn}
+                  {locked ? " · locked" : ""}
+                </button>
+                {unlockHint ? (
+                  <span className="text-xs text-ink/45">{unlockHint}</span>
+                ) : null}
+              </div>
             );
           })}
         </div>

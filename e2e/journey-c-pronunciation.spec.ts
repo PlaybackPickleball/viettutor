@@ -7,14 +7,15 @@ test.describe("Journey C — Pronunciation (mocked provider)", () => {
     await seedVietnameseLearner(page);
   });
 
-  test("speak-compare surfaces native play + continue; silent path is honest", async ({
+  test("speak-compare surfaces native play + skip; silent path is honest", async ({
     page,
   }) => {
     await page.goto("/danh-van/path/w0-l01");
-    // Hear → Recognize → Say: finish Hear, pick Recognize, assert Say
+    // Hear → Recognize → Say: finish Hear (auto-advance), pick Recognize, assert Say
     await page.locator("button.teacher-btn-primary", { hasText: /^Listen$/ }).click();
-    await page.getByRole("button", { name: /I heard it/i }).click();
-    await page.getByRole("button", { name: /^Next$/ }).click();
+    await page.getByRole("button", { name: /^I heard it$/i }).click();
+    // No separate Next after Hear — Recognize MCQ should appear
+    await expect(page.getByRole("button", { name: /^Next$/ })).toHaveCount(0);
 
     // Recognize — MCQ for vowel a on w0-l01 (accessible name includes gloss)
     const choiceA = page.getByRole("button", { name: /^a\b/i });
@@ -34,9 +35,12 @@ test.describe("Journey C — Pronunciation (mocked provider)", () => {
         .first(),
     ).toBeVisible();
 
-    // Continue without recording — no invented score required to progress
-    await page.getByRole("button", { name: /^Continue$/ }).click();
-    await expect(page.getByRole("button", { name: /^Next$/ })).toBeVisible();
+    // Skip speaking without recording — advances directly (no invented score, no Next)
+    await page.getByRole("button", { name: /^Skip speaking$/ }).click();
+    await expect(page.getByRole("button", { name: /^Next$/ })).toHaveCount(0);
+    await expect(
+      page.getByText(/Type what you heard|Pronunciation coach/i).first(),
+    ).toBeVisible({ timeout: 10_000 });
   });
 
   test("studio Say shows mic gate until listen; demo take does not invent quality", async ({

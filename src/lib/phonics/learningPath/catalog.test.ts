@@ -11,6 +11,7 @@ import {
   defaultPathProgress,
   isPathLessonUnlocked,
   starsFromRatio,
+  starsText,
   completePathLesson,
   pathMastery,
 } from "./progress";
@@ -90,17 +91,16 @@ describe("Đánh Vần learning path catalog", () => {
     expect(titles[11]).toMatch(/mastery challenge/i);
   });
 
-  it("demo-unlocks every playable lesson for testing", () => {
-    expect(DEMO_UNLOCK_ALL_PATH).toBe(true);
+  it("unlocks Sound a first, then sequential pacing (demo unlock off)", () => {
+    expect(DEMO_UNLOCK_ALL_PATH).toBe(false);
     const fresh = defaultPathProgress();
     expect(isPathLessonUnlocked(fresh, "w0-l01")).toBe(true);
-    expect(isPathLessonUnlocked(fresh, "w0-l05")).toBe(true);
-    expect(isPathLessonUnlocked(fresh, "w1-l01")).toBe(true);
-    expect(isPathLessonUnlocked(fresh, "w1-l12")).toBe(true);
-    expect(isPathLessonUnlocked(fresh, "w6-l05")).toBe(true);
-    expect(isPathLessonUnlocked(fresh, "w12-l12")).toBe(true);
+    expect(isPathLessonUnlocked(fresh, "w0-l02")).toBe(false);
+    expect(isPathLessonUnlocked(fresh, "w1-l01")).toBe(false);
     const after = completePathLesson(fresh, "w0-l01", 4, 4, false);
     expect(after.xp).toBe(10);
+    expect(isPathLessonUnlocked(after, "w0-l02")).toBe(true);
+    expect(after.lessons["w0-l01"]?.stars).toBe(3);
   });
 
   it("awards stars from performance thresholds", () => {
@@ -108,6 +108,15 @@ describe("Đánh Vần learning path catalog", () => {
     expect(starsFromRatio(0.75, { two: 0.7, three: 0.9 })).toBe(2);
     expect(starsFromRatio(0.4, { two: 0.7, three: 0.9 })).toBe(1);
     expect(starsFromRatio(0, { two: 0.7, three: 0.9 })).toBe(0);
+  });
+
+  it("starsText matches completion and map display", () => {
+    expect(starsText(3)).toBe("★★★");
+    expect(starsText(1)).toBe("★☆☆");
+    expect(starsText(0)).toBe("☆☆☆");
+    const mid = completePathLesson(defaultPathProgress(), "w0-l01", 2, 4, false);
+    expect(mid.lessons["w0-l01"]?.stars).toBe(1);
+    expect(starsText(mid.lessons["w0-l01"]!.stars)).toBe("★☆☆");
   });
 
   it("reports mastery over full playable set", () => {

@@ -89,6 +89,16 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
     setFeedback(message);
   }
 
+  /** Hear / Say: one tap advances — no separate Next. */
+  function finishAndAdvance(message?: string) {
+    if (solved) return;
+    onResult(true);
+    setSolved(true);
+    if (message) setFeedback(message);
+    stopSpeaking();
+    onContinue();
+  }
+
   const choiceTypes = new Set([
     "listen-choose",
     "tone-detective",
@@ -97,11 +107,14 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
     "review-challenge",
   ]);
 
+  // One playback surface: Hear/Recall use ListenControls; Say uses PronunciationExercise.
+  // Do not also show Play audio / Slow here for those types (duplicate Slow was a QA bug).
   const showListenReplay =
     Boolean(audioText) &&
     exercise.type !== "build-syllable" &&
     exercise.type !== "hear-sound" &&
-    exercise.type !== "listen-type";
+    exercise.type !== "listen-type" &&
+    exercise.type !== "speak-compare";
 
   function checkTypedRecall() {
     if (solved) return;
@@ -173,9 +186,9 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
               type="button"
               className="teacher-btn-primary w-full"
               disabled={!heard}
-              onClick={() => finishUngraded("Heard — continue when ready.")}
+              onClick={() => finishAndAdvance()}
             >
-              {heard ? "I heard it — continue" : "Listen first"}
+              {heard ? "I heard it" : "Listen first"}
             </button>
           ) : null}
         </div>
@@ -254,9 +267,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
               itemId={exercise.id}
               onCompleted={() => {
                 if (!solved) {
-                  finishUngraded(
-                    "Practice saved — pitch tip + Deepgram match when configured; never a fake %.",
-                  );
+                  finishAndAdvance();
                 }
               }}
             />
@@ -267,9 +278,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
               onPlayNative={() => void playAudio(false)}
               onPracticed={() => {
                 if (!solved) {
-                  finishUngraded(
-                    "Practice saved — Deepgram match when configured; otherwise compare by ear.",
-                  );
+                  finishAndAdvance();
                 }
               }}
             />
@@ -278,11 +287,9 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
             <button
               type="button"
               className="teacher-btn-secondary w-full"
-              onClick={() =>
-                finishUngraded("Continue without a new take — you can retry any time (no XP farm).")
-              }
+              onClick={() => finishAndAdvance()}
             >
-              Continue
+              Skip speaking
             </button>
           ) : null}
         </div>
@@ -495,7 +502,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
 
       {feedback ? <p className="text-sm text-ink/70">{feedback}</p> : null}
 
-      {solved ? (
+      {solved && exercise.type !== "hear-sound" && exercise.type !== "speak-compare" ? (
         <button
           type="button"
           className="teacher-btn-primary w-full"
@@ -506,7 +513,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
         >
           Next
         </button>
-      ) : (
+      ) : !solved ? (
         <button
           type="button"
           className="text-sm text-ink/45 underline-offset-2 hover:underline"
@@ -514,7 +521,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
         >
           Need a hint?
         </button>
-      )}
+      ) : null}
     </div>
   );
 }
