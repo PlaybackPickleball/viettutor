@@ -50,7 +50,10 @@ test.describe("Journey A — New Student", () => {
     await expect(page.getByRole("heading", { name: /Đánh Vần/i })).toBeVisible();
     const xpAfter = await page.locator(".font-display.text-2xl.text-coral").first().innerText();
     expect(Number(xpAfter)).toBeGreaterThanOrEqual(10);
-    await expect(page.getByText(/Done|Mastered/i).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Start /i })).toBeVisible();
+    // Map is collapsed; open it and assert earned stars (same ★☆☆ as completion)
+    await page.getByText(/Browse full path/i).click();
+    await expect(page.getByText(/★/).first()).toBeVisible();
   });
 });
 

@@ -13,14 +13,18 @@ test.describe("Journey B — Returning Student", () => {
     await expect(page.getByRole("heading", { name: /Đánh Vần/i })).toBeVisible();
     await expect(page.locator(".font-display.text-2xl.text-coral").first()).toHaveText("10");
 
-    // First Foundations lesson marked done in the map
+    // Next lesson CTA after Sound a · map collapsed but stars visible when opened
+    await expect(page.getByRole("link", { name: /Start /i })).toBeVisible();
+    await page.getByText(/Browse full path/i).click();
     await expect(page.getByText(/Sound a/i).first()).toBeVisible();
-    await expect(page.getByText(/Done|Mastered/i).first()).toBeVisible();
+    await expect(page.getByText("★★★").first()).toBeVisible();
 
     await page.goto("/danh-van/path/w0-l02");
     await expect(page.getByRole("heading", { name: /b|ba/i })).toBeVisible();
     await completePathLesson(page);
     await expect(page.getByRole("heading", { name: /Lesson complete/i })).toBeVisible();
+    // Completion uses the same ★☆☆ alphabet as the map
+    await expect(page.getByText(/★/).first()).toBeVisible();
 
     await page.goto("/danh-van");
     const xp = Number(await page.locator(".font-display.text-2xl.text-coral").first().innerText());

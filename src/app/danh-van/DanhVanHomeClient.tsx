@@ -7,6 +7,7 @@ import {
   BADGE_LABELS,
   continuePathHref,
   DEMO_UNLOCK_ALL_PATH,
+  getPathLesson,
   getWorldLessons,
   LEARNING_WORLDS,
   lessonMapStatus,
@@ -14,6 +15,7 @@ import {
   masteredSkillSummaries,
   pathMastery,
   skillsDueForReview,
+  starsText,
   type LessonMapStatus,
   type PathProgressState,
 } from "@/lib/phonics/learningPath";
@@ -25,8 +27,19 @@ const STATUS_LABEL: Record<LessonMapStatus, string> = {
   mastered: "Mastered",
 };
 
-function starsText(n: number) {
-  return `${"★".repeat(n)}${"☆".repeat(Math.max(0, 3 - n))}`;
+function continueLessonLabel(progress: PathProgressState): {
+  href: string;
+  titleEn: string;
+  durationMin: number;
+} {
+  const href = continuePathHref(progress);
+  const id = href.split("/").pop() ?? "w0-l01";
+  const lesson = getPathLesson(id);
+  return {
+    href,
+    titleEn: lesson?.titleEn ?? "Sound a",
+    durationMin: lesson?.durationMin ?? 3,
+  };
 }
 
 export function DanhVanHomeClient() {
@@ -46,9 +59,10 @@ export function DanhVanHomeClient() {
   }
 
   const mastery = pathMastery(progress);
-  const href = continuePathHref(progress);
+  const next = continueLessonLabel(progress);
   const due = skillsDueForReview(progress, 6);
   const mastered = masteredSkillSummaries(progress, 8);
+  const startLabel = `Start ${next.titleEn} · ${next.durationMin} min`;
 
   return (
     <div className="studio-shell scene-wash animate-riseIn">
@@ -57,7 +71,7 @@ export function DanhVanHomeClient() {
           <BrandMark />
           <p className="quiet-label mt-3">Learn · Foundations → Worlds</p>
           <h1 className="mt-1 font-display text-3xl text-ink">Đánh Vần</h1>
-          <p className="mt-1 text-ink/60">2.0 path · Southern first · Hear → Recognize → Say → Recall</p>
+          <p className="mt-1 text-ink/60">Southern first · Hear → Recognize → Say → Recall</p>
         </div>
         <Link href="/" className="teacher-btn-secondary px-4 py-2 text-sm">
           Home
@@ -67,11 +81,11 @@ export function DanhVanHomeClient() {
       <section className="ami-card px-4 py-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="quiet-label">Course progress</p>
-            <p className="mt-1 font-display text-2xl text-ink">
-              {mastery.completed}/{mastery.total}
+            <p className="quiet-label">Your next lesson</p>
+            <p className="mt-1 font-display text-2xl text-ink">{next.titleEn}</p>
+            <p className="mt-1 text-sm text-ink/55">
+              ~{next.durationMin} min · Foundations path
             </p>
-            <p className="text-sm text-ink/50">playable micro-lessons</p>
           </div>
           <div className="text-right">
             <p className="text-sm text-ink/50">XP</p>
@@ -87,14 +101,11 @@ export function DanhVanHomeClient() {
             style={{ width: `${mastery.pct}%` }}
           />
         </div>
-        {DEMO_UNLOCK_ALL_PATH ? (
-          <p className="mt-4 rounded-2xl bg-soft px-3 py-2 text-xs text-ink/60">
-            Demo unlock on — Foundations + 12 worlds (149 lessons) open for testing (mastery gates
-            off).
-          </p>
-        ) : null}
-        <Link href={href} className="teacher-btn-primary mt-5 w-full text-center">
-          Continue path
+        <p className="mt-2 text-xs text-ink/45">
+          {mastery.completed}/{mastery.total} playable micro-lessons
+        </p>
+        <Link href={next.href} className="teacher-btn-primary mt-5 w-full text-center">
+          {startLabel}
         </Link>
         <Link href="/danh-van/review" className="teacher-btn-secondary mt-3 w-full text-center">
           Daily Review{due.length ? ` · ${due.length} due` : ""}
@@ -102,16 +113,6 @@ export function DanhVanHomeClient() {
         <Link href="/hear-write" className="teacher-btn-secondary mt-3 w-full text-center">
           Hear & Write · vần combos
         </Link>
-        <Link
-          href="/danh-van/lesson/ba-sac"
-          className="teacher-btn-secondary mt-3 w-full text-center text-sm"
-        >
-          Intro demo: bờ → a → ba → sắc → bá
-        </Link>
-        <p className="mt-3 text-xs text-ink/45">
-          Alphabet → <span className="font-medium text-ink">Build Syllables</span> → Tones → Read
-          Words → Sentences → Karaoke
-        </p>
       </section>
 
       {progress.badges.length ? (
@@ -152,108 +153,141 @@ export function DanhVanHomeClient() {
         </p>
       ) : null}
 
-      <section className="mt-8" aria-labelledby="world-map-heading">
-        <h2 id="world-map-heading" className="quiet-label">
-          World map · Foundations + 12 worlds
-        </h2>
-        <p className="mt-1 text-sm text-ink/55">
-          Foundations pilots + Worlds 1–12 · Southern-first · 149 micro-lessons.
-        </p>
+      <details className="mt-8 group">
+        <summary className="cursor-pointer list-none rounded-2xl bg-soft/80 px-4 py-3 text-sm text-ink/70 ring-1 ring-[#e8d9c8] marker:content-none [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center justify-between gap-2">
+            <span>
+              <span className="font-medium text-ink">Browse full path</span>
+              <span className="mt-0.5 block text-xs text-ink/45">
+                Foundations + 12 worlds · 149 micro-lessons (collapsed)
+              </span>
+            </span>
+            <span className="text-coral group-open:rotate-180 transition-transform" aria-hidden>
+              ▾
+            </span>
+          </span>
+        </summary>
 
-        <ol className="relative mt-6 space-y-8 border-l-2 border-coral/25 pl-5">
-          {LEARNING_WORLDS.map((world) => {
-            const lessons = getWorldLessons(world.id);
-            const playableLessons = lessons.filter((l) => l.playable);
-            const done = playableLessons.filter(
-              (l) =>
-                lessonMapStatus(progress, l.id) === "completed" ||
-                lessonMapStatus(progress, l.id) === "mastered",
-            ).length;
-            return (
-              <li key={world.id} className="relative">
-                <span
-                  className={`absolute -left-[1.66rem] top-1 flex h-5 w-5 items-center justify-center rounded-full text-[10px] ${
-                    world.playable ? "bg-coral text-paper" : "bg-ink/15 text-ink/50"
-                  }`}
-                  aria-hidden
-                >
-                  {world.order}
-                </span>
-                <div className={`ami-card px-4 py-4 ${world.playable ? "" : "opacity-70"}`}>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-display text-lg text-ink">{world.titleEn}</p>
-                      <p className="text-sm text-ink/50" lang="vi">
-                        {world.titleVi}
+        <section className="mt-4" aria-labelledby="world-map-heading">
+          <h2 id="world-map-heading" className="sr-only">
+            World map
+          </h2>
+
+          <ol className="relative mt-2 space-y-8 border-l-2 border-coral/25 pl-5">
+            {LEARNING_WORLDS.map((world) => {
+              const lessons = getWorldLessons(world.id);
+              const playableLessons = lessons.filter((l) => l.playable);
+              const done = playableLessons.filter(
+                (l) =>
+                  lessonMapStatus(progress, l.id) === "completed" ||
+                  lessonMapStatus(progress, l.id) === "mastered",
+              ).length;
+              return (
+                <li key={world.id} className="relative">
+                  <span
+                    className={`absolute -left-[1.66rem] top-1 flex h-5 w-5 items-center justify-center rounded-full text-[10px] ${
+                      world.playable ? "bg-coral text-paper" : "bg-ink/15 text-ink/50"
+                    }`}
+                    aria-hidden
+                  >
+                    {world.order}
+                  </span>
+                  <div className={`ami-card px-4 py-4 ${world.playable ? "" : "opacity-70"}`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-display text-lg text-ink">{world.titleEn}</p>
+                        <p className="text-sm text-ink/50" lang="vi">
+                          {world.titleVi}
+                        </p>
+                        <p className="mt-1 text-xs text-ink/45">{world.summaryEn}</p>
+                      </div>
+                      <p className="shrink-0 text-xs text-ink/45">
+                        {world.playable ? `${done}/${playableLessons.length}` : "Soon"}
                       </p>
-                      <p className="mt-1 text-xs text-ink/45">{world.summaryEn}</p>
                     </div>
-                    <p className="shrink-0 text-xs text-ink/45">
-                      {world.playable ? `${done}/${playableLessons.length}` : "Soon"}
-                    </p>
+
+                    {world.playable ? (
+                      <ul className="mt-4 space-y-2">
+                        {lessons.map((lesson) => {
+                          const status = lessonMapStatus(progress, lesson.id);
+                          const rec = progress.lessons[lesson.id];
+                          const open = status !== "locked";
+                          return (
+                            <li key={lesson.id}>
+                              {open ? (
+                                <Link
+                                  href={`/danh-van/path/${lesson.id}`}
+                                  className="flex items-center justify-between gap-2 rounded-2xl bg-soft/80 px-3 py-2.5 transition hover:bg-soft"
+                                >
+                                  <span>
+                                    <span className="text-xs text-ink/40">
+                                      L{lesson.order} · ~{lesson.durationMin}m
+                                    </span>
+                                    <span className="block text-sm font-medium text-ink">
+                                      {lesson.titleEn}
+                                    </span>
+                                  </span>
+                                  <span className="shrink-0 text-right text-xs text-ink/45">
+                                    <span className="block text-coral">
+                                      {rec?.completed
+                                        ? starsText(rec.stars ?? 0)
+                                        : STATUS_LABEL[status]}
+                                    </span>
+                                  </span>
+                                </Link>
+                              ) : (
+                                <div className="flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 opacity-50">
+                                  <span>
+                                    <span className="text-xs text-ink/40">L{lesson.order}</span>
+                                    <span className="block text-sm text-ink/60">
+                                      {lesson.titleEn}
+                                    </span>
+                                  </span>
+                                  <span className="text-xs text-ink/40">Locked</span>
+                                </div>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : (
+                      <p className="mt-3 text-xs text-ink/45">
+                        12 lessons defined — unlock after earlier worlds. Not playable in this MVP.
+                      </p>
+                    )}
                   </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      </details>
 
-                  {world.playable ? (
-                    <ul className="mt-4 space-y-2">
-                      {lessons.map((lesson) => {
-                        const status = lessonMapStatus(progress, lesson.id);
-                        const rec = progress.lessons[lesson.id];
-                        const open = status !== "locked";
-                        return (
-                          <li key={lesson.id}>
-                            {open ? (
-                              <Link
-                                href={`/danh-van/path/${lesson.id}`}
-                                className="flex items-center justify-between gap-2 rounded-2xl bg-soft/80 px-3 py-2.5 transition hover:bg-soft"
-                              >
-                                <span>
-                                  <span className="text-xs text-ink/40">
-                                    L{lesson.order} · ~{lesson.durationMin}m
-                                  </span>
-                                  <span className="block text-sm font-medium text-ink">
-                                    {lesson.titleEn}
-                                  </span>
-                                </span>
-                                <span className="shrink-0 text-right text-xs text-ink/45">
-                                  <span className="block text-coral">
-                                    {rec?.stars ? starsText(rec.stars) : STATUS_LABEL[status]}
-                                  </span>
-                                </span>
-                              </Link>
-                            ) : (
-                              <div className="flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 opacity-50">
-                                <span>
-                                  <span className="text-xs text-ink/40">L{lesson.order}</span>
-                                  <span className="block text-sm text-ink/60">{lesson.titleEn}</span>
-                                </span>
-                                <span className="text-xs text-ink/40">Locked</span>
-                              </div>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : (
-                    <p className="mt-3 text-xs text-ink/45">
-                      12 lessons defined — unlock after earlier worlds. Not playable in this MVP.
-                    </p>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
-
-      <section className="mt-8 ami-card px-4 py-4">
-        <p className="quiet-label">Classic intro pack</p>
-        <p className="mt-1 text-sm text-ink/55">
-          Legacy 12-lesson pack still available for quick drills and karaoke breakdowns.
-        </p>
-        <Link href="/danh-van/lesson/ba-sac" className="teacher-btn-secondary mt-3 w-full text-center text-sm">
-          Open classic bá lesson
-        </Link>
-      </section>
+      <details className="mt-6">
+        <summary className="cursor-pointer text-xs text-ink/45 underline-offset-2 hover:underline">
+          Classic intro & tester notes
+        </summary>
+        <div className="mt-3 space-y-3 rounded-2xl bg-soft/60 px-4 py-3 text-sm text-ink/55">
+          {DEMO_UNLOCK_ALL_PATH ? (
+            <p className="text-xs text-ink/50">
+              Demo unlock on — all 149 playable lessons open (mastery gates off).
+            </p>
+          ) : (
+            <p className="text-xs text-ink/50">
+              Sequential unlock on — finish each lesson to open the next.
+            </p>
+          )}
+          <p>
+            Legacy 12-lesson pack still available for quick drills.
+          </p>
+          <Link
+            href="/danh-van/lesson/ba-sac"
+            className="teacher-btn-secondary inline-flex w-full text-center text-sm"
+          >
+            Intro demo: bờ → a → ba → sắc → bá
+          </Link>
+        </div>
+      </details>
 
       <p className="mt-8 text-xs text-ink/45">
         Record/replay only — no invented pronunciation or tone scores. Authored sequences only.

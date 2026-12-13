@@ -372,11 +372,23 @@ export function PronunciationExercise({
               illustrative curve only until you record.
             </p>
           ) : null}
+          {error ? (
+            <p className="rounded-xl bg-coral/10 px-3 py-2 text-sm text-coral" role="alert">
+              {error}
+            </p>
+          ) : listened ? (
+            <p className="text-center text-xs text-ink/45" aria-live="polite">
+              Mic ready — tap Record when you are set. Skip speaking below if you cannot use a mic.
+            </p>
+          ) : null}
           <button
             type="button"
             className="teacher-btn-primary w-full"
             disabled={!listened}
-            onClick={() => void startRecording()}
+            onClick={() => {
+              setError(null);
+              void startRecording();
+            }}
           >
             {listened ? "Record your pronunciation" : "Listen first"}
           </button>
@@ -387,6 +399,9 @@ export function PronunciationExercise({
         <div className="space-y-3 animate-riseIn">
           <p className="text-center text-sm text-ink/65">
             Speak once, then pause — recording stops after ~1.6s of silence.
+          </p>
+          <p className="text-center text-xs font-medium text-coral" aria-live="polite">
+            {recording ? "Recording…" : "Starting mic…"}
           </p>
           <div className="flex flex-col items-center gap-3 py-2">
             <div

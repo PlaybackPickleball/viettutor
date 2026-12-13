@@ -6,6 +6,7 @@ import {
   graphemeLength,
   itemsForLevel,
 } from "./combos";
+import { defaultHearWriteProgress, unlockRequirementLabel } from "./progress";
 
 describe("hear-write combos", () => {
   it("includes notebook digraphs and long rimes", () => {
@@ -42,5 +43,13 @@ describe("hear-write combos", () => {
         /^\/audio\/vi\/alphabet\/alphabet_\d{2}_.+\.mp3(\?v=.+)?$/,
       );
     }
+  });
+
+  it("surfaces exact unlock requirement next to locked levels", () => {
+    const fresh = defaultHearWriteProgress();
+    expect(unlockRequirementLabel(fresh, 1)).toBeNull();
+    const label = unlockRequirementLabel(fresh, 2);
+    expect(label).toMatch(/Master \d+ on /i);
+    expect(label).toMatch(/\(0\//);
   });
 });

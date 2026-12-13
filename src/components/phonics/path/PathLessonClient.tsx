@@ -13,6 +13,7 @@ import {
   isPathLessonUnlocked,
   loadPathProgress,
   recordExerciseResult,
+  starsText,
   type LearningLesson,
   type PathProgressState,
   XP_PER_LESSON,
@@ -137,9 +138,11 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
         </p>
         <h1 className="mt-1 font-display text-3xl text-ink">Lesson complete</h1>
         <p className="mt-2 text-ink/60">{praise}</p>
-        <p className="mt-6 text-center text-3xl tracking-widest text-coral">
-          {"★".repeat(stars)}
-          <span className="text-ink/20">{"★".repeat(Math.max(0, 3 - stars))}</span>
+        <p
+          className="mt-6 text-center text-3xl tracking-widest text-coral"
+          aria-label={`${stars} of 3 stars`}
+        >
+          {starsText(stars)}
         </p>
         <p className="mt-2 text-center text-sm text-ink/50">
           {xpAwarded > 0
@@ -204,11 +207,16 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
 }
 
 function praiseFor(starCount: number, xp: number, xpGain: number, replay: boolean): string {
+  const starLabel =
+    starCount >= 3 ? "three stars" : starCount === 2 ? "two stars" : starCount === 1 ? "one star" : "no stars yet";
   if (replay && xpGain === 0) {
     if (starCount >= 3) return `Three stars locked — replay complete, no XP farm. Path XP ${xp}.`;
-    return `Replay stamped — stars updated if higher. No extra XP. Path XP ${xp}.`;
+    return `Replay stamped — ${starLabel} (${starsText(starCount)}). No extra XP. Path XP ${xp}.`;
   }
-  if (starCount >= 3) return `Excellent work — three stars. Path XP ${xp}.`;
-  if (starCount >= 2) return `Solid practice — two stars. Keep the steady pace.`;
-  return `Lesson stamped — one star. Replay anytime for a stronger set (no XP farm).`;
+  if (starCount >= 3) return `Excellent work — three stars (${starsText(3)}). Path XP ${xp}.`;
+  if (starCount >= 2) return `Solid practice — two stars (${starsText(2)}). Keep the steady pace.`;
+  if (starCount >= 1) {
+    return `Lesson stamped — one star (${starsText(1)}). Replay anytime for a stronger set (no XP farm).`;
+  }
+  return `Lesson stamped — ${starLabel} (${starsText(0)}). Replay anytime for a stronger set (no XP farm).`;
 }

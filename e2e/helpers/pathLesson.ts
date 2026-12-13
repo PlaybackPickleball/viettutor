@@ -1,8 +1,15 @@
 import type { Page } from "@playwright/test";
 
-/** Drive one Foundations exercise to Next (deterministic UI actions). */
+/** Drive one Foundations exercise forward (Hear/Say auto-advance; others tap Next). */
 export async function completeCurrentExercise(page: Page) {
   const nextBtn = page.getByRole("button", { name: /^Next$/ });
+  const completeHeading = page.getByRole("heading", { name: /Lesson complete/i });
+
+  async function advancedPastCurrent(): Promise<boolean> {
+    if (await completeHeading.isVisible().catch(() => false)) return true;
+    // Next gone and no longer on the same gate buttons → parent advanced.
+    return !(await nextBtn.isVisible().catch(() => false));
+  }
 
   // listen-type (Recall) — must run before generic Hear Listen (same ListenControls).
   if (await page.getByText(/Type what you heard/i).isVisible().catch(() => false)) {
@@ -16,16 +23,15 @@ export async function completeCurrentExercise(page: Page) {
     return;
   }
 
-  // Already listened on hear-sound
-  const heard = page.getByRole("button", { name: /I heard it/i });
+  // Already listened on hear-sound — advances directly (no Next).
+  const heard = page.getByRole("button", { name: /^I heard it$/i });
   if (await heard.isVisible().catch(() => false)) {
     await heard.click();
-    await nextBtn.click();
+    await heard.waitFor({ state: "hidden", timeout: 10_000 }).catch(() => undefined);
     return;
   }
 
-  // speak-compare / Pronunciation coach — before Hear Listen (coach also has Listen).
-  // Do NOT match Hear's disabled "Listen first" gate — only coach / legacy speak UI.
+  // speak-compare / Pronunciation coach — Skip speaking auto-advances.
   const coachOrSpeak =
     (await page.getByText(/Pronunciation coach/i).isVisible().catch(() => false)) ||
     (await page
@@ -33,17 +39,19 @@ export async function completeCurrentExercise(page: Page) {
       .isVisible()
       .catch(() => false));
   if (coachOrSpeak) {
-    await page.getByRole("button", { name: /^Continue$/ }).click();
-    await nextBtn.click();
+    const skip = page.getByRole("button", { name: /^Skip speaking$/ });
+    await skip.click();
+    await skip.waitFor({ state: "hidden", timeout: 10_000 }).catch(() => undefined);
     return;
   }
 
-  // hear-sound — start listen
+  // hear-sound — start listen, then I heard it advances directly.
   const listen = page.locator("button.teacher-btn-primary").filter({ hasText: /^Listen$/ });
   if (await listen.isVisible().catch(() => false)) {
     await listen.click();
-    await page.getByRole("button", { name: /I heard it/i }).click({ timeout: 12_000 });
-    await nextBtn.click();
+    const heardBtn = page.getByRole("button", { name: /^I heard it$/i });
+    await heardBtn.click({ timeout: 12_000 });
+    await heardBtn.waitFor({ state: "hidden", timeout: 10_000 }).catch(() => undefined);
     return;
   }
 
@@ -81,7 +89,6 @@ export async function completeCurrentExercise(page: Page) {
   }
 
   // MCQ — wrong picks do not unlock Next; try each card until solved.
-  // (Do not prefer /^a/ — on w0-l02 “a” is a distractor and Next never appears.)
   const choices = page.locator("button.ami-card");
   if (await choices.first().isVisible().catch(() => false)) {
     const n = await choices.count();
@@ -106,6 +113,8 @@ export async function completeCurrentExercise(page: Page) {
       }
     }
   }
+
+  if (await advancedPastCurrent()) return;
 
   throw new Error("Could not complete current path exercise — unknown UI state");
 }
