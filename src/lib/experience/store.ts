@@ -28,6 +28,7 @@ export const VIETNAMESE_PROGRESS_KEYS = [
   "ami-lingua.journey.v1",
   "ami-lingua.vi-onboarding.v1",
   "ami-lingua.alphabet-foundations.v1",
+  "ami-lingua.family-inbox.v1",
 ] as const;
 /** English course progress key (owned by english/progress). Read-only detection. */
 export const ENGLISH_PROGRESS_DETECT_KEY = "ami-lingua.vi-to-en.v1";

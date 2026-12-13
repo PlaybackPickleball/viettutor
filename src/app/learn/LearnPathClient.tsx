@@ -75,13 +75,24 @@ export function LearnPathClient() {
       </header>
 
       <section className="ami-card px-4 py-5">
-        <p className="quiet-label">First structured unit</p>
+        <p className="quiet-label">Main demo · heritage</p>
+        <p className="mt-1 font-display text-xl text-ink">Tin nhắn gia đình · Family Inbox</p>
+        <p className="mt-1 text-sm text-ink/60">
+          Hear → Decode → Reply · fictional family texts · not gated behind alphabet
+        </p>
+        <Link href="/family-inbox" className="teacher-btn-primary mt-3 w-full text-center">
+          Open Family Inbox
+        </Link>
+      </section>
+
+      <section className="ami-card mt-4 px-4 py-5">
+        <p className="quiet-label">Brand-new path</p>
         <p className="mt-1 font-display text-xl text-ink">Bảng chữ cái · Alphabet</p>
         <p className="mt-1 text-sm text-ink/60">
           Seven letter groups · 29-letter chart · Southern first · ~3 min
         </p>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <Link href="/alphabet" className="teacher-btn-primary flex-1 text-center">
+          <Link href="/alphabet" className="teacher-btn-secondary flex-1 text-center">
             Open Alphabet
           </Link>
           <Link href="/alphabet/chart" className="teacher-btn-secondary flex-1 text-center">
