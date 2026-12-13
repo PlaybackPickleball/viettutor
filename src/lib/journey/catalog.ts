@@ -11,7 +11,7 @@ export const JOURNEY_UNITS: JourneyUnit[] = [
     titleEn: "Discover",
     titleVi: "Khám phá",
     blurb:
-      "Sounds + early communication: greet, introduce yourself, order a drink, ask simple questions.",
+      "Sounds + early communication: greet, introduce yourself, order a drink, ask simple questions. Optional café preview anytime.",
     targetLessonCount: 8,
     lessons: [
       {
