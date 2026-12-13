@@ -7,15 +7,75 @@ export type ViAssessClientResult = ViPronunciationFeedback & {
   dialect?: "southern" | "northern";
 };
 
-async function deepgramReady(): Promise<boolean> {
+type StatusPayload = {
+  pronunciation?: boolean;
+  authRequired?: boolean;
+};
+
+type AssessPayload = {
+  ok?: boolean;
+  code?: string;
+  feedback?: ViAssessClientResult;
+};
+
+async function deepgramReady(): Promise<
+  { ok: true } | { ok: false; tip: string; status: ViPronunciationFeedback["status"] }
+> {
   try {
     const res = await fetch("/api/vi/status", { cache: "no-store" });
-    if (!res.ok) return false;
-    const data = (await res.json()) as { pronunciation?: boolean };
-    return Boolean(data.pronunciation);
+    if (res.status === 401 || res.status === 403) {
+      return {
+        ok: false,
+        tip: "Sign-in is required for transcription on this host. Recording and playback still work — we will not invent a score.",
+        status: "unavailable",
+      };
+    }
+    if (res.status === 429) {
+      return {
+        ok: false,
+        tip: "Transcription is temporarily unavailable — try again shortly. Recording and playback still work.",
+        status: "unavailable",
+      };
+    }
+    if (!res.ok) {
+      return {
+        ok: false,
+        tip: "Unable to check transcription status — please try again. Recording and playback still work.",
+        status: "unavailable",
+      };
+    }
+    const data = (await res.json()) as StatusPayload;
+    if (!data.pronunciation) {
+      return {
+        ok: false,
+        tip: "Deepgram Vietnamese transcription is not configured. Recording and playback still work — we will not invent a score.",
+        status: "unavailable",
+      };
+    }
+    return { ok: true };
   } catch {
-    return false;
+    return {
+      ok: false,
+      tip: "Unable to reach transcription status — please try again. Recording and playback still work.",
+      status: "unavailable",
+    };
   }
+}
+
+function tipForAssessHttp(status: number, code: string | undefined): string {
+  if (status === 429 || code === "daily_cap") {
+    if (code === "daily_cap") {
+      return "Transcription is temporarily unavailable (daily limit reached). Recording and playback still work — we will not invent a score.";
+    }
+    return "Too many transcription checks — wait a moment, then try again. Recording and playback still work.";
+  }
+  if (status === 401 || status === 403) {
+    return "Sign-in is required for transcription on this host. Recording and playback still work — we will not invent a score.";
+  }
+  if (status === 413 || code === "too_large") {
+    return "Recording is too long for a short word check. Try a shorter take.";
+  }
+  return "Unable to assess reliably — please try again.";
 }
 
 /**
@@ -29,19 +89,15 @@ export async function assessVietnamesePronunciation(args: {
   itemId?: string;
   dialect?: "southern" | "northern";
 }): Promise<ViAssessClientResult> {
-  const configured = await deepgramReady();
-  if (!configured) {
-    return feedbackUnavailable(
-      "Deepgram Vietnamese transcription is not configured. Recording and playback still work — we will not invent a score.",
-      "unavailable",
-      args.expected,
-    );
+  const ready = await deepgramReady();
+  if (!ready.ok) {
+    return feedbackUnavailable(ready.tip, ready.status, args.expected);
   }
 
   let mime = args.mime;
   let audio = args.audio;
   const lower = mime.toLowerCase();
-  const ready =
+  const formatReady =
     lower.includes("audio/wav") ||
     lower.includes("audio/wave") ||
     lower.includes("audio/ogg") ||
@@ -51,12 +107,12 @@ export async function assessVietnamesePronunciation(args: {
     lower.includes("audio/webm") ||
     lower.includes("audio/mp4");
 
-  if (!ready || lower.includes("audio/webm") || lower.includes("audio/mp4")) {
+  if (!formatReady || lower.includes("audio/webm") || lower.includes("audio/mp4")) {
     try {
       audio = await blobToWavBlob(args.audio);
       mime = "audio/wav";
     } catch {
-      if (!ready) {
+      if (!formatReady) {
         return feedbackUnavailable(
           "Unable to assess reliably — this browser audio format could not be converted. Compare by ear, then try again.",
           "format_unsupported",
@@ -79,27 +135,17 @@ export async function assessVietnamesePronunciation(args: {
         itemId: args.itemId ?? null,
       }),
     });
-    if (res.status === 429) {
-      return feedbackUnavailable(
-        "Too many assessment attempts — wait a moment, then try again.",
-        "unavailable",
-        args.expected,
-      );
-    }
+    const data = (await res.json().catch(() => ({}))) as AssessPayload;
     if (!res.ok) {
       return feedbackUnavailable(
-        "Unable to assess reliably — please try again.",
+        tipForAssessHttp(res.status, data.code),
         "unavailable",
         args.expected,
       );
     }
-    const data = (await res.json()) as {
-      ok?: boolean;
-      feedback?: ViAssessClientResult;
-    };
     if (!data.ok || !data.feedback) {
       return feedbackUnavailable(
-        "Unable to assess reliably — please try again.",
+        tipForAssessHttp(res.status, data.code),
         "unavailable",
         args.expected,
       );
