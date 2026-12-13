@@ -75,6 +75,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
   const [saySeed, setSaySeed] = useState("");
   const [duckUntil, setDuckUntil] = useState(0);
   const [ttsBusy, setTtsBusy] = useState(false);
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
 
   /** Single timing source: audio.currentTime, shifted by approved globalOffsetMs. */
   const tMs = secToMs(tSec) - (song.globalOffsetMs ?? 0);
@@ -241,7 +242,26 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
         seekNonce={seekNonce}
         onTime={setTSec}
         onPlayingChange={setPlaying}
+        onPlaybackError={(message) => {
+          setPlaybackError(message);
+          setPlaying(false);
+        }}
       />
+      {playbackError ? (
+        <div className="mb-3 rounded-2xl bg-soft px-3 py-2.5 text-sm text-ink/70" role="alert">
+          <p>{playbackError}</p>
+          <button
+            type="button"
+            className="mt-2 text-coral underline-offset-2 hover:underline"
+            onClick={() => {
+              setPlaybackError(null);
+              setPlaying(true);
+            }}
+          >
+            Retry play
+          </button>
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-3 gap-2">
         {MODES.map((m) => (
@@ -317,7 +337,10 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
             <button
               type="button"
               className="circle-btn-primary"
-              onClick={() => setPlaying((p) => !p)}
+              onClick={() => {
+                setPlaybackError(null);
+                setPlaying((p) => !p);
+              }}
               aria-label={playing ? "Pause" : "Play"}
             >
               {playing ? "❚❚" : "▶"}

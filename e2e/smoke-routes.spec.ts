@@ -4,7 +4,7 @@ import { mockPaidServices, seedVietnameseLearner } from "./fixtures/seed";
 const ROUTES: { path: string; expectText: RegExp }[] = [
   { path: "/", expectText: /ÁMi Lingua|Continue Learning|Learn/i },
   { path: "/learn", expectText: /Learn|Unit|Continue/i },
-  { path: "/learn/u1-l01", expectText: /Xin chào|Sound a|Hear|Discover/i },
+  { path: "/learn/u1-l01", expectText: /Say hello at a Saigon café|Xin chào|Hear the greeting/i },
   { path: "/dau-thanh", expectText: /Dấu Thanh|tone|ngang|má/i },
   { path: "/dau-thanh/ngang", expectText: /ngang|ma|Listen|tone/i },
   { path: "/learn/u2-l01", expectText: /tone|Six|locked|Meet|ba|Sáu/i },
