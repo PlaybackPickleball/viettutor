@@ -7,9 +7,11 @@ import { BrandMark } from "@/components/BrandMark";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
 import { browserStore } from "@/lib/experience/store";
 import {
+  needsHomePathChooser,
   resolveHomePrimary,
   type HomePrimaryTarget,
 } from "@/lib/experience/resume";
+import { setInboxPathChoice, inboxReviewDue } from "@/lib/familyInbox/progress";
 import {
   assembleDailyJourney,
   journeyHomeStats,
@@ -29,6 +31,8 @@ export function DashboardClient() {
   const [stats, setStats] = useState<HomeStats | null>(null);
   const [daily, setDaily] = useState<DailyJourneyPlan | null>(null);
   const [vocabDue, setVocabDue] = useState(0);
+  const [showChooser, setShowChooser] = useState(false);
+  const [inboxDue, setInboxDue] = useState<{ missionId: string; titleEn: string }[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   usePracticeClock(true);
 
@@ -36,10 +40,13 @@ export function DashboardClient() {
     void pullMasteryFromServer().then(() => setVocabDue(masteryDueCount()));
     const refresh = () => {
       try {
-        setPrimary(resolveHomePrimary(browserStore()));
+        const store = browserStore();
+        setShowChooser(needsHomePathChooser(store));
+        setPrimary(resolveHomePrimary(store));
         setStats(journeyHomeStats());
         setDaily(assembleDailyJourney());
         setVocabDue(masteryDueCount());
+        setInboxDue(inboxReviewDue());
         setLoadError(null);
       } catch {
         setLoadError("Couldn’t refresh Home. Your progress is still on this device.");
@@ -49,6 +56,18 @@ export function DashboardClient() {
     const id = window.setInterval(refresh, 12_000);
     return () => window.clearInterval(id);
   }, []);
+
+  function choosePath(choice: "heritage" | "brand_new") {
+    try {
+      const store = browserStore();
+      setInboxPathChoice(store, choice);
+      setShowChooser(false);
+      setPrimary(resolveHomePrimary(store));
+      setInboxDue(inboxReviewDue());
+    } catch {
+      setLoadError("Couldn’t save your path choice. Progress on this device is safe — retry.");
+    }
+  }
 
   if (loadError && !primary) {
     return (
@@ -120,56 +139,120 @@ export function DashboardClient() {
         </div>
       </header>
 
-      <section className="ami-card relative mt-2 overflow-hidden px-4 py-5" aria-labelledby="continue-heading">
-        <p className="quiet-label" id="continue-heading">
-          {primary.courseLabel}
-        </p>
-        <p className="mt-1 font-display text-2xl text-ink">{primary.lessonTitle}</p>
-        <p className="mt-1 text-sm text-ink/65">
-          {primary.progressLabel}
-          {primary.durationMin > 0 ? (
-            <span className="text-ink/45"> · ~{primary.durationMin} min</span>
-          ) : null}
-        </p>
-        <div className="mt-4">
-          <div className="mb-1 flex justify-between text-sm text-ink/55">
-            <span>{primary.ctaKind === "resume" ? "In progress" : "Ready"}</span>
-            <span>{primary.progressPct}%</span>
-          </div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-ink/10">
-            <div
-              className="h-full rounded-full bg-coral transition-all"
-              style={{ width: `${primary.progressPct}%` }}
-            />
-          </div>
-        </div>
-        <Link href={primary.href} className="teacher-btn-primary mt-5 w-full sm:w-auto">
-          <PlayIcon />
-          {primary.ctaLabel}
-        </Link>
-        {primary.track !== "alphabet" ? (
-          <p className="mt-3 text-xs text-ink/45">
-            Brand-new to letters?{" "}
-            <Link href="/alphabet" className="font-medium text-ink/70 underline">
-              Start Alphabet
-            </Link>
-            {" · "}
-            <Link href="/alphabet/chart" className="font-medium text-ink/70 underline">
-              29-letter chart
-            </Link>
+      {showChooser ? (
+        <section className="ami-card relative mt-2 overflow-hidden px-4 py-5" aria-labelledby="path-chooser">
+          <p className="quiet-label" id="path-chooser">
+            First visit
           </p>
-        ) : null}
-      </section>
+          <p className="mt-1 font-display text-2xl text-ink">How do you know Vietnamese?</p>
+          <p className="mt-2 text-sm text-ink/60">
+            Adults who understand family chat but freeze on reading — start with messages. Brand-new
+            readers start with letters. Café is a quick optional preview.
+          </p>
+          <button
+            type="button"
+            className="teacher-btn-primary mt-5 w-full text-left"
+            onClick={() => choosePath("heritage")}
+          >
+            <span className="block font-display text-lg">I understand some Vietnamese</span>
+            <span className="mt-1 block text-sm font-normal text-paper/85">
+              Try a family message · Tin nhắn gia đình
+            </span>
+          </button>
+          <button
+            type="button"
+            className="teacher-btn-secondary mt-3 w-full text-left"
+            onClick={() => choosePath("brand_new")}
+          >
+            <span className="block font-display text-lg text-ink">I’m brand new</span>
+            <span className="mt-1 block text-sm font-normal text-ink/55">Start Alphabet · letters first</span>
+          </button>
+          <Link
+            href="/learn/u1-l01"
+            className="mt-4 block text-center text-sm font-medium text-coral underline"
+          >
+            Optional · Saigon café Xin chào preview
+          </Link>
+        </section>
+      ) : (
+        <section className="ami-card relative mt-2 overflow-hidden px-4 py-5" aria-labelledby="continue-heading">
+          <p className="quiet-label" id="continue-heading">
+            {primary.courseLabel}
+          </p>
+          <p className="mt-1 font-display text-2xl text-ink">{primary.lessonTitle}</p>
+          <p className="mt-1 text-sm text-ink/65">
+            {primary.progressLabel}
+            {primary.durationMin > 0 ? (
+              <span className="text-ink/45"> · ~{primary.durationMin} min</span>
+            ) : null}
+          </p>
+          <div className="mt-4">
+            <div className="mb-1 flex justify-between text-sm text-ink/55">
+              <span>{primary.ctaKind === "resume" ? "In progress" : "Ready"}</span>
+              <span>{primary.progressPct}%</span>
+            </div>
+            <div className="h-2.5 overflow-hidden rounded-full bg-ink/10">
+              <div
+                className="h-full rounded-full bg-coral transition-all"
+                style={{ width: `${primary.progressPct}%` }}
+              />
+            </div>
+          </div>
+          <Link href={primary.href} className="teacher-btn-primary mt-5 w-full sm:w-auto">
+            <PlayIcon />
+            {primary.ctaLabel}
+          </Link>
+          {primary.track === "family_inbox" ? (
+            <p className="mt-3 text-xs text-ink/45">
+              Brand-new to letters?{" "}
+              <Link href="/alphabet" className="font-medium text-ink/70 underline">
+                Start Alphabet
+              </Link>
+              {" · "}
+              <Link href="/learn/u1-l01" className="font-medium text-ink/70 underline">
+                Café preview
+              </Link>
+            </p>
+          ) : primary.track !== "alphabet" ? (
+            <p className="mt-3 text-xs text-ink/45">
+              Family messages:{" "}
+              <Link href="/family-inbox" className="font-medium text-ink/70 underline">
+                Tin nhắn gia đình
+              </Link>
+              {" · "}
+              <Link href="/alphabet" className="font-medium text-ink/70 underline">
+                Alphabet
+              </Link>
+            </p>
+          ) : (
+            <p className="mt-3 text-xs text-ink/45">
+              Ready for family chat?{" "}
+              <Link href="/family-inbox" className="font-medium text-ink/70 underline">
+                Family Inbox
+              </Link>
+            </p>
+          )}
+        </section>
+      )}
 
-      {reviewDue > 0 ? (
+      {reviewDue > 0 || inboxDue.length > 0 ? (
         <section className="ami-card mt-4 px-4 py-4" aria-labelledby="review-heading">
           <p className="quiet-label" id="review-heading">
             Review due
           </p>
           <p className="mt-1 font-display text-xl text-ink">
-            {reviewDue} item{reviewDue === 1 ? "" : "s"} waiting
+            {reviewDue + inboxDue.length} item{reviewDue + inboxDue.length === 1 ? "" : "s"} waiting
           </p>
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            {inboxDue.map((d) => (
+              <Link
+                key={d.missionId}
+                href={`/family-inbox/m/${d.missionId}`}
+                className="teacher-btn-secondary flex-1 text-center"
+              >
+                Inbox · {d.titleEn}
+              </Link>
+            ))}
             {vocabDue > 0 ? (
               <Link href="/vocab/pack/review" className="teacher-btn-secondary flex-1 text-center">
                 Vocabulary · {vocabDue}

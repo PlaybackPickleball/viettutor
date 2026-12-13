@@ -13,6 +13,14 @@ import {
   resolveAlphabetContinue,
 } from "@/lib/alphabetFoundations/progress";
 import {
+  getInboxMission,
+} from "@/lib/familyInbox/missions";
+import {
+  inboxOverall,
+  loadFamilyInbox,
+  resolveInboxContinue,
+} from "@/lib/familyInbox/progress";
+import {
   continuePathHref,
   getPathLesson,
   isPathLessonComplete,
@@ -27,7 +35,7 @@ import { browserStore } from "./store";
 
 export const RESUME_KEY = "ami-lingua.resume.v1";
 
-export type ViTrack = "guided" | "danh_van" | "alphabet";
+export type ViTrack = "guided" | "danh_van" | "alphabet" | "family_inbox";
 
 export type TrackResumePointer = {
   lessonId: string;
@@ -43,6 +51,7 @@ export type ResumeRecord = {
   guided?: TrackResumePointer;
   danhVan?: TrackResumePointer;
   alphabet?: TrackResumePointer;
+  familyInbox?: TrackResumePointer;
   updatedAt: string;
 };
 
@@ -58,7 +67,8 @@ export function parseResume(raw: string | null): ResumeRecord {
     const lastViTrack =
       parsed.lastViTrack === "danh_van" ||
       parsed.lastViTrack === "guided" ||
-      parsed.lastViTrack === "alphabet"
+      parsed.lastViTrack === "alphabet" ||
+      parsed.lastViTrack === "family_inbox"
         ? parsed.lastViTrack
         : undefined;
     return {
@@ -67,6 +77,7 @@ export function parseResume(raw: string | null): ResumeRecord {
       guided: sanitizePointer(parsed.guided),
       danhVan: sanitizePointer(parsed.danhVan),
       alphabet: sanitizePointer(parsed.alphabet),
+      familyInbox: sanitizePointer(parsed.familyInbox),
       updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : new Date().toISOString(),
     };
   } catch {
@@ -142,6 +153,23 @@ export function touchAlphabetActivity(
     lastViTrack: "alphabet",
     alphabet: {
       lessonId: groupId,
+      exerciseIndex: stepIndex,
+      updatedAt: new Date().toISOString(),
+    },
+  });
+}
+
+export function touchFamilyInboxActivity(
+  store: KeyValueStore,
+  missionId: string,
+  stepIndex = 0,
+): ResumeRecord {
+  const prev = loadResume(store);
+  return saveResume(store, {
+    ...prev,
+    lastViTrack: "family_inbox",
+    familyInbox: {
+      lessonId: missionId,
       exerciseIndex: stepIndex,
       updatedAt: new Date().toISOString(),
     },
@@ -308,11 +336,34 @@ function alphabetTarget(store: KeyValueStore): HomePrimaryTarget {
   };
 }
 
+function familyInboxTarget(store: KeyValueStore): HomePrimaryTarget {
+  const inbox = loadFamilyInbox(store);
+  const cont = resolveInboxContinue(inbox);
+  const overall = inboxOverall(inbox);
+  const mission = getInboxMission(cont.missionId);
+  const ctaLabel =
+    cont.ctaKind === "resume"
+      ? "Resume"
+      : cont.ctaKind === "start_next"
+        ? "Next message"
+        : "Try a family message";
+  return {
+    href: cont.href,
+    courseLabel: "Tin nhắn gia đình · Family Inbox",
+    lessonTitle: cont.titleEn,
+    durationMin: mission?.durationMin ?? 2,
+    ctaKind: cont.ctaKind,
+    ctaLabel,
+    progressLabel: `${overall.completed}/${overall.total} messages`,
+    progressPct: overall.pct,
+    track: "family_inbox",
+  };
+}
+
 /**
  * One primary Home destination for the Vietnamese course.
- * Prefers the last meaningful track; never invents guided completion from Đánh Vần stamps alone.
- * Alphabet Foundations is a beginner path when that track was last — not the default Home lead
- * for every new learner (Family Inbox owns heritage Home lead in a follow-up PR).
+ * Prefers last meaningful track. Heritage path → Family Inbox; brand-new → Alphabet.
+ * Never invents guided completion from Đánh Vần stamps alone.
  */
 export function resolveHomePrimary(
   store: KeyValueStore = browserStore(),
@@ -328,7 +379,9 @@ export function resolveHomePrimary(
   if (resume.lastViTrack === "alphabet") {
     return alphabetTarget(store);
   }
-  // No track yet — if Đánh Vần has stamps but guided has none, prefer Đánh Vần.
+  if (resume.lastViTrack === "family_inbox") {
+    return familyInboxTarget(store);
+  }
   const pathTouched = Object.keys(path.lessons).length > 0;
   if (pathTouched) {
     return danhVanTarget(path, resume);
@@ -337,5 +390,24 @@ export function resolveHomePrimary(
   if (!isAlphabetFresh(foundations)) {
     return alphabetTarget(store);
   }
+  const inbox = loadFamilyInbox(store);
+  if (inbox.pathChoice === "heritage" || inboxOverall(inbox).started) {
+    return familyInboxTarget(store);
+  }
+  if (inbox.pathChoice === "brand_new") {
+    return alphabetTarget(store);
+  }
+  // No path choice yet — Home UI shows chooser; soft default keeps café preview reachable.
   return guidedTarget(resume);
+}
+
+/** True when Home should show heritage vs brand-new chooser (no track / path yet). */
+export function needsHomePathChooser(store: KeyValueStore = browserStore()): boolean {
+  const resume = loadResume(store);
+  if (resume.lastViTrack) return false;
+  const inbox = loadFamilyInbox(store);
+  if (inbox.pathChoice || inboxOverall(inbox).started) return false;
+  const foundations = loadAlphabetFoundations(store);
+  if (!isAlphabetFresh(foundations)) return false;
+  return true;
 }
