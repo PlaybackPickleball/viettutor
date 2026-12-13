@@ -10,12 +10,14 @@ import {
   type JourneyAchievement,
 } from "@/lib/journey/achievements";
 import { buildProgressSummary, type ProgressSummary } from "@/lib/learningSummary";
+import { loadPathProgress } from "@/lib/phonics/learningPath";
 import { loadViOnboarding } from "@/lib/viOnboarding";
 
 type JourneyAnalytics = ReturnType<typeof journeyUnitAnalytics>;
 
 export function ProgressClient({ heading = "Progress" }: { heading?: string }) {
   const [summary, setSummary] = useState<ProgressSummary | null>(null);
+  const [pathXp, setPathXp] = useState(0);
   const [dailyGoal, setDailyGoal] = useState<number | null>(null);
   const [achievements, setAchievements] = useState<JourneyAchievement[]>([]);
   const [journeyAnalytics, setJourneyAnalytics] = useState<JourneyAnalytics | null>(null);
@@ -24,6 +26,7 @@ export function ProgressClient({ heading = "Progress" }: { heading?: string }) {
   useEffect(() => {
     const refresh = () => {
       setSummary(buildProgressSummary());
+      setPathXp(loadPathProgress().xp);
       setAchievements(listJourneyAchievements());
       setJourneyAnalytics(journeyUnitAnalytics());
     };
@@ -62,11 +65,14 @@ export function ProgressClient({ heading = "Progress" }: { heading?: string }) {
         </Link>
       </header>
 
-      <section className="grid grid-cols-3 gap-3">
+      <section className="grid grid-cols-3 gap-3" aria-label="Streak, XP, and time">
         <Stat value={`${summary.streakDays}d`} label="Streak" />
+        <Stat value={String(pathXp)} label="Path XP" />
         <Stat value={`${summary.minutesToday}m`} label="Active today" />
-        <Stat value={String(summary.vocab.wordsSaved)} label="Words saved" />
       </section>
+      <p className="mt-2 text-center text-sm text-ink/55">
+        {summary.vocab.wordsSaved} word{summary.vocab.wordsSaved === 1 ? "" : "s"} saved
+      </p>
       {summary.vocab.wordsSaved > 0 ? (
         <p className="mt-2 text-center text-sm">
           <Link href="/vocab" className="font-medium text-coral underline-offset-2 hover:underline">

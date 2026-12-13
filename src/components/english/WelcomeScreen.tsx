@@ -9,7 +9,6 @@ import {
   setActiveCourse,
   type ExperienceId,
 } from "@/lib/experience/store";
-import { loadEnglishProgress } from "@/lib/english/progress";
 import {
   isViOnboardingComplete,
   markViOnboardingSkippedForReturner,
@@ -18,6 +17,9 @@ import {
 export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => void }) {
   const router = useRouter();
   const [returningVi, setReturningVi] = useState(false);
+  const [pending, setPending] = useState<ExperienceId | null>(null);
+  const [lastChoice, setLastChoice] = useState<ExperienceId | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -28,23 +30,36 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
   }, []);
 
   function choose(id: ExperienceId) {
-    const store = browserStore();
-    setActiveCourse(store, id);
-    if (onSelect) {
-      onSelect(id);
-      return;
-    }
-    if (id === "en_to_vi") {
-      if (returningVi) {
-        if (!isViOnboardingComplete()) markViOnboardingSkippedForReturner();
-        router.push("/");
+    setError(null);
+    setLastChoice(id);
+    setPending(id);
+    try {
+      const store = browserStore();
+      // Always set active course before navigating — avoids picker loops on `/`.
+      setActiveCourse(store, id);
+      if (onSelect) {
+        onSelect(id);
+        setPending(null);
         return;
       }
-      router.push("/onboarding");
-      return;
+      if (id === "en_to_vi") {
+        if (returningVi) {
+          if (!isViOnboardingComplete()) markViOnboardingSkippedForReturner();
+          router.push("/");
+          setPending(null);
+          return;
+        }
+        router.push("/onboarding");
+        setPending(null);
+        return;
+      }
+      // English trial — questionnaire optional; home already offers skip/start.
+      router.push("/en");
+      setPending(null);
+    } catch {
+      setError("Couldn’t save your choice. Progress on this device is safe — retry.");
+      setPending(null);
     }
-    const ready = loadEnglishProgress(store).onboardingCompleted;
-    router.push(ready ? "/en" : "/en/onboarding");
   }
 
   return (
@@ -81,16 +96,21 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
           <button
             type="button"
             className="teacher-btn-primary w-full justify-between px-5 py-4 text-left"
+            disabled={pending !== null}
             onClick={() => choose("en_to_vi")}
           >
             <span className="flex flex-col items-start gap-0.5">
               <span className="font-display text-xl leading-none">
                 {returningVi ? "Continue Vietnamese" : "Learn Vietnamese"}
               </span>
-              <span className="text-sm font-normal text-paper/85">For English speakers</span>
+              <span className="text-sm font-normal text-paper/85">
+                {returningVi
+                  ? "Back to your Vietnamese dashboard"
+                  : "For English speakers · first playable lesson after a short setup"}
+              </span>
             </span>
             <span aria-hidden className="text-lg opacity-80">
-              →
+              {pending === "en_to_vi" ? "…" : "→"}
             </span>
           </button>
           {returningVi ? (
@@ -102,19 +122,40 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
           <button
             type="button"
             className="teacher-btn-secondary w-full justify-between px-5 py-4 text-left"
+            disabled={pending !== null}
             onClick={() => choose("vi_to_en")}
           >
             <span className="flex flex-col items-start gap-0.5">
               <span className="font-display text-xl leading-none text-ink" lang="vi">
-                Học Tiếng Anh
+                Học tiếng Anh
               </span>
-              <span className="text-sm font-normal text-ink/55">Dành cho người Việt</span>
+              <span className="text-sm font-normal text-ink/55">
+                Dành cho người Việt · thử học ngay, không bắt buộc khảo sát
+              </span>
             </span>
             <span aria-hidden className="text-lg text-ink/45">
-              →
+              {pending === "vi_to_en" ? "…" : "→"}
             </span>
           </button>
         </div>
+
+        {error ? (
+          <div className="mt-6 space-y-2">
+            <p className="text-sm text-coral" role="alert">
+              {error}
+            </p>
+            <button
+              type="button"
+              className="teacher-btn-secondary w-full"
+              onClick={() => {
+                setError(null);
+                if (lastChoice) choose(lastChoice);
+              }}
+            >
+              Retry
+            </button>
+          </div>
+        ) : null}
       </main>
     </div>
   );

@@ -43,10 +43,8 @@ export function ListenControls({
       onListened?.();
     } catch {
       stopSpeaking();
-      setError(
-        "Audio unavailable right now — continue anyway (TTS is a placeholder until a native take ships).",
-      );
-      onListened?.();
+      // Never mark "heard" on failure — show retry instead.
+      setError("Audio didn’t play. Retry when you’re ready — we won’t mark this as heard.");
     } finally {
       setBusy(false);
     }
@@ -81,7 +79,7 @@ export function ListenControls({
           disabled={busy}
           onClick={() => play(false)}
         >
-          {busy ? "Playing…" : "Listen"}
+          {busy ? "Playing…" : error ? "Retry" : "Listen"}
         </button>
         <button
           type="button"
@@ -99,8 +97,11 @@ export function ListenControls({
         Native Southern recording when verified; otherwise AI TTS or browser speech — never a silent
         “verified” fake.
       </p>
-      {error ? <p className="text-sm text-amber">{error}</p> : null}
+      {error ? (
+        <p className="text-sm text-amber" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
-

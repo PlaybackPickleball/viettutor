@@ -34,11 +34,12 @@ export function ViOnboardingFlow() {
       goals,
       level,
     });
+    // Clear path to a first playable lesson (guided Discover or Đánh Vần Foundations).
     const first = goals.includes("songs")
       ? "/sing"
       : goals.includes("alphabet") || goals.length === 0
-        ? "/studio/a/hear"
-        : "/danh-van";
+        ? "/learn/u1-l01"
+        : "/danh-van/path/w0-l01";
     router.push(first);
   }
 
@@ -86,6 +87,9 @@ export function ViOnboardingFlow() {
           <button type="button" className="teacher-btn-primary mt-5 w-full" onClick={() => setStep(1)}>
             Continue
           </button>
+          <Link href="/welcome" className="teacher-btn-secondary mt-3 block w-full text-center">
+            Back · course select
+          </Link>
         </section>
       ) : null}
 
@@ -121,6 +125,9 @@ export function ViOnboardingFlow() {
           >
             Continue
           </button>
+          <button type="button" className="teacher-btn-secondary mt-3 w-full" onClick={() => setStep(0)}>
+            Back
+          </button>
         </section>
       ) : null}
 
@@ -149,6 +156,9 @@ export function ViOnboardingFlow() {
           <button type="button" className="teacher-btn-primary mt-5 w-full" onClick={() => setStep(3)}>
             Continue
           </button>
+          <button type="button" className="teacher-btn-secondary mt-3 w-full" onClick={() => setStep(1)}>
+            Back
+          </button>
         </section>
       ) : null}
 
@@ -172,6 +182,9 @@ export function ViOnboardingFlow() {
           </div>
           <button type="button" className="teacher-btn-primary mt-5 w-full" onClick={() => setStep(4)}>
             Continue
+          </button>
+          <button type="button" className="teacher-btn-secondary mt-3 w-full" onClick={() => setStep(2)}>
+            Back
           </button>
         </section>
       ) : null}
@@ -199,11 +212,14 @@ export function ViOnboardingFlow() {
           >
             {mic === "granted" ? "Start learning" : "Skip for now · Start learning"}
           </button>
+          <button type="button" className="teacher-btn-secondary mt-3 w-full" onClick={() => setStep(3)}>
+            Back
+          </button>
         </section>
       ) : null}
 
       <Link href="/welcome" className="mt-6 text-center text-sm text-ink/45 underline">
-        Back to course chooser
+        Back to course select
       </Link>
     </div>
   );

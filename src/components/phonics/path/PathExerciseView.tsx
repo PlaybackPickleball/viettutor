@@ -188,7 +188,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
               disabled={!heard}
               onClick={() => finishAndAdvance()}
             >
-              {heard ? "I heard it" : "Listen first"}
+              {heard ? "Continue → Recognize" : "Listen first"}
             </button>
           ) : null}
         </div>
@@ -287,6 +287,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
             <button
               type="button"
               className="teacher-btn-secondary w-full"
+              title="Continue to Recall without recording credit"
               onClick={() => finishAndAdvance()}
             >
               Skip speaking

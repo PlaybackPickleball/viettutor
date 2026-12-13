@@ -45,12 +45,17 @@ export function EnglishHome() {
     <div className="en-ui studio-shell">
       <header className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-base font-semibold">Học Tiếng Anh</p>
+          <p className="text-base font-semibold">ÁMi Lingua · Học tiếng Anh</p>
           <h1 className="mt-2 font-display text-4xl text-[var(--en-navy)]">{greetingVi(hour)}</h1>
         </div>
-        <Link href="/settings" className={secondaryBtn}>
-          Cài đặt
-        </Link>
+        <div className="flex flex-col items-end gap-2">
+          <Link href="/welcome" className={secondaryBtn} aria-label="Đổi khóa học">
+            Đổi khóa học
+          </Link>
+          <Link href="/settings" className={secondaryBtn}>
+            Cài đặt
+          </Link>
+        </div>
       </header>
       <p className="mt-4 text-lg">
         Bài đã xong: {done}/{total}

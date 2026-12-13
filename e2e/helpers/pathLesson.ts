@@ -24,7 +24,7 @@ export async function completeCurrentExercise(page: Page) {
   }
 
   // Already listened on hear-sound — advances directly (no Next).
-  const heard = page.getByRole("button", { name: /^I heard it$/i });
+  const heard = page.getByRole("button", { name: /Continue → Recognize|^I heard it$/i });
   if (await heard.isVisible().catch(() => false)) {
     await heard.click();
     await heard.waitFor({ state: "hidden", timeout: 10_000 }).catch(() => undefined);
@@ -39,17 +39,17 @@ export async function completeCurrentExercise(page: Page) {
       .isVisible()
       .catch(() => false));
   if (coachOrSpeak) {
-    const skip = page.getByRole("button", { name: /^Skip speaking$/ });
+    const skip = page.getByRole("button", { name: /Skip speaking/i });
     await skip.click();
     await skip.waitFor({ state: "hidden", timeout: 10_000 }).catch(() => undefined);
     return;
   }
 
-  // hear-sound — start listen, then I heard it advances directly.
-  const listen = page.locator("button.teacher-btn-primary").filter({ hasText: /^Listen$/ });
+  // hear-sound — start listen, then Continue → Recognize advances directly.
+  const listen = page.locator("button.teacher-btn-primary").filter({ hasText: /^Listen$|^Retry$/ });
   if (await listen.isVisible().catch(() => false)) {
     await listen.click();
-    const heardBtn = page.getByRole("button", { name: /^I heard it$/i });
+    const heardBtn = page.getByRole("button", { name: /Continue → Recognize|^I heard it$/i });
     await heardBtn.click({ timeout: 12_000 });
     await heardBtn.waitFor({ state: "hidden", timeout: 10_000 }).catch(() => undefined);
     return;

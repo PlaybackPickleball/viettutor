@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { BrandMark } from "@/components/BrandMark";
 import { LetterTraceCanvas } from "@/components/LetterTraceCanvas";
 import { ListenControls } from "@/components/ListenControls";
+import { ViDiacriticHelper } from "@/components/vi/ViDiacriticHelper";
 import { alphabetPlaybackPathForGrapheme } from "@/lib/alphabetAudio";
 import {
   HEAR_WRITE_ITEMS,
@@ -216,7 +217,7 @@ export function HearWriteClient({
               spellCheck={false}
               value={typed}
               disabled={!heard && !revealed}
-              onChange={(e) => setTyped(e.target.value)}
+              onChange={(e) => setTyped(e.target.value.normalize("NFC"))}
               onKeyDown={(e) => {
                 if (e.key === "Enter") check();
               }}
@@ -224,6 +225,11 @@ export function HearWriteClient({
               className="mt-2 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 font-hand text-3xl text-ink outline-none ring-coral/40 focus:ring-2"
             />
           </label>
+
+          <ViDiacriticHelper
+            disabled={(!heard && !revealed) || Boolean(feedback?.startsWith("Correct"))}
+            onInsert={(ch) => setTyped((t) => (t + ch).normalize("NFC"))}
+          />
 
           <div className="flex flex-wrap gap-2">
             <button
@@ -239,7 +245,7 @@ export function HearWriteClient({
               className="teacher-btn-secondary"
               onClick={() => setShowPad((v) => !v)}
             >
-              {showPad ? "Hide pad" : "Mali pad"}
+              {showPad ? "Hide handwriting" : "Handwriting practice"}
             </button>
             {revealed || feedback?.startsWith("Correct") ? (
               <button type="button" className="teacher-btn-secondary flex-1" onClick={nextItem}>

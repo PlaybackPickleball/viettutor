@@ -24,13 +24,13 @@ export function PracticeHubClient() {
   }, []);
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
+    <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
       <header className="mb-6">
         <BrandMark />
-        <p className="quiet-label mt-3">Drills</p>
+        <p className="quiet-label mt-3">Standalone drills</p>
         <h1 className="mt-1 font-display text-3xl text-ink">Practice</h1>
         <p className="mt-1 text-ink/60">
-          Hear · Recognize · Say · Recall — Deepgram match only, no invented scores.
+          Hear · Recognize · Say · Recall — Deepgram Vietnamese match only, no invented scores.
         </p>
       </header>
 
@@ -38,7 +38,7 @@ export function PracticeHubClient() {
         <PracticeLink
           href={writeHref}
           title="Hear & Write"
-          blurb="Dictation recall — type what you hear (optional Mali pad)."
+          blurb="Dictation recall — type what you hear (optional handwriting practice)."
           onOpen={() => markJourneyLessonComplete("u1-l06")}
         />
         <PracticeLink
@@ -48,7 +48,7 @@ export function PracticeHubClient() {
         />
         <PracticeLink
           href="/practice/handwriting"
-          title="Handwriting"
+          title="Handwriting practice"
           blurb="Optional Mali letter tracing — shape practice, not scored."
         />
         <PracticeLink
@@ -59,7 +59,11 @@ export function PracticeHubClient() {
         <PracticeLink
           href="/danh-van/review"
           title="Daily Review"
-          blurb={due ? `${due} skills due for spaced revisit.` : "Spaced skills when due."}
+          blurb={
+            due > 0
+              ? `${due} skills due for spaced revisit.`
+              : "Nothing due — practice is clear until skills resurface."
+          }
         />
         <PracticeLink
           href="/vocab/pack"
@@ -68,8 +72,8 @@ export function PracticeHubClient() {
         />
         <PracticeLink
           href={pathHref}
-          title="Đánh Vần lesson"
-          blurb="Continue Hear → Recognize → Say → Recall on the path."
+          title="Đánh Vần · Build syllables"
+          blurb="Continue Hear → Recognize → Say → Recall on the Foundations path."
         />
         <PracticeLink href="/scan" title="Photograph Vietnamese" blurb="Scan and read in context." />
         <PracticeLink
@@ -78,6 +82,14 @@ export function PracticeHubClient() {
           blurb="Classic Hear · Say · Write · Link for letters."
         />
       </ul>
+
+      <p className="mt-8 text-center text-sm text-ink/50">
+        Guided course lives on{" "}
+        <Link href="/learn" className="font-medium text-coral underline-offset-2 hover:underline">
+          Learn
+        </Link>
+        .
+      </p>
     </div>
   );
 }

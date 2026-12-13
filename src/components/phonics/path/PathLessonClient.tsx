@@ -6,10 +6,13 @@ import { BrandMark } from "@/components/BrandMark";
 import { LessonLoopRail } from "@/components/phonics/path/LessonLoopRail";
 import { PathExerciseView } from "@/components/phonics/path/PathExerciseView";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
+import { browserStore } from "@/lib/experience/store";
+import { loadResume, touchDanhVanActivity } from "@/lib/experience/resume";
 import {
   completePathLesson,
   getNextPathLesson,
   getWorld,
+  isPathLessonComplete,
   isPathLessonUnlocked,
   loadPathProgress,
   recordExerciseResult,
@@ -37,8 +40,18 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
   usePracticeClock(true);
 
   useEffect(() => {
-    setProgress(loadPathProgress());
-    setExIndex(0);
+    const path = loadPathProgress();
+    setProgress(path);
+    const resume = loadResume(browserStore());
+    const saved =
+      resume.danhVan?.lessonId === lesson.id &&
+      typeof resume.danhVan.exerciseIndex === "number" &&
+      resume.danhVan.exerciseIndex > 0 &&
+      resume.danhVan.exerciseIndex < lesson.exercises.length &&
+      !isPathLessonComplete(path, lesson.id)
+        ? resume.danhVan.exerciseIndex
+        : 0;
+    setExIndex(saved);
     setFinished(false);
     setPraise(null);
     setStars(0);
@@ -48,7 +61,8 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
     correctRef.current = 0;
     gradedRef.current = 0;
     reviewBonusRef.current = false;
-  }, [lesson.id]);
+    touchDanhVanActivity(browserStore(), lesson.id, saved);
+  }, [lesson.id, lesson.exercises.length]);
 
   const world = getWorld(lesson.worldId);
   const next = getNextPathLesson(lesson.id);
@@ -124,9 +138,13 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
       setStars(earned);
       setPraise(praiseFor(earned, once.xp, gain, replay));
       setFinished(true);
+      // Point resume at this completed lesson so Home offers the next available on Đánh Vần.
+      touchDanhVanActivity(browserStore(), lesson.id, 0);
       return;
     }
-    setExIndex((i) => i + 1);
+    const nextIndex = exIndex + 1;
+    setExIndex(nextIndex);
+    touchDanhVanActivity(browserStore(), lesson.id, nextIndex);
   }
 
   if (finished) {

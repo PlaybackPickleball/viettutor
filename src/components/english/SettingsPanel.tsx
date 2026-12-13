@@ -39,8 +39,9 @@ export function SettingsPanel() {
       router.push("/");
       return;
     }
-    const ready = loadEnglishProgress(store).onboardingCompleted;
-    router.push(ready ? "/en" : "/en/onboarding");
+    // English home supports trial without forcing the questionnaire.
+    void loadEnglishProgress(store);
+    router.push("/en");
   }
 
   return (
