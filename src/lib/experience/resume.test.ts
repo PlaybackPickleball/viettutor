@@ -9,10 +9,13 @@ import { defaultProgress } from "@/lib/progress";
 import {
   RESUME_KEY,
   loadResume,
+  needsHomePathChooser,
   resolveHomePrimary,
   touchDanhVanActivity,
+  touchFamilyInboxActivity,
   touchGuidedActivity,
 } from "./resume";
+import { setInboxPathChoice } from "@/lib/familyInbox/progress";
 import { memoryStore } from "./store";
 
 function installBrowserStorage(seed: Record<string, string> = {}) {
@@ -41,17 +44,33 @@ afterEach(() => {
 });
 
 describe("resume home primary", () => {
-  it("starts guided at Xin chào without inventing completion; alphabet is opt-in track", () => {
+  it("shows path chooser for fresh learners; heritage chooses Family Inbox", () => {
     installBrowserStorage();
     const store = memoryStore();
+    expect(needsHomePathChooser(store)).toBe(true);
+    const soft = resolveHomePrimary(store, defaultPathProgress());
+    expect(soft.track).toBe("guided");
+    expect(soft.href).toBe("/learn/u1-l01");
+    setInboxPathChoice(store, "heritage");
+    expect(needsHomePathChooser(store)).toBe(false);
     const primary = resolveHomePrimary(store, defaultPathProgress());
-    expect(primary.track).toBe("guided");
-    expect(primary.lessonTitle).toMatch(/Xin chào|Sound a/i);
-    expect(primary.href).toBe("/learn/u1-l01");
-    expect(primary.ctaKind).toBe("start");
-    expect(resolveContinueLearning(defaultJourneyProgress(), defaultProgress(), defaultPathProgress()).lessonId).toBe(
-      "u1-l01",
-    );
+    expect(primary.track).toBe("family_inbox");
+    expect(primary.href).toMatch(/family-inbox/);
+    expect(primary.ctaLabel).toMatch(/family message/i);
+  });
+
+  it("brand_new path choice leads to Alphabet without gating inbox", () => {
+    const mem = installBrowserStorage();
+    const store = {
+      getItem: (key: string) => mem.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        mem.set(key, value);
+      },
+    };
+    setInboxPathChoice(store, "brand_new");
+    const primary = resolveHomePrimary(store, defaultPathProgress());
+    expect(primary.track).toBe("alphabet");
+    expect(primary.ctaLabel).toMatch(/Start Alphabet/i);
   });
 
   it("keeps active guided learners on guided — does not bounce them to alphabet", () => {
@@ -125,5 +144,20 @@ describe("resume home primary", () => {
     expect(resume.guided?.lessonId).toBe("u1-l01");
     expect(resume.danhVan?.lessonId).toBe("w0-l02");
     expect(resume.lastViTrack).toBe("danh_van");
+  });
+
+  it("resumes Family Inbox when that track was last", () => {
+    const mem = installBrowserStorage();
+    const store = {
+      getItem: (key: string) => mem.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        mem.set(key, value);
+      },
+    };
+    touchFamilyInboxActivity(store, "dinner-ma", 2);
+    const primary = resolveHomePrimary(store, defaultPathProgress());
+    expect(primary.track).toBe("family_inbox");
+    expect(primary.href).toContain("family-inbox");
+    expect(loadResume(store).familyInbox?.lessonId).toBe("dinner-ma");
   });
 });

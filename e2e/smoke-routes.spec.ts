@@ -20,6 +20,11 @@ const ROUTES: { path: string; expectText: RegExp }[] = [
   { path: "/alphabet/chart", expectText: /29 letters|Letter name|Đánh vần/i },
   { path: "/alphabet/g/g1", expectText: /a · b · m · o|Hear a|Group 1/i },
   { path: "/alphabet/placement", expectText: /Check what you know|Written \+ listening|no mic/i },
+  { path: "/family-inbox", expectText: /Family Inbox|Tin nhắn gia đình|Try a family message/i },
+  {
+    path: "/family-inbox/m/dinner-ma",
+    expectText: /Dinner with Má|Con ăn cơm chưa|Play voice note/i,
+  },
   { path: "/review/alphabet-audio", expectText: /Alphabet audio review|Pending Nicola|ElevenLabs|Enabled/i },
   { path: "/review/vocab-audio", expectText: /Vocabulary audio review|Enabled for learners|First-pack|Pending Nicola/i },
   { path: "/vocab", expectText: /vocab|word|review/i },
