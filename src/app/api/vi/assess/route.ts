@@ -1,42 +1,41 @@
 import { NextResponse } from "next/server";
-import { requireIdentity } from "../../../../../cursor/identity";
-import { takeRateLimitToken } from "@/lib/services/simpleRateLimit";
 import {
   callDeepgramVietnameseListen,
   deepgramConfigured,
   isDeepgramAudioMime,
 } from "@/lib/vi/deepgramAssess";
 import { feedbackUnavailable, fromDeepgramTranscript } from "@/lib/vi/feedback";
+import {
+  gateViAssess,
+  MAX_VI_AUDIO_BASE64_CHARS,
+  MAX_VI_AUDIO_BYTES,
+  MIN_VI_AUDIO_BYTES,
+  recordViTranscriptionUse,
+} from "@/lib/vi/publicAssessGuard";
 import { analyzeToneExperimental } from "@/lib/vi/toneExperimental";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-const MAX_AUDIO_CHARS = 1_500_000;
-
+/**
+ * Deepgram Vietnamese transcription match for public + signed-in learners.
+ * Does not require Cursor identity. Never logs or stores audio bodies.
+ * Paid spend guarded by per-visitor rate limits + app-wide daily cap.
+ */
 export async function POST(request: Request) {
-  const identity = await requireIdentity(request);
-  if (identity instanceof Response) return identity;
-
-  const viewerKey =
-    identity.kind === "person" ? `u:${identity.userId}` : `k:${identity.idp.sub}`;
-  const limited = await takeRateLimitToken(`vi-assess:${viewerKey}`, {
-    limit: 30,
-    windowMs: 60_000,
-  });
-  if (!limited.ok) {
+  const gate = await gateViAssess(request);
+  if (!gate.ok) {
     return NextResponse.json(
       {
         ok: false,
-        feedback: feedbackUnavailable(
-          "Too many assessment attempts — wait a moment, then try again.",
-        ),
+        code: gate.code,
+        feedback: feedbackUnavailable(gate.tip),
       },
       {
-        status: 429,
+        status: gate.status,
         headers: {
           "cache-control": "private, no-store",
-          "retry-after": String(limited.retryAfterSec),
+          "retry-after": String(gate.retryAfterSec),
         },
       },
     );
@@ -53,15 +52,19 @@ export async function POST(request: Request) {
     body = (await request.json()) as typeof body;
   } catch {
     return NextResponse.json(
-      { ok: false, feedback: feedbackUnavailable("Could not read the request.") },
+      { ok: false, code: "bad_request", feedback: feedbackUnavailable("Could not read the request.") },
       { status: 400, headers: { "cache-control": "private, no-store" } },
     );
   }
 
   const expected = typeof body.expected === "string" ? body.expected.trim() : "";
-  if (!expected || expected.length > 400) {
+  if (!expected || expected.length > 80) {
     return NextResponse.json(
-      { ok: false, feedback: feedbackUnavailable("Missing Vietnamese reference text.") },
+      {
+        ok: false,
+        code: "bad_request",
+        feedback: feedbackUnavailable("Missing Vietnamese reference text."),
+      },
       { status: 400, headers: { "cache-control": "private, no-store" } },
     );
   }
@@ -70,9 +73,18 @@ export async function POST(request: Request) {
   const audioBase64 = typeof body.audioBase64 === "string" ? body.audioBase64 : "";
   const dialect = body.dialect === "northern" ? "northern" : "southern";
 
-  if (audioBase64.length > MAX_AUDIO_CHARS) {
+  // Never log audioBase64 / buffers — size checks only.
+  if (audioBase64.length > MAX_VI_AUDIO_BASE64_CHARS) {
     return NextResponse.json(
-      { ok: false, feedback: feedbackUnavailable("Recording is too long.", "unavailable", expected) },
+      {
+        ok: false,
+        code: "too_large",
+        feedback: feedbackUnavailable(
+          "Recording is too long for a short word check. Try a shorter take.",
+          "unavailable",
+          expected,
+        ),
+      },
       { status: 413, headers: { "cache-control": "private, no-store" } },
     );
   }
@@ -81,6 +93,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         ok: true,
+        code: "not_configured",
         feedback: feedbackUnavailable(
           "Deepgram Vietnamese transcription is not configured. Recording and playback still work — we will not invent a score.",
           "unavailable",
@@ -95,6 +108,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         ok: true,
+        code: "format_unsupported",
         feedback: feedbackUnavailable(
           "Unable to assess reliably — this browser audio format is not supported. Try again after the take converts to WAV.",
           "format_unsupported",
@@ -107,10 +121,25 @@ export async function POST(request: Request) {
 
   try {
     const audio = Buffer.from(audioBase64, "base64");
-    if (audio.byteLength < 400) {
+    if (audio.byteLength > MAX_VI_AUDIO_BYTES) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "too_large",
+          feedback: feedbackUnavailable(
+            "Recording is too long for a short word check. Try a shorter take.",
+            "unavailable",
+            expected,
+          ),
+        },
+        { status: 413, headers: { "cache-control": "private, no-store" } },
+      );
+    }
+    if (audio.byteLength < MIN_VI_AUDIO_BYTES) {
       return NextResponse.json(
         {
           ok: true,
+          code: "silence",
           feedback: feedbackUnavailable(
             "Unable to assess reliably — that take was too short or silent.",
             "silence",
@@ -122,6 +151,8 @@ export async function POST(request: Request) {
     }
 
     const provider = await callDeepgramVietnameseListen({ audio, mime });
+    await recordViTranscriptionUse();
+
     const feedback = fromDeepgramTranscript({
       expected,
       httpOk: provider.httpOk,
@@ -136,6 +167,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         ok: true,
+        code: "ok",
         feedback: {
           ...feedback,
           toneScore: tone.toneScore,
@@ -153,6 +185,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         ok: true,
+        code: "provider_error",
         feedback: feedbackUnavailable(
           "Unable to assess reliably — please try again.",
           "unavailable",
