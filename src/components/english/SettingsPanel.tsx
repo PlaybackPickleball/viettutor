@@ -11,23 +11,36 @@ import {
   type TextSize,
 } from "@/lib/experience/store";
 import { loadEnglishProgress } from "@/lib/english/progress";
+import { loadSfxEnabled, playAnswerCue, setSfxEnabled, unlockSfx } from "@/lib/sfx";
 import { EnShell, primaryBtn, secondaryBtn } from "./EnShell";
 
 export function SettingsPanel() {
   const router = useRouter();
   const [active, setActive] = useState<ExperienceId | null>(null);
   const [textSize, setSize] = useState<TextSize>("standard");
+  const [sfxOn, setSfxOn] = useState(true);
 
   useEffect(() => {
-    const record = loadCourse(browserStore()).record;
+    const store = browserStore();
+    const record = loadCourse(store).record;
     setActive(record?.active ?? null);
     setSize(record?.textSize ?? "standard");
+    setSfxOn(loadSfxEnabled(store));
   }, []);
 
   function applySize(next: TextSize) {
     const size = setTextSize(browserStore(), next);
     setSize(size);
     document.documentElement.dataset.textSize = size;
+  }
+
+  function applySfx(next: boolean) {
+    unlockSfx();
+    const enabled = setSfxEnabled(browserStore(), next);
+    setSfxOn(enabled);
+    if (enabled) {
+      playAnswerCue("correct", { enabled: true });
+    }
   }
 
   function switchCourse(id: ExperienceId) {
@@ -63,6 +76,18 @@ export function SettingsPanel() {
         </button>
         <button type="button" className={textSize === "large" ? primaryBtn : secondaryBtn} onClick={() => applySize("large")}>
           Chữ lớn / Large
+        </button>
+      </section>
+      <section className="mt-8 space-y-3">
+        <h2 className="en-instruction">Sound effects / Hiệu ứng âm thanh</h2>
+        <p className="text-sm text-ink/65">
+          Short correct / retry cues after you check an answer. Turning this off does not mute lesson audio or Má’s voice.
+        </p>
+        <button type="button" className={sfxOn ? primaryBtn : secondaryBtn} onClick={() => applySfx(true)}>
+          On / Bật
+        </button>
+        <button type="button" className={!sfxOn ? primaryBtn : secondaryBtn} onClick={() => applySfx(false)}>
+          Off / Tắt
         </button>
       </section>
     </EnShell>

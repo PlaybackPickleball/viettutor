@@ -22,6 +22,7 @@ import {
 import { browserStore } from "@/lib/experience/store";
 import { touchAlphabetActivity } from "@/lib/experience/resume";
 import { stopSpeaking } from "@/lib/audio";
+import { playAnswerCue } from "@/lib/sfx";
 
 type Props = { group: AlphabetGroup };
 
@@ -115,6 +116,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
     if (solved) return;
     setSelectedId(optionId);
     const ok = optionId === correctId;
+    playAnswerCue(ok ? "correct" : "retry");
     if (ok) {
       setFeedback("Nice — that’s it.");
       setSolved(true);
@@ -130,20 +132,23 @@ export function AlphabetGroupLessonClient({ group }: Props) {
 
   function toggleBuildTile(tile: string, target: string) {
     if (solved) return;
-    setBuildPicks((prev) => {
-      const nextPicks = [...prev, tile];
-      const formed = nextPicks.join("");
-      if (formed === target) {
-        setFeedback("Built it.");
-        setSolved(true);
-        return nextPicks;
-      }
-      if (formed.length >= target.length) {
-        setFeedback("Not quite — clear and try again.");
-        return [];
-      }
-      return nextPicks;
-    });
+    const nextPicks = [...buildPicks, tile];
+    const formed = nextPicks.join("");
+    if (formed === target) {
+      setBuildPicks(nextPicks);
+      setFeedback("Built it.");
+      setSolved(true);
+      playAnswerCue("correct");
+      return;
+    }
+    if (formed.length >= target.length) {
+      setBuildPicks([]);
+      setFeedback("Not quite — clear and try again.");
+      playAnswerCue("retry");
+      return;
+    }
+    // Intermediate tile taps — no cue until the build is checked.
+    setBuildPicks(nextPicks);
   }
 
   if (!ready || !step) {

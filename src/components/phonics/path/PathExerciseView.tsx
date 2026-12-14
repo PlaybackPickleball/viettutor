@@ -22,6 +22,7 @@ import {
 } from "@/lib/phonics/learningPath";
 import { resolveWordArt } from "@/lib/phonics/wordArt";
 import { PRONUNCIATION_COACH_OPT_IN } from "@/lib/pronunciation/coachTypes";
+import { playAnswerCue } from "@/lib/sfx";
 import { gradeTypedVi } from "@/lib/vocabulary/mastery/typing";
 
 type Props = {
@@ -73,6 +74,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
     setSelectedId(optionId);
     const ok = optionId === exercise.correctOptionId;
     onResult(ok);
+    playAnswerCue(ok ? "correct" : "retry");
     if (ok) {
       setFeedback("Nice — that’s it.");
       setSolved(true);
@@ -126,11 +128,16 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
       setSolved(true);
       setShowHint(false);
       setFeedback("Correct — recalled from listening.");
+      playAnswerCue("correct");
       return;
     }
     onResult(false);
     setShowHint(true);
     setFeedback(grade.hint);
+    // Soft diacritic hint — keep visual feedback, skip retry tap.
+    if (grade.reason !== "wrong_diacritics") {
+      playAnswerCue("retry");
+    }
   }
 
   return (
