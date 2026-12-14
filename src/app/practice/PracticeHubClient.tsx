@@ -75,6 +75,11 @@ export function PracticeHubClient() {
           title="Đánh Vần · Build syllables"
           blurb="Continue Hear → Recognize → Say → Recall on the Foundations path."
         />
+        <PracticeLink
+          href="/translate"
+          title="Quick Translate"
+          blurb="EN ↔ VI · lesson lexicon first · type or paste a short line."
+        />
         <PracticeLink href="/scan" title="Photograph Vietnamese" blurb="Scan and read in context." />
         <PracticeLink
           href={continueHref(loadProgress())}
