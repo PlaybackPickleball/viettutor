@@ -2,7 +2,7 @@
  * Unit 1 · Discover — validated Southern-first lessons.
  * Reuses path exercise builders + Hear→Recognize→Say→Recall.
  * Early communicative wins: greet, introduce, order a drink, ask questions.
- * No invented pronunciation scores — Deepgram match only on speak-compare.
+ * No invented pronunciation scores — local compare on speak-compare.
  */
 
 import {
@@ -69,7 +69,7 @@ const raw: LearningLesson[] = [
         lessonKey: "u1l01",
         written: "Xin chào",
         glossEn: "hello",
-        promptEn: "Say Xin chào — Deepgram match when configured (not a score).",
+        promptEn: "Say Xin chào — local compare by ear (not a score).",
         skillIds: ["speak-compare", "phrase-xin-chao"],
       }),
       listenChoose({
@@ -219,7 +219,7 @@ const raw: LearningLesson[] = [
         lessonKey: "u1l03",
         written: "ăn",
         glossEn: "to eat",
-        promptEn: "Say ăn — Deepgram match when configured.",
+        promptEn: "Say ăn — local compare by ear.",
         skillIds: ["speak-compare", "word-an"],
       }),
       soundMatch({

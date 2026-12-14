@@ -523,6 +523,7 @@ export function ToneCourseClient() {
                 toneId={card.id}
                 dialect={dialect}
                 baselineHz={state.baselinePitchHz}
+                onSkipSpeaking={() => setPractice("menu")}
               />
               <button
                 type="button"

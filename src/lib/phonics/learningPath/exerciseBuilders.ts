@@ -190,7 +190,7 @@ export function speakCompare(args: {
     targetWritten: args.written,
     targetGlossEn: args.glossEn,
     hintEn:
-      "Listen to the reference, record yourself, then replay both. Deepgram match when configured — never a fake pronunciation score.",
+      "Listen to the reference, record yourself, then replay both. Local compare by ear — never a fake pronunciation score.",
     skillIds: args.skillIds,
   };
 }
@@ -315,7 +315,7 @@ export const EXERCISE_TYPE_LABEL: Record<ExerciseType, string> = {
 
 export const STEP_ROLE_LABEL: Record<StepRole, string> = {
   hear: "HEAR",
-  /** Product loop label — Deepgram match, not a pronunciation score. */
+  /** Product loop label — local compare, not a pronunciation score. */
   repeat: "SAY",
   blend: "BLEND",
   recognize: "RECOGNIZE",

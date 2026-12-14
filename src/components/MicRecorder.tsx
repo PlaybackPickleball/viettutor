@@ -4,8 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { pickRecorderMime, watchVoiceActivity } from "@/lib/audioRecord";
 import { pronunciationScorer, type ScoreResult } from "@/lib/pronunciation";
 import { FeedbackCue } from "./FeedbackCue";
-import { PronunciationFeedbackCard } from "./PronunciationFeedbackCard";
-import type { ViPronunciationFeedback } from "@/lib/vi/feedback";
 
 type Props = {
   letterId: string;
@@ -17,8 +15,6 @@ type Props = {
   /** When true, recording still works after the set — for unlimited practice. */
   allowExtraTakes?: boolean;
   expectedText?: string;
-  matchCount?: number | null;
-  attemptCount?: number | null;
   onScored: (result: ScoreResult) => void;
   onReplayLast?: () => void;
 };
@@ -32,8 +28,6 @@ export function MicRecorder({
   disabled,
   allowExtraTakes,
   expectedText,
-  matchCount,
-  attemptCount,
   onScored,
   onReplayLast,
 }: Props) {
@@ -242,40 +236,6 @@ export function MicRecorder({
     await runScore(1200, null, "audio/webm");
   }
 
-  function tryAgain() {
-    setResult(null);
-    setError(null);
-    setStatus(null);
-    void start();
-  }
-
-  const cardFeedback: ViPronunciationFeedback | null = result?.assessStatus
-    ? {
-        status: (result.assessStatus as ViPronunciationFeedback["status"]) || "unavailable",
-        provider: result.assessStatus === "unavailable" ? "none" : "deepgram",
-        scoringAvailable: false,
-        suitableForAutoGrade: result.assessStatus === "match",
-        overallScore: null,
-        accuracyScore: null,
-        fluencyScore: null,
-        expectedText: expectedText ?? grapheme,
-        recognizedText:
-          result.evidence?.startsWith("Heard: ")
-            ? result.evidence.replace(/^Heard:\s*/, "").replace(/\s·.*$/, "")
-            : null,
-        match:
-          result.assessStatus === "match"
-            ? true
-            : result.assessStatus === "mismatch"
-              ? false
-              : null,
-        tip: result.tip,
-        experimentalLabel: result.experimentalLabel,
-        toneScore: null,
-        toneStatus: "not_validated",
-      }
-    : null;
-
   return (
     <div className="flex flex-col gap-4">
       <div className="relative flex flex-col items-center gap-3 py-2">
@@ -353,19 +313,10 @@ export function MicRecorder({
       ) : null}
 
       {scoring ? (
-        <p className="text-center text-sm text-ink/55">Checking pronunciation…</p>
+        <p className="text-center text-sm text-ink/55">Saving your take…</p>
       ) : null}
 
-      {cardFeedback ? (
-        <PronunciationFeedbackCard
-          feedback={cardFeedback}
-          studentUrl={blobUrl}
-          onPlayNative={onReplayLast}
-          onTryAgain={practiceLocked ? undefined : tryAgain}
-          matchCount={matchCount}
-          attemptCount={attemptCount}
-        />
-      ) : result ? (
+      {result ? (
         <FeedbackCue
           result={result}
           takeNumber={attemptIndex + 1}

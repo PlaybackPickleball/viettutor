@@ -25,7 +25,7 @@ test.describe("Journey C — Pronunciation (mocked provider)", () => {
 
     // Coach opt-in (Phase 3) or legacy SpeakCompareAssess — either is honest (no fake %)
     await expect(
-      page.getByText(/Pronunciation coach|Deepgram compares what it heard/i).first(),
+      page.getByText(/Pronunciation coach|Record and replay|local compare|Local pitch/i).first(),
     ).toBeVisible({ timeout: 15_000 });
     await expect(
       page
@@ -56,7 +56,7 @@ test.describe("Journey C — Pronunciation (mocked provider)", () => {
     await expect(
       page
         .getByText(
-          /Transcription unavailable|Unable to assess|Match|No match|Compare by ear|practice|Deepgram/i,
+          /Local compare|Unable to assess|Compare by ear|practice|Recording saved|Scoring unavailable/i,
         )
         .first(),
     ).toBeVisible({ timeout: 15_000 });
@@ -65,6 +65,6 @@ test.describe("Journey C — Pronunciation (mocked provider)", () => {
 
 /**
  * Integration note (not run in routine CI):
- * Real Deepgram calls require DEEPGRAM_API_KEY and live/native audio.
- * Automated fixtures prove wiring + match UX — not six-tone real-world reliability.
+ * Deepgram transcript match is product-off; fixtures prove local coach / skip UX.
  */
+

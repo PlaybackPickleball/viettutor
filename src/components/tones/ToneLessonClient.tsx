@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { ListenControls } from "@/components/ListenControls";
-import { SpeakCompareAssess } from "@/components/phonics/path/SpeakCompareAssess";
 import { ToneMarkAnimation } from "@/components/tones/ToneMarkAnimation";
 import { ToneMarkTrace } from "@/components/tones/ToneMarkTrace";
 import { TonePitchGraph } from "@/components/tones/TonePitchGraph";
@@ -449,12 +448,7 @@ export function ToneLessonClient({ toneId }: Props) {
             toneId={card.id}
             dialect={dialect}
             baselineHz={progress?.baselinePitchHz ?? null}
-          />
-          <SpeakCompareAssess
-            itemId={`tone-${card.id}`}
-            expectedText={card.utterance}
-            onPlayNative={() => undefined}
-            onPracticed={() => undefined}
+            onSkipSpeaking={goNextPhase}
           />
           <button type="button" className="teacher-btn-primary w-full" onClick={goNextPhase}>
             Continue to quiz

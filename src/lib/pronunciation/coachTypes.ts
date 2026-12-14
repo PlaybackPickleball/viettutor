@@ -48,8 +48,20 @@ export type CoachToneAssessment = {
 };
 
 export const MOCK_ASSESSMENT_LABEL = "Mock assessment · UI preview";
-export const HEURISTIC_ASSESSMENT_LABEL = "Heuristic pitch contour · not validated";
+/** Honest product label — local F0 heuristic, not a proprietary score. */
+export const HEURISTIC_ASSESSMENT_LABEL = "Local pitch heuristic · not a pronunciation score";
 export const VALIDATED_ASSESSMENT_LABEL = "Validated tone model";
 
-/** Feature flag: opt-in PronunciationExercise on speak-compare / vocab (Phase 3). */
+/** Feature flag: opt-in PronunciationExercise on speak-compare / vocab. */
 export const PRONUNCIATION_COACH_OPT_IN = true;
+
+/**
+ * On-device pitch coach scope for this pass: ngang / sắc / huyền, single syllables only.
+ * Other tones stay listen + record + replay without a pitch grade.
+ */
+export const PITCH_COACH_TONE_IDS = ["ngang", "sac", "huyen"] as const;
+export type PitchCoachToneId = (typeof PITCH_COACH_TONE_IDS)[number];
+
+export function isPitchCoachTone(toneId: string): toneId is PitchCoachToneId {
+  return (PITCH_COACH_TONE_IDS as readonly string[]).includes(toneId);
+}

@@ -13,7 +13,7 @@ export type ScoreRequest = {
   durationMs: number;
   /** Attempt index for this letter (0-based) */
   attemptIndex: number;
-  /** Optional student take for Deepgram VI transcription match (client → /api/vi/assess). */
+  /** Optional student take for local compare / replay (Deepgram assess is product-off). */
   audioBlob?: Blob | null;
   mime?: string | null;
   /** Reference text override; defaults to grapheme. */

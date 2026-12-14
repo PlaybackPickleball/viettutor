@@ -90,7 +90,7 @@ export function assembleDailyJourney(): DailyJourneyPlan {
   const speak: DailyJourneyBlock = {
     phase: "speak",
     titleEn: "Speak & listen",
-    blurb: "Deepgram Vietnamese match — never an invented score (~2 min).",
+    blurb: "Local compare by ear — never an invented score (~2 min).",
     durationMin: 2,
     href: continueTarget.href.startsWith("/learn/")
       ? continueTarget.href

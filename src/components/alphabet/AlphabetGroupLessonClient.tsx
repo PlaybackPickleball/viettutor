@@ -362,7 +362,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
                       feedback: null,
                       pitchVerdict: "inconclusive",
                       audioReason: "clean",
-                      usedServerStt: true,
+                      usedServerStt: false,
                     }).cueEn,
                   );
                 }}

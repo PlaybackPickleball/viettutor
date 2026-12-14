@@ -18,8 +18,10 @@ export type {
 export {
   HEURISTIC_ASSESSMENT_LABEL,
   MOCK_ASSESSMENT_LABEL,
+  PITCH_COACH_TONE_IDS,
   PRONUNCIATION_COACH_OPT_IN,
   VALIDATED_ASSESSMENT_LABEL,
+  isPitchCoachTone,
 } from "./coachTypes";
 export {
   assertFusionHonesty,
@@ -32,6 +34,7 @@ export {
   dtwMeanCost,
   expectedToneIds,
   hzToSemitones,
+  looksLikeSingleSyllable,
   mockToneAssessment,
   normalizeSamplesToSemitoneSeries,
   resampleContour,

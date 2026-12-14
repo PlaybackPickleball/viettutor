@@ -263,8 +263,6 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
               dialect="southern"
               utterance={exercise.audioUtterance || exercise.targetWritten || ""}
               written={exercise.targetWritten || undefined}
-              enableTranscriptMatch
-              itemId={exercise.id}
               onCompleted={() => {
                 if (!solved) {
                   finishAndAdvance();

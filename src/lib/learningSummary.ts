@@ -172,7 +172,7 @@ export function buildProgressSummary(
       lettersWithSayPractice,
       saySetsFinished,
       phonicsAttempts,
-      note: "Compare/replay attempts only — Deepgram match when configured; no invented pronunciation score.",
+      note: "Compare/replay attempts only — local ear compare; no invented pronunciation score.",
     },
   };
 }

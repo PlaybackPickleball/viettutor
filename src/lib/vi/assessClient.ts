@@ -1,5 +1,9 @@
 import type { ViPronunciationFeedback } from "./feedback";
 import { feedbackUnavailable } from "./feedback";
+import {
+  VI_TRANSCRIPT_MATCH_ENABLED,
+  VI_TRANSCRIPT_MATCH_OFF_TIP,
+} from "./transcriptMatch";
 import { blobToBase64, blobToWavBlob } from "./wavEncode";
 
 export type ViAssessClientResult = ViPronunciationFeedback & {
@@ -21,6 +25,13 @@ type AssessPayload = {
 async function deepgramReady(): Promise<
   { ok: true } | { ok: false; tip: string; status: ViPronunciationFeedback["status"] }
 > {
+  if (!VI_TRANSCRIPT_MATCH_ENABLED) {
+    return {
+      ok: false,
+      tip: VI_TRANSCRIPT_MATCH_OFF_TIP,
+      status: "unavailable",
+    };
+  }
   try {
     const res = await fetch("/api/vi/status", { cache: "no-store" });
     if (res.status === 401 || res.status === 403) {
@@ -48,7 +59,7 @@ async function deepgramReady(): Promise<
     if (!data.pronunciation) {
       return {
         ok: false,
-        tip: "Deepgram Vietnamese transcription is not configured. Recording and playback still work — we will not invent a score.",
+        tip: VI_TRANSCRIPT_MATCH_OFF_TIP,
         status: "unavailable",
       };
     }
@@ -79,8 +90,9 @@ function tipForAssessHttp(status: number, code: string | undefined): string {
 }
 
 /**
- * Client helper: re-encode to WAV when needed, POST to backend Deepgram assess.
- * Never invents pronunciation scores — returns match / no-match only.
+ * Client helper for optional Deepgram assess.
+ * Product default: VI_TRANSCRIPT_MATCH_ENABLED is false — no network, no fee.
+ * Never invents pronunciation scores.
  */
 export async function assessVietnamesePronunciation(args: {
   expected: string;

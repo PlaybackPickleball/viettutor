@@ -305,7 +305,7 @@ export const JOURNEY_UNITS: JourneyUnit[] = [
     order: 4,
     titleEn: "First 100 words",
     titleVi: "100 từ đầu",
-    blurb: "Illustrated pack — 5–7 new words per lesson + review, Deepgram Say.",
+    blurb: "Illustrated pack — 5–7 new words per lesson + review, local Say.",
     targetLessonCount: 16,
     lessons: [
       {

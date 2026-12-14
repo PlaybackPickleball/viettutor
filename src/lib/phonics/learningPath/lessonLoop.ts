@@ -148,12 +148,12 @@ function makeSay(lesson: LearningLesson, target: ReturnType<typeof primaryWritte
     id: `${lesson.id}-loop-say`,
     type: "speak-compare",
     stepRole: "repeat",
-    promptEn: `Say ${target.written} — Deepgram match when configured (not a pronunciation score).`,
+    promptEn: `Say ${target.written} — local compare by ear (not a pronunciation score).`,
     audioUtterance: target.written,
     targetWritten: target.written,
     targetGlossEn: target.glossEn,
     hintEn:
-      "Listen to the reference, record yourself, then replay both. Deepgram match when configured — never a fake pronunciation score.",
+      "Listen to the reference, record yourself, then replay both. Local compare by ear — never a fake pronunciation score.",
     skillIds: skills,
   };
 }

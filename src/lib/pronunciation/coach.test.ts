@@ -103,7 +103,35 @@ describe("scoring honesty", () => {
     expect(result.phoneticScore).toBeNull();
     expect(result.verdict).toBe("inconclusive");
     expect(result.label).toBe(HEURISTIC_ASSESSMENT_LABEL);
-    expect(result.tip).toMatch(/Unable to assess/i);
+    expect(result.tip).toMatch(/Pitch wasn’t clear enough|retry/i);
+  });
+
+  it("skips pitch grade for hỏi/ngã/nặng this pass", () => {
+    const channel = risingChannel(16000);
+    const result = assessToneHeuristic({
+      toneId: "hoi",
+      dialect: "southern",
+      channel,
+      sampleRate: 16000,
+      baselineHz: 180,
+    });
+    expect(result.verdict).toBe("inconclusive");
+    expect(result.toneScore).toBeNull();
+    expect(result.tip).toMatch(/ngang|sắc|huyền/i);
+  });
+
+  it("skips pitch grade for multi-syllable utterances", () => {
+    const channel = risingChannel(16000);
+    const result = assessToneHeuristic({
+      toneId: "sac",
+      dialect: "southern",
+      channel,
+      sampleRate: 16000,
+      baselineHz: 180,
+      utterance: "xin chào",
+    });
+    expect(result.verdict).toBe("inconclusive");
+    expect(result.tip).toMatch(/single syllable/i);
   });
 
   it("heuristic rising take stays null-scored (no fake %)", () => {

@@ -1,7 +1,7 @@
 /**
  * Unit 2 · Six tones — Southern-first on the ba family.
  * bá = paternal aunt (regional); bà = grandmother.
- * Deepgram speak-compare only — no invented pronunciation scores.
+ * Local speak-compare only — no invented pronunciation scores.
  * Bridges early Đánh Vần (build bá) and SRS skill ids for Daily Review.
  */
 
@@ -66,7 +66,7 @@ const raw: LearningLesson[] = [
         lessonKey: "u2l01",
         written: "ba",
         glossEn: "level tone",
-        promptEn: "Say ba (ngang) — Deepgram match when configured, not a score.",
+        promptEn: "Say ba (ngang) — local compare by ear, not a score.",
         skillIds: ["speak-compare", "tone-ngang"],
       }),
       listenChoose({
@@ -130,7 +130,7 @@ const raw: LearningLesson[] = [
         lessonKey: "u2l02",
         written: "bá",
         glossEn: "paternal aunt (regional)",
-        promptEn: "Say bá — Deepgram match when configured.",
+        promptEn: "Say bá — local compare by ear.",
         skillIds: ["speak-compare", "tone-sac", "vocab-ba"],
       }),
       toneDetective({
@@ -559,7 +559,7 @@ const raw: LearningLesson[] = [
         lessonKey: "u2l08",
         written: "bá",
         glossEn: "paternal aunt (regional)",
-        promptEn: "Say bá once more — Deepgram match, not a score.",
+        promptEn: "Say bá once more — local compare, not a score.",
         skillIds: ["speak-compare", "vocab-ba"],
       }),
       reviewChallenge({
@@ -654,7 +654,7 @@ const raw: LearningLesson[] = [
     order: 10,
     titleEn: "Tone review · SRS",
     titleVi: "Ôn thanh · SRS",
-    summaryEn: "Spaced revisit of tone skills + Deepgram say — then Daily Review.",
+    summaryEn: "Spaced revisit of tone skills + local say — then Daily Review.",
     durationMin: 4,
     playable: true,
     prerequisiteSkillIds: ["danh-van-early"],
@@ -708,7 +708,7 @@ const raw: LearningLesson[] = [
         lessonKey: "u2l10",
         written: "bá",
         glossEn: "paternal aunt (regional)",
-        promptEn: "Say bá — Deepgram match only.",
+        promptEn: "Say bá — local compare only.",
         skillIds: ["speak-compare", "vocab-ba", "tone-srs"],
       }),
       listenChoose({

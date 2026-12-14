@@ -10,11 +10,11 @@ import { packImageUrl, vocabNativePathForWord, type PackWord } from "@/lib/vocab
 
 type Props = {
   word: PackWord;
-  /** When false, skip Deepgram speak panel (list preview). */
+  /** When false, skip speak panel (list preview). */
   withSpeak?: boolean;
   /**
-   * Opt-in ÁMi pronunciation coach (pitch + Deepgram match).
-   * Defaults to Phase 3 flag; set false to keep legacy SpeakCompareAssess only.
+   * Opt-in ÁMi pronunciation coach (local pitch heuristic).
+   * Defaults to coach flag; set false to keep record/replay only.
    */
   withCoach?: boolean;
   onKnow?: () => void;
@@ -25,7 +25,7 @@ type Props = {
 
 /**
  * Consistent card: fixed illustration frame (aspect-square), VI + EN, native TTS,
- * optional coach / Deepgram match — no invented scores.
+ * optional local pitch coach — no invented scores, no Deepgram.
  */
 export function VocabFlashcard({
   word,
@@ -109,9 +109,9 @@ export function VocabFlashcard({
               dialect="southern"
               utterance={word.vi}
               written={word.vi}
-              enableTranscriptMatch
-              itemId={`pack-${word.id}`}
               onCompleted={() => onSpoken?.()}
+              showSkipSpeaking
+              onSkipSpeaking={() => onSpoken?.()}
             />
           ) : (
             <SpeakCompareAssess

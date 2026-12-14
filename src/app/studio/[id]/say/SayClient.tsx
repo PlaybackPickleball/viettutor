@@ -108,7 +108,7 @@ export function SayClient({ letter }: { letter: LetterLesson }) {
       letterId={letter.id}
       grapheme={letter.grapheme}
       step="say"
-      caption={`Finish ${SAY_TARGET_REPS} listen→record→compare cycles. Deepgram match when configured — never a fake pronunciation score.`}
+      caption={`Finish ${SAY_TARGET_REPS} listen→record→compare cycles. Local compare by ear — never a fake pronunciation score.`}
       progressTick={tick}
     >
       {justEarned ? <CelebrateBanner message={praiseForStep("say", letter.order)} /> : null}

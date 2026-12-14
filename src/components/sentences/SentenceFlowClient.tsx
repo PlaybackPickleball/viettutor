@@ -259,7 +259,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
       {stage === "speak" ? (
         <section className="rounded-2xl bg-soft px-4 py-5">
           <p className="mb-3 text-sm text-ink/60">
-            Deepgram match — honest feedback, no invented tone scores.
+            Local compare — honest feedback, no invented tone scores.
           </p>
           <SpeakCompareAssess
             itemId={sentence.id}
