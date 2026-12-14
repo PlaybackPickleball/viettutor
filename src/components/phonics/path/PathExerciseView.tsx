@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LetterTraceCanvas } from "@/components/LetterTraceCanvas";
-import { ListenControls } from "@/components/ListenControls";
+import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
 import { StrokeDemo } from "@/components/StrokeDemo";
 import { SpeakCompareAssess } from "@/components/phonics/path/SpeakCompareAssess";
 import { PronunciationExercise } from "@/components/pronunciation/PronunciationExercise";
@@ -33,6 +33,7 @@ type Props = {
 };
 
 export function PathExerciseView({ exercise, index, total, onResult, onContinue }: Props) {
+  const listenRef = useRef<ListenControlsHandle | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [solved, setSolved] = useState(false);
@@ -177,6 +178,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
             </p>
           ) : null}
           <ListenControls
+            ref={listenRef}
             text={audioText}
             nativePath={nativePath}
             onListened={() => setHeard(true)}
@@ -185,8 +187,14 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
             <button
               type="button"
               className="teacher-btn-primary w-full"
-              disabled={!heard}
-              onClick={() => finishAndAdvance()}
+              onClick={() => {
+                if (!heard) {
+                  // Same playback path as the Listen button — not a disabled dead control.
+                  void listenRef.current?.play(false);
+                  return;
+                }
+                finishAndAdvance();
+              }}
             >
               {heard ? "Continue → Recognize" : "Listen first"}
             </button>
