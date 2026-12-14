@@ -91,7 +91,10 @@ export function BottomNav() {
           label: "Practice",
           icon: PracticeIcon,
           match: (p: string) =>
-            p.startsWith("/practice") || p.startsWith("/hear-write") || p.startsWith("/scan"),
+            p.startsWith("/practice") ||
+            p.startsWith("/hear-write") ||
+            p.startsWith("/scan") ||
+            p.startsWith("/translate"),
         },
         {
           href: "/sing",

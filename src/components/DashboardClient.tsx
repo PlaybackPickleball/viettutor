@@ -235,6 +235,20 @@ export function DashboardClient() {
         </section>
       )}
 
+      <Link
+        href="/translate"
+        className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-soft/90 px-4 py-3 ring-1 ring-[#e8d9c8] transition hover:bg-paper"
+        aria-label="Quick Translate — open input"
+      >
+        <span>
+          <span className="block text-sm font-medium text-ink">Quick Translate</span>
+          <span className="mt-0.5 block text-[11px] text-ink/50">EN ↔ VI · type or paste</span>
+        </span>
+        <span className="shrink-0 text-coral" aria-hidden>
+          →
+        </span>
+      </Link>
+
       {reviewDue > 0 || inboxDue.length > 0 ? (
         <section className="ami-card mt-4 px-4 py-4" aria-labelledby="review-heading">
           <p className="quiet-label" id="review-heading">
