@@ -31,7 +31,7 @@ export function VocabPackHubClient() {
           <p className="quiet-label mt-3">Unit 4</p>
           <h1 className="mt-1 font-display text-3xl text-ink">First 100 words</h1>
           <p className="mt-2 text-ink/60">
-            {packWordCount()} illustrated words · 5–7 new per lesson + review. Deepgram match
+            {packWordCount()} illustrated words · 5–7 new per lesson + review. Local say
             only — no invented scores.
           </p>
         </div>

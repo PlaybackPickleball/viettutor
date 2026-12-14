@@ -1,62 +1,14 @@
-import { assessVietnamesePronunciation } from "@/lib/vi/assessClient";
-import { recordPronunciationAttempt } from "@/lib/vi/assessmentProgress";
 import { assessPronunciation } from "@/lib/services/speechService";
 import type { PronunciationScorer, ScoreRequest, ScoreResult } from "./types";
 
 /**
- * Product default: Deepgram transcription match when audio + key exist.
- * Never invents pronunciation quality scores.
+ * Product default: local compare / replay only.
+ * Deepgram transcript match is product-off — never invents pronunciation quality scores.
  */
 export class HonestCompareScorer implements PronunciationScorer {
   async score(request: ScoreRequest): Promise<ScoreResult> {
     const tooShort = request.durationMs < 280;
     const expected = (request.expectedText ?? request.grapheme).trim();
-
-    if (request.audioBlob && request.audioBlob.size > 400 && !tooShort) {
-      const feedback = await assessVietnamesePronunciation({
-        expected,
-        mime: request.mime || request.audioBlob.type || "audio/webm",
-        audio: request.audioBlob,
-        itemId: request.letterId,
-        dialect: request.dialect ?? "southern",
-      });
-
-      recordPronunciationAttempt({
-        itemId: request.letterId,
-        expectedText: expected,
-        dialect: request.dialect ?? "southern",
-        accuracyScore: null,
-        overallScore: null,
-        toneScore: null,
-        match: feedback.match,
-        recognizedText: feedback.recognizedText,
-        status: feedback.status,
-      });
-
-      return {
-        simulated: false,
-        // Never claim a 0–100 pronunciation score from transcription.
-        scoringAvailable: false,
-        dimension: feedback.match === true ? "ok" : "unscoreable",
-        tip: feedback.tip,
-        passed: !tooShort && feedback.match !== false,
-        quality: null,
-        accuracyScore: null,
-        experimentalLabel: feedback.experimentalLabel,
-        toneScore: null,
-        assessStatus: feedback.status,
-        evidence:
-          feedback.recognizedText != null
-            ? `Heard: ${feedback.recognizedText}${
-                feedback.match == null
-                  ? ""
-                  : feedback.match
-                    ? " · match"
-                    : " · no match"
-              }`
-            : undefined,
-      };
-    }
 
     const assessment = await assessPronunciation({
       expectedText: expected,
@@ -66,19 +18,30 @@ export class HonestCompareScorer implements PronunciationScorer {
       attemptNumber: request.attemptIndex + 1,
     });
 
+    const hasTake = Boolean(request.audioBlob && request.audioBlob.size > 400 && !tooShort);
+
     return {
       simulated: false,
       scoringAvailable: false,
       dimension: tooShort ? "unscoreable" : "ok",
       tip:
-        assessment.practiceTip ||
-        "Listen to the teacher, play your take, and compare by ear.",
-      passed: !tooShort && assessment.provider !== "playback-only",
+        tooShort
+          ? "That take was too short — say the sound clearly, then pause."
+          : hasTake
+            ? assessment.practiceTip ||
+              "Listen to the teacher, play your take, and compare by ear. Transcript match is off — we will not invent a score."
+            : assessment.practiceTip ||
+              "Listen to the reference, compare your recording, and try again. We will not invent a pronunciation score.",
+      passed: !tooShort && hasTake,
       quality: null,
       accuracyScore: null,
-      experimentalLabel: assessment.experimentalLabel ?? "Scoring unavailable",
+      experimentalLabel: "Local compare · not a pronunciation score",
       toneScore: null,
-      evidence: tooShort ? "Take was too short to practice." : undefined,
+      evidence: tooShort
+        ? "Take was too short to practice."
+        : hasTake
+          ? "Recording saved for replay — no transcript panel."
+          : undefined,
     };
   }
 }

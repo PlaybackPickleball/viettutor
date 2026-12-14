@@ -79,7 +79,7 @@ function buildExercises(lessonKey: string, spec: WorldLessonSpec): PathExercise[
     lessonKey,
     written: primary.written,
     glossEn: primary.vocab?.glossEn,
-    promptEn: `Say ${primary.written} — Deepgram match when configured (not a score).`,
+    promptEn: `Say ${primary.written} — local compare by ear (not a score).`,
     skillIds: [...skills, "speak-compare"],
   });
   const recall = listenType({

@@ -37,8 +37,8 @@ export function audioQualityAbstain(reason: "clipped" | "noisy" | "unvoiced" | "
 }
 
 /**
- * Build a single honest cue from Deepgram match feedback + optional pitch verdict.
- * Local-first; disclose server when transcript came from Deepgram.
+ * Build a single honest cue from optional legacy match feedback + pitch verdict.
+ * Local-first; transcript match is product-off — do not claim server STT by default.
  */
 export function buildAlphabetCoachCue(args: {
   feedback: ViPronunciationFeedback | null;
@@ -64,8 +64,10 @@ export function buildAlphabetCoachCue(args: {
         ? "Pitch guide: contour looks plausible vs the model (relative — not a %)."
         : "Pitch guide: contour looks unlikely vs the model (relative — not a %).";
 
-  const usedServer = args.usedServerStt ?? Boolean(args.feedback && args.feedback.status !== "unavailable");
-  const disclose = usedServer ? " Match checked via Deepgram VI on the server." : " Local-first cues when possible.";
+  const usedServer = Boolean(args.usedServerStt);
+  const disclose = usedServer
+    ? " Match checked via server STT."
+    : " Local pitch / compare cues only — no transcript grade.";
 
   const cueEn =
     soundMatchHintEn ??

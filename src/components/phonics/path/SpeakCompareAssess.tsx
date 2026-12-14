@@ -2,40 +2,29 @@
 
 import { useEffect, useRef, useState } from "react";
 import { pickRecorderMime, watchVoiceActivity } from "@/lib/audioRecord";
-import { PronunciationFeedbackCard } from "@/components/PronunciationFeedbackCard";
-import { assessVietnamesePronunciation } from "@/lib/vi/assessClient";
-import {
-  recordPronunciationAttempt,
-  summarizeItem,
-} from "@/lib/vi/assessmentProgress";
-import type { ViPronunciationFeedback } from "@/lib/vi/feedback";
-import { feedbackUnavailable } from "@/lib/vi/feedback";
 
 type Props = {
   itemId: string;
   expectedText: string;
   onPlayNative?: () => void;
-  /** Called once when the learner has a usable take (scored or compare-only). */
+  /** Called once when the learner has a usable take (compare-only — no STT grade). */
   onPracticed?: () => void;
 };
 
 /**
- * Path speak-compare: record → Deepgram VI transcription match → feedback card.
- * Retries do not invent scores; tone stays unvalidated.
+ * Path speak-compare: record → replay. Deepgram transcript match is product-off.
+ * No invented pronunciation scores; compare by ear.
  */
 export function SpeakCompareAssess({
-  itemId,
   expectedText,
   onPlayNative,
   onPracticed,
 }: Props) {
   const [recording, setRecording] = useState(false);
-  const [scoring, setScoring] = useState(false);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<ViPronunciationFeedback | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [level, setLevel] = useState(0);
-  const [summary, setSummary] = useState(() => summarizeItem(itemId));
+  const [tip, setTip] = useState<string | null>(null);
   const practicedRef = useRef(false);
 
   const mediaRef = useRef<MediaRecorder | null>(null);
@@ -100,13 +89,8 @@ export function SpeakCompareAssess({
     stoppingRef.current = false;
 
     if (reason === "no-speech" || blob.size < 800 || durationMs < 280) {
-      setError("Unable to assess reliably — please try again (louder, then pause).");
-      setFeedback(
-        feedbackUnavailable(
-          "Unable to assess reliably — please try again.",
-          "silence",
-        ),
-      );
+      setError("That take was empty or too quiet — speak, then pause.");
+      setTip("No grade for this take — retry when ready, or Skip speaking.");
       return;
     }
 
@@ -114,38 +98,16 @@ export function SpeakCompareAssess({
     const url = URL.createObjectURL(blob);
     setBlobUrl(url);
     setError(null);
-    setScoring(true);
-    try {
-      const result = await assessVietnamesePronunciation({
-        expected: expectedText,
-        mime,
-        audio: blob,
-        itemId,
-        dialect: "southern",
-      });
-      recordPronunciationAttempt({
-        itemId,
-        expectedText,
-        dialect: "southern",
-        accuracyScore: null,
-        overallScore: null,
-        toneScore: null,
-        match: result.match,
-        recognizedText: result.recognizedText,
-        status: result.status,
-      });
-      setFeedback(result);
-      setSummary(summarizeItem(itemId));
-      markPracticed();
-    } finally {
-      setScoring(false);
-    }
+    setTip(
+      `Replay “${expectedText}” and your take — compare by ear. Transcript match is off; we will not invent a score.`,
+    );
+    markPracticed();
   }
 
   async function start() {
     setError(null);
-    setFeedback(null);
-    if (recording || scoring) return;
+    setTip(null);
+    if (recording) return;
     if (typeof window !== "undefined" && !window.isSecureContext) {
       setError("Microphone needs HTTPS or localhost.");
       return;
@@ -191,7 +153,7 @@ export function SpeakCompareAssess({
         <button
           type="button"
           className="teacher-btn-amber py-2 text-sm"
-          disabled={recording || scoring}
+          disabled={recording}
           onClick={() => void start()}
         >
           {recording ? "Listening…" : "Record pronunciation"}
@@ -205,6 +167,18 @@ export function SpeakCompareAssess({
             Play native
           </button>
         ) : null}
+        {blobUrl ? (
+          <button
+            type="button"
+            className="teacher-btn-secondary py-2 text-sm"
+            onClick={() => {
+              const a = new Audio(blobUrl);
+              void a.play();
+            }}
+          >
+            Play your take
+          </button>
+        ) : null}
       </div>
 
       {recording ? (
@@ -216,26 +190,16 @@ export function SpeakCompareAssess({
         </div>
       ) : null}
 
-      {scoring ? (
-        <p className="text-center text-sm text-ink/55">Checking transcription…</p>
-      ) : null}
-
       {error ? <p className="text-center text-sm text-coral">{error}</p> : null}
 
-      {feedback ? (
-        <PronunciationFeedbackCard
-          feedback={feedback}
-          studentUrl={blobUrl}
-          onPlayNative={onPlayNative}
-          onTryAgain={() => void start()}
-          matchCount={summary.matchCount}
-          attemptCount={summary.attemptCount}
-        />
+      {tip ? (
+        <p className="text-sm leading-relaxed text-ink/80" role="status">
+          {tip}
+        </p>
       ) : (
         <p className="text-xs text-ink/45">
-          Deepgram compares what it heard to the expected word (diacritics kept). That is a
-          transcription match — not a pronunciation accuracy score. Tone scores stay off until a
-          specialized model is validated.
+          Record and replay — local compare by ear. No transcript panel and no invented pronunciation
+          score.
         </p>
       )}
     </div>

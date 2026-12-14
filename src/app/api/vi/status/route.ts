@@ -1,19 +1,18 @@
 import { NextResponse } from "next/server";
-import { deepgramConfigured } from "@/lib/vi/deepgramAssess";
+import { VI_TRANSCRIPT_MATCH_ENABLED } from "@/lib/vi/transcriptMatch";
 
 export const runtime = "nodejs";
 
 /**
  * Booleans only. Never returns key material.
- * Public (signed-out) learners may call this so the client can decide whether
- * to attempt transcript match — Deepgram spend is gated on /api/vi/assess.
+ * Transcript match is product-off — pronunciation stays false so clients skip Deepgram.
  */
 export async function GET() {
   return NextResponse.json(
     {
-      pronunciation: deepgramConfigured(),
-      provider: "deepgram",
-      mode: "transcription_match",
+      pronunciation: VI_TRANSCRIPT_MATCH_ENABLED,
+      provider: VI_TRANSCRIPT_MATCH_ENABLED ? "deepgram" : "none",
+      mode: VI_TRANSCRIPT_MATCH_ENABLED ? "transcription_match" : "disabled",
       locale: "vi",
       dialectDefault: "southern",
       /** Numerical pronunciation / tone scores are not claimed. */

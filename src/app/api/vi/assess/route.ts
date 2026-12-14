@@ -13,16 +13,31 @@ import {
   recordViTranscriptionUse,
 } from "@/lib/vi/publicAssessGuard";
 import { analyzeToneExperimental } from "@/lib/vi/toneExperimental";
+import {
+  VI_TRANSCRIPT_MATCH_ENABLED,
+  VI_TRANSCRIPT_MATCH_OFF_TIP,
+} from "@/lib/vi/transcriptMatch";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
 /**
- * Deepgram Vietnamese transcription match for public + signed-in learners.
- * Does not require Cursor identity. Never logs or stores audio bodies.
- * Paid spend guarded by per-visitor rate limits + app-wide daily cap.
+ * Legacy Deepgram Vietnamese transcription match route.
+ * Product default: disabled (no Deepgram spend). Left inert for cheap rollback.
+ * Never logs or stores audio bodies.
  */
 export async function POST(request: Request) {
+  if (!VI_TRANSCRIPT_MATCH_ENABLED) {
+    return NextResponse.json(
+      {
+        ok: true,
+        code: "disabled",
+        feedback: feedbackUnavailable(VI_TRANSCRIPT_MATCH_OFF_TIP, "unavailable"),
+      },
+      { headers: { "cache-control": "private, no-store" } },
+    );
+  }
+
   const gate = await gateViAssess(request);
   if (!gate.ok) {
     return NextResponse.json(

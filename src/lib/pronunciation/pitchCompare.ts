@@ -15,6 +15,7 @@ import type { ToneDialect, ToneId } from "@/lib/tones/types";
 import {
   HEURISTIC_ASSESSMENT_LABEL,
   MOCK_ASSESSMENT_LABEL,
+  isPitchCoachTone,
   type CoachToneAssessment,
   type ContourVerdict,
 } from "./coachTypes";
@@ -139,7 +140,7 @@ function tipFor(
   verdict: ContourVerdict,
 ): string {
   if (verdict === "inconclusive") {
-    return "Unable to assess the pitch contour reliably — try again a little louder, then pause.";
+    return "Pitch wasn’t clear enough to judge — retry when ready (no grade for this take).";
   }
   if (verdict === "plausible") {
     switch (toneId) {
@@ -212,14 +213,45 @@ export function verdictFromCost(
   return "inconclusive";
 }
 
+/** True when the utterance looks like one short syllable (pitch coach scope). */
+export function looksLikeSingleSyllable(text: string | null | undefined): boolean {
+  const raw = (text ?? "").normalize("NFC").trim();
+  if (!raw) return true;
+  if (/\s/.test(raw)) return false;
+  // Rough: multi-syllable compounds without spaces still have 2+ vowel nuclei.
+  const nuclei = raw.match(/[aăâeêioôơuưyáàảãạắằẳẵặấầẩẫậéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]+/gi);
+  return !nuclei || nuclei.length <= 1;
+}
+
 export function assessToneHeuristic(args: {
   toneId: ToneId;
   dialect: ToneDialect;
   channel: Float32Array;
   sampleRate: number;
   baselineHz?: number | null;
+  /** Optional written form — multi-syllable skips pitch grade this pass. */
+  utterance?: string | null;
 }): CoachToneAssessment {
   const referencePath = templateSvgPath(args.toneId);
+
+  // This pass: grade only ngang / sắc / huyền on single syllables.
+  if (!isPitchCoachTone(args.toneId) || !looksLikeSingleSyllable(args.utterance)) {
+    return {
+      mode: "heuristic",
+      toneScore: null,
+      phoneticScore: null,
+      verdict: "inconclusive",
+      confidence: 0,
+      tip: isPitchCoachTone(args.toneId)
+        ? "Pitch tips for this pass cover single syllables only — replay and compare by ear, or try a shorter take."
+        : "Local pitch tips for this pass cover ngang, sắc, and huyền only — replay and compare by ear, or Skip speaking.",
+      label: HEURISTIC_ASSESSMENT_LABEL,
+      learnerPath: null,
+      referencePath,
+      voicedRatio: 0,
+    };
+  }
+
   const contour = extractPitchContour(args.channel, args.sampleRate);
   const base = args.baselineHz ?? contour.baselineHz;
 

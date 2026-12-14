@@ -32,7 +32,7 @@ describe("alphabet coach honesty", () => {
       feedback: null,
       pitchVerdict: "plausible",
       audioReason: "clipped",
-      usedServerStt: true,
+      usedServerStt: false,
     });
     expect(cue.abstained).toBe(true);
     expect(cue.cueEn).not.toMatch(/%/);
@@ -45,11 +45,12 @@ describe("alphabet coach honesty", () => {
       feedback: matchFeedback,
       pitchVerdict: "plausible",
       audioReason: "clean",
-      usedServerStt: true,
+      usedServerStt: false,
     });
     expect(cue.soundMatchHintEn).toMatch(/soft hint/i);
     expect(cue.soundMatchHintEn).not.toMatch(/\d+\s*%/);
     expect(cue.toneNoteEn).toBe(SOUTHERN_TONE_NOTE);
+    expect(cue.cueEn).not.toMatch(/Deepgram/i);
   });
 
   it("labels unreviewed / TTS audio clearly", () => {

@@ -30,7 +30,7 @@ export function PracticeHubClient() {
         <p className="quiet-label mt-3">Standalone drills</p>
         <h1 className="mt-1 font-display text-3xl text-ink">Practice</h1>
         <p className="mt-1 text-ink/60">
-          Hear · Recognize · Say · Recall — Deepgram Vietnamese match only, no invented scores.
+          Hear · Recognize · Say · Recall — local compare only, no invented scores.
         </p>
       </header>
 
@@ -54,7 +54,7 @@ export function PracticeHubClient() {
         <PracticeLink
           href={speakHref}
           title="Speak"
-          blurb="Studio Say with Deepgram Vietnamese match."
+          blurb="Studio Say with local compare by ear."
         />
         <PracticeLink
           href="/danh-van/review"
@@ -68,7 +68,7 @@ export function PracticeHubClient() {
         <PracticeLink
           href="/vocab/pack"
           title="First 100 words"
-          blurb="Illustrated flashcards · 5–7 new + review · Deepgram Say."
+          blurb="Illustrated flashcards · 5–7 new + review · local Say."
         />
         <PracticeLink
           href={pathHref}

@@ -330,7 +330,7 @@ export function DailyReviewClient() {
       </div>
 
       <p className="mt-4 text-xs text-ink/45">
-        Spaced skills + First 100 pack + song words. Deepgram match is transcription only — never a
+        Spaced skills + First 100 pack + song words. Say practice is local compare — never a
         pronunciation %.
       </p>
     </div>

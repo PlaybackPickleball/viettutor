@@ -22,7 +22,7 @@ export type ExerciseType =
   | "build-syllable" // B — BLEND
   | "tone-detective" // C — HEAR tones
   | "sound-match" // D — RECOGNIZE sound→letter
-  | "speak-compare" // E — SAY (ear compare / Deepgram when configured)
+  | "speak-compare" // E — SAY (ear compare / local pitch)
   | "missing-component" // F — RECOGNIZE missing piece
   | "read-without-help" // G — READ
   | "write-trace" // Optional Mali trace (Practice → Handwriting)

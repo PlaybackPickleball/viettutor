@@ -10,18 +10,10 @@ import {
   type CoachToneAssessment,
 } from "@/lib/pronunciation/coachTypes";
 import {
-  fusePitchAndTranscript,
-  transcriptMatchLabel,
-} from "@/lib/pronunciation/coachFusion";
-import {
   assessToneHeuristic,
   mockToneAssessment,
   templateSvgPath,
 } from "@/lib/pronunciation/pitchCompare";
-import { assessVietnamesePronunciation } from "@/lib/vi/assessClient";
-import {
-  recordPronunciationAttempt,
-} from "@/lib/vi/assessmentProgress";
 import type { ToneDialect, ToneId } from "@/lib/tones/types";
 import { getToneCard } from "@/lib/tones/catalog";
 
@@ -31,20 +23,23 @@ type Props = {
   toneId: ToneId;
   dialect: ToneDialect;
   baselineHz?: number | null;
-  /** Target utterance for ListenControls + Deepgram expected text. */
+  /** Target utterance for ListenControls + local pitch scope. */
   utterance?: string;
   /** Display syllable (hand font). */
   written?: string;
   /** When true, Results can show mock overlay before a real take. */
   allowMockPreview?: boolean;
   /**
-   * Phase 3: after local pitch, optionally call POST /api/vi/assess for transcript match.
-   * Match / No match shown separately — never blended into %.
+   * @deprecated Transcript match / Deepgram is product-off. Ignored.
    */
   enableTranscriptMatch?: boolean;
-  /** Progress item id when recording Deepgram attempts. */
+  /** @deprecated Progress item id was for Deepgram attempts — unused. */
   itemId?: string;
+  /** Called only when local pitch finds a clear plausible contour (no invented %). */
   onCompleted?: (assessment: CoachToneAssessment) => void;
+  /** Optional skip mic — parent can also render Skip speaking. */
+  onSkipSpeaking?: () => void;
+  showSkipSpeaking?: boolean;
 };
 
 function formatMs(ms: number): string {
@@ -55,7 +50,7 @@ function formatMs(ms: number): string {
 
 /**
  * Reusable ÁMi Lingua pronunciation coach: Listen → Record → Results.
- * Phase 1–2 UI + local pitch; Phase 3 optional Deepgram transcript match (null scores).
+ * On-device pitch only (ngang / sắc / huyền, single syllables). No Deepgram.
  */
 export function PronunciationExercise({
   toneId,
@@ -64,9 +59,9 @@ export function PronunciationExercise({
   utterance,
   written,
   allowMockPreview = false,
-  enableTranscriptMatch = false,
-  itemId,
   onCompleted,
+  onSkipSpeaking,
+  showSkipSpeaking = false,
 }: Props) {
   const card = getToneCard(toneId);
   const display = written ?? card?.written ?? toneId;
@@ -85,7 +80,6 @@ export function PronunciationExercise({
   );
   const [playKey, setPlayKey] = useState(0);
   const [analyzing, setAnalyzing] = useState(false);
-  const [checkingTranscript, setCheckingTranscript] = useState(false);
 
   const mediaRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -181,7 +175,7 @@ export function PronunciationExercise({
         ...mockToneAssessment(toneId),
         mode: "heuristic",
         label: HEURISTIC_ASSESSMENT_LABEL,
-        tip: "Unable to assess reliably — please try again (louder, then pause).",
+        tip: "Pitch wasn’t clear enough to judge — retry when ready (no grade for this take).",
         verdict: "inconclusive",
         transcript: null,
       });
@@ -207,6 +201,7 @@ export function PronunciationExercise({
         channel: decoded.getChannelData(0),
         sampleRate: decoded.sampleRate,
         baselineHz,
+        utterance: sayText,
       });
       await ctx.close();
     } catch {
@@ -222,41 +217,14 @@ export function PronunciationExercise({
       setAnalyzing(false);
     }
 
-    let fused = fusePitchAndTranscript(pitchResult, null);
-    setAssessment(fused);
+    pitchResult = { ...pitchResult, toneScore: null, phoneticScore: null, transcript: null };
+    setAssessment(pitchResult);
     setPlayKey((k) => k + 1);
 
-    if (enableTranscriptMatch) {
-      setCheckingTranscript(true);
-      try {
-        const feedback = await assessVietnamesePronunciation({
-          expected: sayText,
-          mime,
-          audio: blob,
-          itemId,
-          dialect: dialect === "northern" ? "northern" : "southern",
-        });
-        fused = fusePitchAndTranscript(pitchResult, feedback);
-        setAssessment(fused);
-        if (itemId) {
-          recordPronunciationAttempt({
-            itemId,
-            expectedText: sayText,
-            dialect: dialect === "northern" ? "northern" : "southern",
-            accuracyScore: null,
-            overallScore: null,
-            toneScore: null,
-            match: feedback.match,
-            recognizedText: feedback.recognizedText,
-            status: feedback.status,
-          });
-        }
-      } finally {
-        setCheckingTranscript(false);
-      }
+    // Clear plausible contour only — never invent a %; unclear takes stay ungraded.
+    if (pitchResult.verdict === "plausible") {
+      onCompleted?.(pitchResult);
     }
-
-    onCompleted?.(fused);
   }
 
   async function startRecording() {
@@ -322,7 +290,8 @@ export function PronunciationExercise({
   const referencePath = assessment.referencePath || templateSvgPath(toneId);
   const showMockBadge =
     assessment.mode === "mock" || (allowMockPreview && !assessment.learnerPath);
-  const matchLabel = transcriptMatchLabel(assessment.transcript);
+  const needsRetry =
+    assessment.verdict === "inconclusive" || assessment.verdict === "unlikely";
   const curves = [
     {
       path: referencePath,
@@ -356,8 +325,8 @@ export function PronunciationExercise({
       {screen === "listen" ? (
         <div className="space-y-3 animate-riseIn">
           <p className="text-center text-sm text-ink/65">
-            Listen to the teacher, then record your take. Pitch feedback is heuristic — never a fake
-            score.
+            Listen to the teacher, then record your take. Feedback is a local pitch heuristic — never
+            a fake score.
           </p>
           <ListenControls text={sayText} onListened={() => setListened(true)} />
           <TonePitchGraph
@@ -392,6 +361,16 @@ export function PronunciationExercise({
           >
             {listened ? "Record your pronunciation" : "Listen first"}
           </button>
+          {showSkipSpeaking && onSkipSpeaking ? (
+            <button
+              type="button"
+              className="teacher-btn-secondary w-full"
+              title="Continue without recording"
+              onClick={() => onSkipSpeaking()}
+            >
+              Skip speaking
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -419,7 +398,6 @@ export function PronunciationExercise({
             <p className="font-display text-2xl text-coral tabular-nums">
               {formatMs(elapsedMs)}
             </p>
-            {/* Simple level waveform from recent frames */}
             <div
               className="flex h-10 w-full max-w-xs items-end justify-center gap-0.5"
               aria-hidden
@@ -467,7 +445,7 @@ export function PronunciationExercise({
                   ? "Contour plausible"
                   : assessment.verdict === "unlikely"
                     ? "Contour off-target"
-                    : "Inconclusive"}
+                    : "Unclear — retry"}
             </span>
           </div>
 
@@ -479,68 +457,9 @@ export function PronunciationExercise({
 
           <p className="text-sm leading-relaxed text-ink">{assessment.tip}</p>
 
-          {/* Phase 3: Match / No match — separate from pitch tip; never a % */}
-          {enableTranscriptMatch ? (
-            <div
-              className="rounded-xl bg-ink/[0.04] px-3 py-3"
-              role="status"
-              aria-label="Transcript match"
-            >
-              <div className="mb-1 flex flex-wrap items-center gap-2">
-                <span className="quiet-label">Transcript</span>
-                <span className="rounded-md bg-ink/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-ink/55">
-                  {assessment.transcript?.label ?? "Deepgram · not a score"}
-                </span>
-                {checkingTranscript ? (
-                  <span className="ml-auto text-xs text-ink/45">Checking…</span>
-                ) : matchLabel ? (
-                  <span
-                    className={`ml-auto font-display text-lg ${
-                      matchLabel === "Match"
-                        ? "text-emerald-700"
-                        : matchLabel === "No match"
-                          ? "text-coral"
-                          : "text-ink/50"
-                    }`}
-                  >
-                    {matchLabel}
-                  </span>
-                ) : null}
-              </div>
-              {assessment.transcript?.recognizedText || assessment.transcript?.expectedText ? (
-                <p className="text-xs text-ink/55">
-                  {assessment.transcript.expectedText ? (
-                    <>
-                      Expected{" "}
-                      <span className="font-hand text-base text-ink" lang="vi">
-                        {assessment.transcript.expectedText}
-                      </span>
-                    </>
-                  ) : null}
-                  {assessment.transcript.recognizedText ? (
-                    <>
-                      {" · heard "}
-                      <span className="font-hand text-base text-ink" lang="vi">
-                        {assessment.transcript.recognizedText}
-                      </span>
-                    </>
-                  ) : null}
-                </p>
-              ) : null}
-              {assessment.transcript?.tip ? (
-                <p className="mt-1 text-sm text-ink/80">{assessment.transcript.tip}</p>
-              ) : !checkingTranscript && !assessment.transcript ? (
-                <p className="mt-1 text-xs text-ink/45">
-                  Transcription check skipped or unavailable — pitch tip above is separate.
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-
           <p className="text-xs text-ink/45">
-            No numerical tone or phonetic score — pitch and transcript stay separate. Tone score:{" "}
-            {assessment.toneScore === null ? "null" : assessment.toneScore}. Phonetic:{" "}
-            {assessment.phoneticScore === null ? "null" : assessment.phoneticScore}.
+            Local pitch heuristic only — not a proprietary pronunciation score. Tone score: null ·
+            Phonetic: null.
           </p>
 
           {error ? <p className="text-sm text-coral">{error}</p> : null}
@@ -563,7 +482,7 @@ export function PronunciationExercise({
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <button type="button" className="teacher-btn-primary flex-1" onClick={() => retry()}>
-              Retry
+              {needsRetry ? "Retry (no grade yet)" : "Retry"}
             </button>
             <button
               type="button"
@@ -576,6 +495,16 @@ export function PronunciationExercise({
               Listen again
             </button>
           </div>
+          {showSkipSpeaking && onSkipSpeaking ? (
+            <button
+              type="button"
+              className="teacher-btn-secondary w-full"
+              title="Continue without a graded take"
+              onClick={() => onSkipSpeaking()}
+            >
+              Skip speaking
+            </button>
+          ) : null}
         </div>
       ) : null}
     </section>

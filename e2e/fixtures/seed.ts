@@ -183,9 +183,9 @@ export async function mockPaidServices(page: Page) {
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        pronunciation: true,
-        provider: "deepgram",
-        mode: "transcription_match",
+        pronunciation: false,
+        provider: "none",
+        mode: "disabled",
         locale: "vi",
         dialectDefault: "southern",
         scoringAvailable: false,
