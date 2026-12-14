@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { speakVietnamese } from "@/lib/audio";
+import { playAnswerCue } from "@/lib/sfx";
 import { vocabNativePathForWord, type PackWord } from "@/lib/vocabulary";
 import { gradeTypedVi } from "@/lib/vocabulary/mastery";
 
@@ -27,13 +28,16 @@ export function ListenAndType({ word, onResult }: Props) {
       setFeedback("Correct!");
       setLocked(true);
       onResult(true);
+      playAnswerCue("correct");
       return;
     }
     setFeedback(grade.hint);
     if (grade.reason === "wrong_base") {
       setLocked(true);
       onResult(false);
+      playAnswerCue("retry");
     }
+    // wrong_diacritics / empty — soft hint only, no retry tap.
   }
 
   return (

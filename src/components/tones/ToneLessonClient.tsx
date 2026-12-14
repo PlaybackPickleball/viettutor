@@ -23,6 +23,7 @@ import {
   type ToneLessonPhase,
   type ToneQuizQuestion,
 } from "@/lib/tones";
+import { playAnswerCue } from "@/lib/sfx";
 import { gradeTypedVi } from "@/lib/vocabulary/mastery/typing";
 
 const PHASES: ToneLessonPhase[] = ["listen", "view", "trace", "say", "quiz"];
@@ -101,6 +102,7 @@ export function ToneLessonClient({ toneId }: Props) {
     setCorrectCount(nextCorrect);
     setGradedCount(nextGraded);
     setFeedback(ok ? note ?? "Correct." : `Not quite. ${question.hintEn}`);
+    playAnswerCue(ok ? "correct" : "retry");
     if (!ok) {
       const path = loadPathProgress();
       recordExerciseResult(path, [card!.skillId], false);
@@ -126,6 +128,11 @@ export function ToneLessonClient({ toneId }: Props) {
     setCorrectCount(nextCorrect);
     setGradedCount(nextGraded);
     setFeedback(g.ok ? "Correct." : g.hint || question.hintEn);
+    if (g.ok) {
+      playAnswerCue("correct");
+    } else if (g.reason === "wrong_base") {
+      playAnswerCue("retry");
+    }
     if (!g.ok) {
       const path = loadPathProgress();
       recordExerciseResult(path, [card!.skillId], false);
@@ -361,6 +368,7 @@ export function ToneLessonClient({ toneId }: Props) {
                         ? note ?? `Yes — ${c.nameVi}.`
                         : `That was ${card.nameVi}. Keep listening.`,
                     );
+                    playAnswerCue(ok ? "correct" : "retry");
                   }}
                 >
                   <span className="font-hand text-xl" lang="vi">

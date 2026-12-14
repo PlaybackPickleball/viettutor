@@ -5,6 +5,7 @@ import { useId, useMemo, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { markJourneyLessonComplete } from "@/lib/journey";
 import { speakVietnamese } from "@/lib/audio";
+import { playAnswerCue } from "@/lib/sfx";
 import {
   completePackLesson,
   getPackLesson,
@@ -75,6 +76,7 @@ export function VocabQuizClient({ lessonId }: Props) {
   }
 
   function record(q: QuizQuestion, correct: boolean) {
+    playAnswerCue(correct ? "correct" : "retry");
     const next = [
       ...answers,
       { questionId: q.id, vocabularyId: q.vocabularyId, correct, kind: q.kind },

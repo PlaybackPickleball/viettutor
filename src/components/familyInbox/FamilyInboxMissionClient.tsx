@@ -18,6 +18,7 @@ import {
 import { browserStore } from "@/lib/experience/store";
 import { touchFamilyInboxActivity } from "@/lib/experience/resume";
 import { stopSpeaking } from "@/lib/audio";
+import { playAnswerCue } from "@/lib/sfx";
 
 type Step = "hear" | "decode" | "reply" | "transfer" | "done";
 
@@ -237,13 +238,17 @@ export function FamilyInboxMissionClient({ mission }: Props) {
                   className={`w-full rounded-2xl px-4 py-3 text-left text-sm ring-1 ${
                     selectedDecode === c.id ? "bg-coral/15 ring-coral/40" : "bg-soft ring-transparent"
                   }`}
+                  disabled={decodeSolved}
                   onClick={() => {
+                    if (decodeSolved) return;
                     setSelectedDecode(c.id);
                     if (c.id === mission.decode.correctId) {
                       setDecodeSolved(true);
                       setDecodeFeedback("Got it.");
+                      playAnswerCue("correct");
                     } else {
                       setDecodeFeedback(mission.decode.wrongHintEn);
+                      playAnswerCue("retry");
                     }
                   }}
                 >
@@ -362,6 +367,10 @@ export function FamilyInboxMissionClient({ mission }: Props) {
                 setReplyFeedback(result.tipEn);
                 if (result.ok) {
                   setSent(true);
+                  // Má reaction is text today (no voice clip queued after send).
+                  playAnswerCue("correct");
+                } else {
+                  playAnswerCue("retry");
                 }
               }}
             >
@@ -422,12 +431,15 @@ export function FamilyInboxMissionClient({ mission }: Props) {
                   className="w-full rounded-2xl bg-soft px-4 py-3 text-left text-sm"
                   disabled={transferSolved}
                   onClick={() => {
+                    if (transferSolved) return;
                     if (c.id === mission.transfer!.correctId) {
                       setTransferSolved(true);
                       setTransferFeedback("Nice — you transferred the pattern.");
                       markInboxTransferDone(browserStore(), mission.id);
+                      playAnswerCue("correct");
                     } else {
                       setTransferFeedback(mission.transfer!.wrongHintEn);
+                      playAnswerCue("retry");
                     }
                   }}
                 >

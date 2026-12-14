@@ -16,6 +16,7 @@ import {
 } from "@/lib/pronunciation/pitchCompare";
 import type { ToneDialect, ToneId } from "@/lib/tones/types";
 import { getToneCard } from "@/lib/tones/catalog";
+import { playAnswerCue } from "@/lib/sfx";
 
 export type CoachScreen = "listen" | "record" | "results";
 
@@ -223,8 +224,12 @@ export function PronunciationExercise({
     setPlayKey((k) => k + 1);
 
     // Clear plausible contour only — never invent a %; unclear takes stay ungraded.
+    // No wrong-answer SFX for inconclusive pitch; unlikely may soft-retry.
     if (pitchResult.verdict === "plausible") {
+      playAnswerCue("correct");
       onCompleted?.(pitchResult);
+    } else if (pitchResult.verdict === "unlikely") {
+      playAnswerCue("retry");
     }
   }
 

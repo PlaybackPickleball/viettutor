@@ -10,6 +10,7 @@ import {
   TONE_CARDS,
   type ToneDialect,
 } from "@/lib/tones";
+import { playAnswerCue } from "@/lib/sfx";
 
 type Props = {
   dialect: ToneDialect;
@@ -73,6 +74,7 @@ export function ToneListeningQuiz({ dialect, onComplete }: Props) {
               const { ok, note } = gradeToneChoice(q, opt.id);
               setCorrect((c) => c + (ok ? 1 : 0));
               setFeedback(ok ? note ?? "Correct." : `Not quite — ${item.hint}.`);
+              playAnswerCue(ok ? "correct" : "retry");
             }}
           >
             <span className="font-hand text-2xl" lang="vi">

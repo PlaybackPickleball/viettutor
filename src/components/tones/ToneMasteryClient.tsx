@@ -14,6 +14,7 @@ import {
   recordMasteryTest,
   TONE_MASTERY_THRESHOLD,
 } from "@/lib/tones";
+import { playAnswerCue } from "@/lib/sfx";
 
 export function ToneMasteryClient() {
   const dialect = typeof window === "undefined" ? "southern" : loadToneProgress().dialect;
@@ -91,6 +92,7 @@ export function ToneMasteryClient() {
                   setCorrect(nextC);
                   setGraded(nextG);
                   setFeedback(ok ? note ?? "Correct." : `Hint: ${question.hintEn}`);
+                  playAnswerCue(ok ? "correct" : "retry");
                   if (!ok) {
                     const skill = getToneCard(question.toneId)?.skillId;
                     if (skill) recordExerciseResult(loadPathProgress(), [skill], false);
