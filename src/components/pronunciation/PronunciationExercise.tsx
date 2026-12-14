@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ListenControls } from "@/components/ListenControls";
+import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
 import { TonePitchGraph } from "@/components/tones/TonePitchGraph";
 import { pickRecorderMime, watchVoiceActivity } from "@/lib/audioRecord";
 import {
@@ -81,6 +81,7 @@ export function PronunciationExercise({
   const [playKey, setPlayKey] = useState(0);
   const [analyzing, setAnalyzing] = useState(false);
 
+  const listenRef = useRef<ListenControlsHandle | null>(null);
   const mediaRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -328,7 +329,11 @@ export function PronunciationExercise({
             Listen to the teacher, then record your take. Feedback is a local pitch heuristic — never
             a fake score.
           </p>
-          <ListenControls text={sayText} onListened={() => setListened(true)} />
+          <ListenControls
+            ref={listenRef}
+            text={sayText}
+            onListened={() => setListened(true)}
+          />
           <TonePitchGraph
             mode="illustrative"
             curves={[{ path: referencePath, color: accent, label: "Reference" }]}
@@ -353,8 +358,12 @@ export function PronunciationExercise({
           <button
             type="button"
             className="teacher-btn-primary w-full"
-            disabled={!listened}
             onClick={() => {
+              if (!listened) {
+                // Wide coral pill must play the same audio as Listen — not a dead unlock gate.
+                void listenRef.current?.play(false);
+                return;
+              }
               setError(null);
               void startRecording();
             }}

@@ -11,8 +11,11 @@ test.describe("Journey C — Pronunciation (mocked provider)", () => {
     page,
   }) => {
     await page.goto("/danh-van/path/w0-l01");
-    // Hear → Recognize → Say: finish Hear (auto-advance), pick Recognize, assert Say
-    await page.locator("button.teacher-btn-primary", { hasText: /^Listen$/ }).click();
+    // Hear → Recognize → Say: coral "Listen first" must play (same path as Listen), then Continue
+    await page.getByRole("button", { name: /^Listen first$/i }).click();
+    await expect(page.getByRole("button", { name: /Continue → Recognize/i })).toBeVisible({
+      timeout: 15_000,
+    });
     await page.getByRole("button", { name: /Continue → Recognize/i }).click();
     // No separate Next after Hear — Recognize MCQ should appear
     await expect(page.getByRole("button", { name: /^Next$/ })).toHaveCount(0);
