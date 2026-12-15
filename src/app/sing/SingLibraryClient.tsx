@@ -234,13 +234,21 @@ export function SingLibraryClient() {
         </Link>
       </div>
 
-      <h1 className="mt-6 font-display text-3xl text-ink">ÁMi Sing</h1>
-      <p className="mt-2 text-ink/60">Learn Vietnamese Through Music</p>
-      <p className="mt-2 text-xs leading-relaxed text-ink/45">
-        Karaoke titles: Learn → Sing → Practice. Other songs keep Listen → Understand → Sing → Speak
-        → Improve. Licensed audio plays only through the rights gate; use the on-device importer when
-        you need local assets.
-      </p>
+      <h1 className="mt-6 font-display text-3xl text-ink">
+        ÁMi Karaoke | Sing Your Way Into Vietnamese
+      </h1>
+      <div className="mt-2 space-y-3 text-sm leading-relaxed text-ink/60">
+        <p>
+          In Vietnam, karaoke is part of getting together. At family parties and nights out with
+          friends, the mic gets passed around and everyone has a song they know by heart.
+        </p>
+        <p>
+          ÁMi Karaoke brings that feeling to learning Vietnamese. Follow the lyrics, pick up new
+          words in context, and sing the chorus until it feels familiar. Start by listening, jump in
+          when you’re ready, and see how much Vietnamese you remember when the song gets stuck in
+          your head.
+        </p>
+      </div>
 
       <CurriculumHooks progress={progress} />
 
