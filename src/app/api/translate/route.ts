@@ -15,18 +15,19 @@ import { takeRateLimitToken } from "@/lib/services/simpleRateLimit";
 export const runtime = "nodejs";
 
 /**
- * Quick Translate — local lexicon first; optional OpenAI when bound.
- * Does not persist personal text. Anonymous public visitors allowed (rate-limited).
- * Reuses existing OPENAI_API_KEY only — no new paid provider.
+ * Quick Translate — local lexicon for everyone; OpenAI assist only for signed-in viewers.
+ * Does not persist personal text. Reuses existing OPENAI_API_KEY only — no new paid provider.
+ * Anonymous callers never trigger paid OpenAI (same UX as local-only when key unset).
  */
 
 const CONTEXTS = new Set<TranslateContext>(["neutral", "family", "friend", "polite"]);
 
 function clientIp(request: Request): string {
-  const xf = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (xf) return xf;
+  // Prefer platform-injected real IP when present; do not trust client-spoofable lists alone.
   const real = request.headers.get("x-real-ip")?.trim();
   if (real) return real;
+  const xf = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (xf) return xf;
   return "unknown";
 }
 
@@ -60,7 +61,9 @@ export async function POST(request: Request) {
   const identity = await optionalIdentity(request);
   const key = viewerKey(request, identity);
 
-  const limited = await takeRateLimitToken(`qt:${key}`, { limit: 30, windowMs: 60_000 });
+  // Tighter bucket for anonymous local lookups; signed-in share the assist path below.
+  const limit = identity ? 30 : 20;
+  const limited = await takeRateLimitToken(`qt:${key}`, { limit, windowMs: 60_000 });
   if (!limited.ok) {
     return NextResponse.json(
       {
@@ -119,6 +122,20 @@ export async function POST(request: Request) {
     return NextResponse.json(local, { headers: { "cache-control": "private, no-store" } });
   }
 
+  // Paid OpenAI assist — signed-in viewers only (matches TTS / English translate).
+  if (!identity) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "local_only",
+        localOnly: true,
+        message:
+          "Not in the local lesson dictionary. Automatic translation needs a signed-in session — we won’t invent a translation.",
+      },
+      { status: 401, headers: { "cache-control": "private, no-store" } },
+    );
+  }
+
   if (!isAiConfigured()) {
     return NextResponse.json(
       {
@@ -129,6 +146,24 @@ export async function POST(request: Request) {
           "Not in the local lesson dictionary, and automatic translation isn’t configured. We won’t invent a translation.",
       },
       { status: 503, headers: { "cache-control": "private, no-store" } },
+    );
+  }
+
+  const aiLimited = await takeRateLimitToken(`qt-ai:${key}`, { limit: 12, windowMs: 60_000 });
+  if (!aiLimited.ok) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "rate_limited",
+        message: "Too many automatic translates — wait a moment, then try again.",
+      },
+      {
+        status: 429,
+        headers: {
+          "cache-control": "private, no-store",
+          "retry-after": String(aiLimited.retryAfterSec),
+        },
+      },
     );
   }
 
@@ -226,7 +261,7 @@ Rules:
       traceNote: "Server translation · no approved native clip for this line",
     },
     providerNote:
-      "Server assist via existing OpenAI binding. Personal text is not saved by default.",
+      "Server assist via existing OpenAI binding (signed-in). Personal text is not saved by default.",
   };
 
   return NextResponse.json(hit, { headers: { "cache-control": "private, no-store" } });
