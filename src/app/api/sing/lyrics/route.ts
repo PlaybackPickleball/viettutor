@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireSingViewer } from "@/lib/karaoke/adminAuth";
+import { requireSingPlaybackRead } from "@/lib/karaoke/adminAuth";
 import { getSong } from "@/lib/sing/catalog";
 import { canShowLyrics } from "@/lib/sing/rights";
 
@@ -7,8 +7,8 @@ export const runtime = "nodejs";
 
 /** Serve timed lyrics only when lyrics_display rights are approved. */
 export async function GET(request: Request) {
-  const identity = await requireSingViewer(request);
-  if (identity instanceof Response) return identity;
+  const viewer = await requireSingPlaybackRead(request);
+  if (viewer instanceof Response) return viewer;
 
   const songId = new URL(request.url).searchParams.get("songId")?.trim() ?? "";
   if (!songId) {

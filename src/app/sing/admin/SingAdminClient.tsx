@@ -63,7 +63,7 @@ function MasterUploadPanel() {
       <h2 className="font-display text-xl text-ink">Licensed master storage</h2>
       <p className="mt-2 text-sm text-ink/55">
         Masters are not shipped in the public app bundle. Upload each approved master once; playback
-        stays on <code>/api/sing/stream</code> after identity checks.
+        stays on <code>/api/sing/stream</code> after rights checks.
       </p>
       <ul className="mt-4 space-y-3">
         {MASTER_UPLOAD_SONGS.map((song) => (

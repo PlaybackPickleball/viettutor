@@ -1,7 +1,8 @@
 import { promises as fs } from "fs";
 import { NextResponse } from "next/server";
-import { requireSingViewer } from "@/lib/karaoke/adminAuth";
+import { requireSingPlaybackRead } from "@/lib/karaoke/adminAuth";
 import { getSong } from "@/lib/sing/catalog";
+import { audioByteResponse } from "@/lib/sing/audioRange";
 import { resolveMasterAudio } from "@/lib/sing/masters.server";
 import { gateSongAsset } from "@/lib/sing/rights";
 import { resolveUnderRoot, UPLOAD_DIR } from "@/lib/karaoke/store";
@@ -18,17 +19,16 @@ function isAudioType(v: string): v is AudioAssetType {
 }
 
 /**
- * Stream licensed masters after identity + Production-mode rights checks.
+ * Stream licensed masters after Production-mode rights checks.
+ * Public visitors may play approved karaoke; admin upload stays identity-gated.
  * Bytes come from Postgres / gitignored private-media / optional remote origin —
  * never from a statically servable path in the publish pack.
  */
 export async function GET(request: Request) {
-  const identity = await requireSingViewer(request);
-  if (identity instanceof Response) return identity;
+  const viewer = await requireSingPlaybackRead(request);
+  if (viewer instanceof Response) return viewer;
 
-  const viewerKey =
-    identity.kind === "person" ? `u:${identity.userId}` : `k:${identity.idp.sub}`;
-  const limited = await takeRateLimitToken(`sing-stream:${viewerKey}`, {
+  const limited = await takeRateLimitToken(`sing-stream:${viewer.viewerKey}`, {
     limit: 120,
     windowMs: 60_000,
   });
@@ -65,13 +65,8 @@ export async function GET(request: Request) {
   if (song && typeRaw === "audio_original") {
     const master = await resolveMasterAudio(song);
     if (master) {
-      return new NextResponse(new Uint8Array(master.bytes), {
-        headers: {
-          "Content-Type": master.contentType,
-          "Cache-Control": "private, max-age=300",
-          "X-Content-Type-Options": "nosniff",
-          "X-Ami-Master-Source": master.source,
-        },
+      return audioByteResponse(master.bytes, master.contentType, request, {
+        "X-Ami-Master-Source": master.source,
       });
     }
   }
@@ -95,13 +90,7 @@ export async function GET(request: Request) {
             : ext === "ogg"
               ? "audio/ogg"
               : "audio/mpeg";
-      return new NextResponse(buf, {
-        headers: {
-          "Content-Type": type,
-          "Cache-Control": "private, max-age=300",
-          "X-Content-Type-Options": "nosniff",
-        },
-      });
+      return audioByteResponse(buf, type, request);
     }
   } catch {
     // uploads dir may be absent

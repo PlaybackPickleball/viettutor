@@ -1,23 +1,18 @@
 import { NextResponse } from "next/server";
-import { requireSingAdmin, requireSingViewer } from "@/lib/karaoke/adminAuth";
-import { getFixtureKaraokeSong } from "@/lib/karaoke/catalog.server";
+import { requireSingAdmin, requireSingPlaybackRead } from "@/lib/karaoke/adminAuth";
+import { getPlaybackKaraokeSong } from "@/lib/karaoke/catalog.server";
 import { parseSafeSongId } from "@/lib/karaoke/safeId";
-import { readApprovedSong, writeApprovedSong } from "@/lib/karaoke/store";
-import { toGatedPlaybackUrl } from "@/lib/sing/masters";
+import { writeApprovedSong } from "@/lib/karaoke/store";
 import type { KaraokeSong } from "@/lib/karaoke/types";
 
 export const runtime = "nodejs";
 
 type Ctx = { params: Promise<{ songId: string }> };
 
-function withGatedAudio(song: KaraokeSong): KaraokeSong {
-  return { ...song, audioUrl: toGatedPlaybackUrl(song.id, song.audioUrl) };
-}
-
 /** GET approved karaoke doc (filesystem override) or bundled fixture. */
 export async function GET(req: Request, ctx: Ctx) {
-  const identity = await requireSingViewer(req);
-  if (identity instanceof Response) return identity;
+  const viewer = await requireSingPlaybackRead(req);
+  if (viewer instanceof Response) return viewer;
 
   const { songId: raw } = await ctx.params;
   const songId = parseSafeSongId(raw);
@@ -25,13 +20,9 @@ export async function GET(req: Request, ctx: Ctx) {
     return NextResponse.json({ error: "invalid_song_id" }, { status: 400 });
   }
 
-  const approved = await readApprovedSong(songId);
-  if (approved) {
-    return NextResponse.json({ source: "approved", song: withGatedAudio(approved) });
-  }
-  const fixture = getFixtureKaraokeSong(songId);
-  if (fixture) {
-    return NextResponse.json({ source: "fixture", song: withGatedAudio(fixture) });
+  const song = await getPlaybackKaraokeSong(songId);
+  if (song) {
+    return NextResponse.json({ source: "playback", song });
   }
   return NextResponse.json({ error: "not_found" }, { status: 404 });
 }

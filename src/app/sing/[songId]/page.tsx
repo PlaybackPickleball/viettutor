@@ -1,3 +1,4 @@
+import { getPlaybackKaraokeSong } from "@/lib/karaoke/catalog.server";
 import { SingPlayerClient } from "./SingPlayerClient";
 
 export default async function SingSongPage({
@@ -6,5 +7,6 @@ export default async function SingSongPage({
   params: Promise<{ songId: string }>;
 }) {
   const { songId } = await params;
-  return <SingPlayerClient songId={songId} />;
+  const initialKaraoke = await getPlaybackKaraokeSong(songId);
+  return <SingPlayerClient songId={songId} initialKaraoke={initialKaraoke} />;
 }
