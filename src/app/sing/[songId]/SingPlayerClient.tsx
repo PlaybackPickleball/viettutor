@@ -46,10 +46,22 @@ import { loadVocab, saveVocabItem } from "@/lib/vocab/store";
 
 const SPEEDS = [0.75, 1, 1.25] as const;
 
-export function SingPlayerClient({ songId }: { songId: string }) {
+export function SingPlayerClient({
+  songId,
+  initialKaraoke,
+}: {
+  songId: string;
+  initialKaraoke?: KaraokeSong;
+}) {
   const router = useRouter();
   const song = useMemo(() => getSong(songId), [songId]);
-  const [karaokeDoc, setKaraokeDoc] = useState<KaraokeSong | undefined>(undefined);
+  const [karaokeDoc, setKaraokeDoc] = useState<KaraokeSong | undefined>(initialKaraoke);
+
+  useEffect(() => {
+    if (initialKaraoke?.publishStatus === "approved") {
+      registerKaraokeOverride(initialKaraoke);
+    }
+  }, [initialKaraoke]);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,7 +74,7 @@ export function SingPlayerClient({ songId }: { songId: string }) {
         registerKaraokeOverride(data.song);
         setKaraokeDoc(data.song);
       } catch {
-        /* keep fixture */
+        /* keep SSR / fixture doc */
       }
     })();
     return () => {

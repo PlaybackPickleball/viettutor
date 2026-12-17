@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireSingViewer } from "@/lib/karaoke/adminAuth";
+import { requireSingPlaybackRead } from "@/lib/karaoke/adminAuth";
 import { getSong } from "@/lib/sing/catalog";
 import { isPublicSingAssetPath } from "@/lib/sing/masters";
 import { gateSongAsset } from "@/lib/sing/rights";
@@ -24,8 +24,8 @@ function isAssetType(v: string): v is AssetType {
  * Audio URLs always point at /api/sing/stream (never static /sing/*).
  */
 export async function GET(request: Request) {
-  const identity = await requireSingViewer(request);
-  if (identity instanceof Response) return identity;
+  const viewer = await requireSingPlaybackRead(request);
+  if (viewer instanceof Response) return viewer;
 
   const { searchParams } = new URL(request.url);
   const songId = searchParams.get("songId")?.trim() ?? "";
