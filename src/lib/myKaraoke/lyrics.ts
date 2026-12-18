@@ -260,3 +260,32 @@ export function lineFillProgress(tSec: number, start: number, end: number): numb
   const span = Math.max(0.05, end - start);
   return Math.max(0, Math.min(1, (tSec - start) / span));
 }
+
+export type DisplayWordTiming = MyKaraokeWordTiming & {
+  /** `lrc` = real enhanced-LRC stamps; `display` = even split inside real line clocks (catalog look, not STT). */
+  source: "lrc" | "display";
+};
+
+/**
+ * Words for progressive coral fill — matches catalog Sing look.
+ * Prefers real enhanced-LRC word stamps; otherwise splits the line evenly across
+ * real line start→end for display only (same idea as local lyric redistributeTokens).
+ */
+export function displayWordsForLine(line: MyKaraokeLine): DisplayWordTiming[] {
+  if (line.words?.length) {
+    return line.words.map((w) => ({ ...w, source: "lrc" as const }));
+  }
+  if (line.start == null || line.end == null) return [];
+  const parts = splitWords(line.textVi);
+  if (!parts.length) return [];
+  const start = line.start;
+  const span = Math.max(0.05, line.end - start);
+  const step = span / parts.length;
+  return parts.map((text, i) => ({
+    id: `${line.id}-dw-${i}`,
+    text,
+    start: start + i * step,
+    end: start + (i + 1) * step,
+    source: "display" as const,
+  }));
+}

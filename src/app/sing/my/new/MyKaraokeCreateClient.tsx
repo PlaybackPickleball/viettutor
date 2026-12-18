@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
+import { requestMyKaraokeAutoAlign } from "@/lib/myKaraoke/autoAlignClient";
 import { parseLrc, parsePlainLyrics, withLineIds } from "@/lib/myKaraoke/lyrics";
 import {
   attachMyKaraokeAudio,
@@ -24,11 +25,13 @@ export function MyKaraokeCreateClient() {
   const [lines, setLines] = useState<MyKaraokeLine[]>([]);
   const [hasTiming, setHasTiming] = useState(false);
   const [permissionAck, setAck] = useState(false);
+  const [autoTime, setAutoTime] = useState(true);
   const [audioName, setAudioName] = useState<string | null>(null);
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
   const [lyricsNote, setLyricsNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState("Saving on this device…");
   const [formError, setFormError] = useState<string | null>(null);
 
   function rebuildPlain() {
@@ -58,7 +61,7 @@ export function MyKaraokeCreateClient() {
           parsed.hasTiming
             ? parsed.hasWordTiming
               ? `Imported ${parsed.lines.length} lines from timed .lrc with real word timing.`
-              : `Imported ${parsed.lines.length} lines from timed .lrc (line timing — sing-along fills each line, no invented word clocks).`
+              : `Imported ${parsed.lines.length} lines from timed .lrc (line timing). Auto-time can still refine word clocks.`
             : `Imported text from .lrc without usable timestamps.`,
         );
       } else {
@@ -110,6 +113,7 @@ export function MyKaraokeCreateClient() {
     }
 
     setBusy(true);
+    setBusyLabel("Saving on this device…");
     try {
       let song = createMyKaraokeDraft(title || built[0]!.textVi.slice(0, 48));
       song = upsertMyKaraokeSong({
@@ -124,10 +128,39 @@ export function MyKaraokeCreateClient() {
       if (audioFile) {
         const result = await attachMyKaraokeAudio(song.id, audioFile);
         if ("error" in result) {
-          // Keep lyrics — navigate anyway so learner can fix audio later
           setAudioError(result.error);
           router.push(`/sing/my/${song.id}?audioError=1`);
           return;
+        }
+        song = result.song;
+
+        const needsAuto =
+          autoTime &&
+          (!hasTiming || !built.some((l) => (l.words?.length ?? 0) > 0));
+        if (needsAuto) {
+          setBusyLabel("Auto-timing like catalog karaoke…");
+          const align = await requestMyKaraokeAutoAlign({
+            songId: song.id,
+            title: song.title,
+            audio: audioFile,
+            audioFileName: audioFile.name,
+            lyricsVi: built.map((l) => l.textVi),
+            lyricsEn: built.map((l) => l.textEn),
+            isolateVocals: false,
+            model: "tiny",
+          });
+          if (align.ok) {
+            song = upsertMyKaraokeSong({
+              ...song,
+              lines: align.lines,
+              hasTiming: true,
+              durationSec: align.durationSec || song.durationSec,
+            });
+          } else {
+            setFormError(
+              `Saved without auto-time (${align.error}). Use Sync manually, or retry Auto-time on the song page.`,
+            );
+          }
         }
       }
 
@@ -150,8 +183,9 @@ export function MyKaraokeCreateClient() {
 
       <h1 className="mt-6 font-display text-3xl text-ink">Upload song + lyrics</h1>
       <p className="mt-2 text-sm leading-relaxed text-ink/60">
-        This is the main way to karaoke in ÁMi Lingua. Pick audio and paste lyrics (or a timed .lrc)
-        on this device only — we don’t search a song catalog, upload your files, publish, or scrape.
+        Pick audio and paste lyrics on this device. Auto-time uses the same forced-alignment path as
+        licensed catalog songs (stable-whisper) so word fill matches Learn/Sing — not a search catalog
+        and not Deepgram.
       </p>
 
       <label className="quiet-label mt-6 block" htmlFor="mk-title">
@@ -242,12 +276,27 @@ export function MyKaraokeCreateClient() {
         <input
           type="checkbox"
           className="mt-1"
+          checked={autoTime}
+          onChange={(e) => setAutoTime(e.target.checked)}
+          disabled={!audioFile}
+        />
+        <span>
+          Auto-time with audio (same alignment pipeline as catalog karaoke). Skip if you already have a
+          word-timed .lrc, or turn off to mark Sync yourself.
+        </span>
+      </label>
+
+      <label className="mt-4 flex items-start gap-3 text-sm text-ink/70">
+        <input
+          type="checkbox"
+          className="mt-1"
           checked={permissionAck}
           onChange={(e) => setAck(e.target.checked)}
         />
         <span>
-          Use recordings and lyrics you have permission to use. Files stay on this device; nothing is
-          uploaded or shared.
+          Use recordings and lyrics you have permission to use. Playback stays on this device. Auto-time
+          may briefly send audio + lyrics to the app’s align service; copies are not kept as catalog
+          masters.
         </span>
       </label>
 
@@ -259,7 +308,7 @@ export function MyKaraokeCreateClient() {
         disabled={busy}
         onClick={() => void onCreate()}
       >
-        {busy ? "Saving on this device…" : "Save & open"}
+        {busy ? busyLabel : "Save & open"}
       </button>
     </div>
   );

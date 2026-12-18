@@ -1,0 +1,6 @@
+# Python deps for scripts/karaoke_align.py (catalog + My Karaoke auto-time).
+# Install: pip3 install --user -r scripts/requirements-karaoke-align.txt
+# Demucs is optional — learner path defaults to --no-demucs (full mix).
+stable-ts>=2.19.0
+openai-whisper>=20240930
+# demucs  # optional vocal isolation

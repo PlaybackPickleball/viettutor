@@ -22,8 +22,8 @@ export type MyKaraokeLine = {
   start: number | null;
   end: number | null;
   /**
-   * Optional real word timings (enhanced LRC). Absent/empty = line-level timing only;
-   * sing-along fills the whole line from start→end (does not invent per-word clocks).
+   * Optional real word timings (enhanced LRC). Absent/empty = line clocks only;
+   * sing UI may pace words evenly across start→end for display (catalog look), not STT.
    */
   words?: MyKaraokeWordTiming[];
 };
