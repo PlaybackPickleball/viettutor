@@ -1,7 +1,17 @@
-import type { MyKaraokeLine, MyKaraokeTranslationSource } from "./types";
+import type {
+  MyKaraokeLine,
+  MyKaraokeTranslationSource,
+  MyKaraokeWordTiming,
+} from "./types";
 
 function newLineId(i: number): string {
   return `ml-${i}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function parseClock(min: string, sec: string, fracRaw = "0"): number {
+  const frac =
+    fracRaw.length <= 2 ? Number(fracRaw) / 100 : Number(fracRaw) / 1000;
+  return Number(min) * 60 + Number(sec) + (Number.isFinite(frac) ? frac : 0);
 }
 
 /** Split pasted VI (and optional EN) into editable lines. Keep accents; blank lines dropped; choruses stay as separate rows. */
@@ -36,13 +46,65 @@ export function withLineIds(
 }
 
 /**
- * Parse Enhanced / plain LRC.
- * Supports [mm:ss.xx]lyric and [mm:ss]lyric. Ignores [ti]/[ar]/[al]/[offset:] tags for timing
- * except offset which shifts all times. Untimed leftover text becomes unsynced lines.
+ * Enhanced LRC word tags: `Xin chào <00:01.50>bạn ơi`
+ * Builds one timed segment per real stamp boundary (line start or `<mm:ss>`).
+ * Does not invent per-syllable clocks inside a segment — multi-word segments share
+ * that real start/end; the stage may still split them for tap-to-hear.
+ */
+export function parseEnhancedLyricBody(
+  body: string,
+  lineStartSec: number,
+): { textVi: string; words: MyKaraokeWordTiming[]; hasWordTags: boolean } {
+  if (!/<\d{1,2}:\d{2}/.test(body)) {
+    return {
+      textVi: body.replace(/\s+/g, " ").trim(),
+      words: [],
+      hasWordTags: false,
+    };
+  }
+
+  type Seg = { start: number; text: string };
+  const segs: Seg[] = [];
+  let cursor = 0;
+  let start = lineStartSec;
+  const tagRe = /<(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?>/g;
+  let m: RegExpExecArray | null;
+  while ((m = tagRe.exec(body)) !== null) {
+    const chunk = body.slice(cursor, m.index).replace(/\s+/g, " ").trim();
+    if (chunk) segs.push({ start, text: chunk });
+    start = parseClock(m[1]!, m[2]!, m[3] ?? "0");
+    cursor = tagRe.lastIndex;
+  }
+  const tail = body.slice(cursor).replace(/\s+/g, " ").trim();
+  if (tail) segs.push({ start, text: tail });
+
+  const textVi = segs.map((s) => s.text).join(" ");
+  // Expand to display words that share the segment's real start (end closed later).
+  const words: MyKaraokeWordTiming[] = [];
+  let idx = 0;
+  for (const seg of segs) {
+    for (const w of seg.text.split(/\s+/).filter(Boolean)) {
+      words.push({
+        id: `mw-${idx}`,
+        text: w,
+        start: seg.start,
+        end: seg.start + 0.05,
+      });
+      idx += 1;
+    }
+  }
+  return { textVi, words, hasWordTags: words.length > 0 };
+}
+
+/**
+ * Parse plain / enhanced LRC.
+ * Line stamps `[mm:ss.xx]` set real line timing.
+ * Word stamps `<mm:ss.xx>` set real word timing when present — never invented otherwise.
  */
 export function parseLrc(raw: string): {
   lines: MyKaraokeLine[];
   hasTiming: boolean;
+  hasWordTiming: boolean;
   titleHint: string | null;
   offsetMs: number;
 } {
@@ -68,20 +130,12 @@ export function parseLrc(raw: string): {
       continue;
     }
 
-    // One or more timestamps then lyric text: [00:12.00][00:45.00]chorus
     const stampRe = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
     const stamps: number[] = [];
     let m: RegExpExecArray | null;
     let lastIndex = 0;
     while ((m = stampRe.exec(line)) !== null) {
-      const min = Number(m[1]);
-      const sec = Number(m[2]);
-      const fracRaw = m[3] ?? "0";
-      const frac =
-        fracRaw.length <= 2
-          ? Number(fracRaw) / 100
-          : Number(fracRaw) / 1000;
-      stamps.push(min * 60 + sec + (Number.isFinite(frac) ? frac : 0));
+      stamps.push(parseClock(m[1]!, m[2]!, m[3] ?? "0"));
       lastIndex = stampRe.lastIndex;
     }
 
@@ -97,19 +151,44 @@ export function parseLrc(raw: string): {
   timed.sort((a, b) => a.t - b.t);
   const offsetSec = offsetMs / 1000;
   const lines: MyKaraokeLine[] = [];
+  let hasWordTiming = false;
 
   for (let i = 0; i < timed.length; i++) {
     const cur = timed[i]!;
     const next = timed[i + 1];
     const start = Math.max(0, cur.t + offsetSec);
     const end = next ? Math.max(start + 0.2, next.t + offsetSec) : start + 4;
+    const parsed = parseEnhancedLyricBody(cur.text, start);
+    let textVi = parsed.textVi || cur.text.replace(/<\d{1,2}:\d{2}(?:\.\d{1,3})?>/g, "").replace(/\s+/g, " ").trim();
+    let words: MyKaraokeWordTiming[] | undefined;
+
+    if (parsed.hasWordTags && parsed.words.length) {
+      const shifted = parsed.words.map((w, wi) => ({
+        ...w,
+        id: `mw-${i}-${wi}`,
+        start: w.start + offsetSec,
+      }));
+      words = shifted.map((w, wi) => {
+        let wordEnd = end;
+        for (let j = wi + 1; j < shifted.length; j++) {
+          if (shifted[j]!.start > w.start) {
+            wordEnd = shifted[j]!.start;
+            break;
+          }
+        }
+        return { ...w, end: Math.max(w.start + 0.05, wordEnd) };
+      });
+      hasWordTiming = true;
+    }
+
     lines.push({
       id: newLineId(i),
-      textVi: cur.text,
+      textVi,
       textEn: "",
       translationSource: "none",
       start,
       end,
+      ...(words?.length ? { words } : {}),
     });
   }
 
@@ -127,6 +206,7 @@ export function parseLrc(raw: string): {
   return {
     lines,
     hasTiming: timed.length > 0,
+    hasWordTiming,
     titleHint,
     offsetMs,
   };
@@ -147,6 +227,10 @@ export function songHasTiming(lines: MyKaraokeLine[]): boolean {
   return lines.some((l) => l.start != null && Number.isFinite(l.start));
 }
 
+export function lineHasWordTiming(line: MyKaraokeLine): boolean {
+  return Boolean(line.words && line.words.length > 0);
+}
+
 /** Active line from real audio position — only among timed lines. */
 export function findTimedLineAt(
   lines: MyKaraokeLine[],
@@ -158,7 +242,6 @@ export function findTimedLineAt(
     const l = timed[i]!;
     if (t >= (l.start as number) && t < (l.end as number)) return l;
   }
-  // After last start but before end of last
   const last = timed[timed.length - 1]!;
   if (t >= (last.start as number)) return last;
   return null;
@@ -170,4 +253,10 @@ export function splitWords(textVi: string): string[] {
     .split(/\s+/)
     .map((w) => w.trim())
     .filter(Boolean);
+}
+
+/** Line fill 0→1 from real line clocks (seconds). */
+export function lineFillProgress(tSec: number, start: number, end: number): number {
+  const span = Math.max(0.05, end - start);
+  return Math.max(0, Math.min(1, (tSec - start) / span));
 }

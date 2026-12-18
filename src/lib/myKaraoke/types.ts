@@ -2,6 +2,15 @@
 
 export type MyKaraokeTranslationSource = "manual" | "machine" | "none";
 
+/** Real word clock from enhanced LRC only — never invent when the line only has start/end. */
+export type MyKaraokeWordTiming = {
+  id: string;
+  text: string;
+  /** Seconds — present only when imported from word-timed LRC. */
+  start: number;
+  end: number;
+};
+
 export type MyKaraokeLine = {
   id: string;
   /** Vietnamese lyric text — accents preserved; repeated choruses are separate lines. */
@@ -12,6 +21,11 @@ export type MyKaraokeLine = {
   /** Seconds from audio start; null until the learner marks sync. */
   start: number | null;
   end: number | null;
+  /**
+   * Optional real word timings (enhanced LRC). Absent/empty = line-level timing only;
+   * sing-along fills the whole line from start→end (does not invent per-word clocks).
+   */
+  words?: MyKaraokeWordTiming[];
 };
 
 export type MyKaraokeSongMeta = {

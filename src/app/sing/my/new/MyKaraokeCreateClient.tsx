@@ -56,7 +56,9 @@ export function MyKaraokeCreateClient() {
         if (parsed.titleHint && !title.trim()) setTitle(parsed.titleHint);
         setLyricsNote(
           parsed.hasTiming
-            ? `Imported ${parsed.lines.length} lines from timed .lrc.`
+            ? parsed.hasWordTiming
+              ? `Imported ${parsed.lines.length} lines from timed .lrc with real word timing.`
+              : `Imported ${parsed.lines.length} lines from timed .lrc (line timing — sing-along fills each line, no invented word clocks).`
             : `Imported text from .lrc without usable timestamps.`,
         );
       } else {

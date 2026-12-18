@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { formatKaraokeTime, KaraokePlayer } from "@/components/KaraokePlayer";
+import { MyKaraokeStage } from "@/components/myKaraoke/MyKaraokeStage";
 import {
   findFirstChorusIndex,
   findTimedLineAt,
+  lineHasWordTiming,
   splitWords,
 } from "@/lib/myKaraoke/lyrics";
 import {
@@ -281,7 +283,11 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
         onChange={(e) => setSong({ ...song, title: e.target.value })}
       />
       <p className="mt-1 text-sm text-ink/50">
-        {song.hasTiming ? "Line timing ready" : "No sync yet — play & read still work"}
+        {song.hasTiming
+          ? lines.some(lineHasWordTiming)
+            ? "Word timing ready (from enhanced .lrc)"
+            : "Line timing ready — whole-line fill (no invented word clocks)"
+          : "No sync yet — play & read still work"}
         {song.audioFileName ? ` · ${song.audioFileName}` : ""}
       </p>
       <p className="mt-2 text-xs text-ink/45">
@@ -439,7 +445,9 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
 
       <section className="mt-5">
         <div className="flex items-center justify-between gap-2">
-          <p className="quiet-label">Lyrics</p>
+          <p className="quiet-label">
+            {mode === "sing" ? "Sing along · lyrics follow audio" : "Lyrics"}
+          </p>
           <button
             type="button"
             className="text-xs text-coral underline-offset-2 hover:underline"
@@ -449,103 +457,148 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
           </button>
         </div>
         <p className="mt-1 text-xs text-ink/45">
-          Auto-translate only uses the on-device lesson lexicon here. Choosing it sends no lyric text
-          to a server. Paste/edit English anytime.
+          {mode === "sing"
+            ? "Progressive fill uses real line timing, or real word timing when your .lrc includes it — we don’t invent word clocks."
+            : "Auto-translate only uses the on-device lesson lexicon. Paste/edit English anytime."}
         </p>
         {translateNote ? <p className="mt-2 text-xs text-ink/55">{translateNote}</p> : null}
 
-        <ul className="mt-3 space-y-2">
-          {lines.map((line, i) => {
-            const isActive = activeLine?.id === line.id;
-            const isNext = mode === "sync" && i === syncIndex;
-            return (
-              <li
-                key={line.id}
-                id={`mk-line-${line.id}`}
-                className={`rounded-2xl px-3 py-3 transition ${
-                  isActive
-                    ? "bg-coral/15 ring-1 ring-coral/35"
-                    : isNext
-                      ? "bg-soft ring-1 ring-coral/20"
-                      : "bg-soft/60"
-                }`}
-              >
-                <div className="flex flex-wrap gap-x-1.5 gap-y-1" lang="vi">
-                  {splitWords(line.textVi).map((w, wi) => (
+        {mode === "sing" && song.hasTiming ? (
+          <div className="mt-3">
+            <MyKaraokeStage
+              lines={lines}
+              currentSec={t}
+              showEnglish
+              onTapWord={(word, line) => void onTapWord(word, line)}
+            />
+            {activeLine && activeLine.start != null ? (
+              <div className="mt-3 flex flex-wrap gap-2 text-sm">
+                <button
+                  type="button"
+                  className="teacher-btn-secondary px-3 py-2 text-sm"
+                  onClick={() => replayLine(activeLine)}
+                >
+                  Replay line
+                </button>
+                <button
+                  type="button"
+                  className="teacher-btn-secondary px-3 py-2 text-sm"
+                  onClick={() => loopLine(activeLine)}
+                >
+                  Loop line
+                </button>
+                <button
+                  type="button"
+                  className="teacher-btn-secondary px-3 py-2 text-sm"
+                  onClick={() => void hearSelection(activeLine.textVi)}
+                >
+                  Hear line
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {lines.map((line, i) => {
+              const isActive = activeLine?.id === line.id;
+              const isNext = mode === "sync" && i === syncIndex;
+              return (
+                <li
+                  key={line.id}
+                  id={`mk-line-${line.id}`}
+                  className={`rounded-2xl px-3 py-3 transition ${
+                    isActive
+                      ? "bg-coral/15 ring-1 ring-coral/35"
+                      : isNext
+                        ? "bg-soft ring-1 ring-coral/20"
+                        : "bg-soft/60"
+                  }`}
+                >
+                  <div className="flex flex-wrap gap-x-1.5 gap-y-1" lang="vi">
+                    {splitWords(line.textVi).map((w, wi) => (
+                      <button
+                        key={`${line.id}-${wi}`}
+                        type="button"
+                        className={`rounded-md px-0.5 text-left text-lg leading-snug ${
+                          isActive ? "font-semibold text-ink" : "text-ink/85"
+                        }`}
+                        onClick={() => void onTapWord(w, line)}
+                      >
+                        {w}
+                      </button>
+                    ))}
+                  </div>
+                  {line.textEn ? (
+                    <p className="mt-1 text-sm text-ink/55">
+                      {line.textEn}
+                      {line.translationSource === "machine" ? (
+                        <span className="ml-1 text-[10px] uppercase tracking-wide text-ink/35">
+                          machine
+                        </span>
+                      ) : null}
+                    </p>
+                  ) : (
+                    <input
+                      className="mt-1 w-full bg-transparent text-sm text-ink/55 outline-none placeholder:text-ink/30"
+                      placeholder="Add English…"
+                      defaultValue=""
+                      onFocus={() => {
+                        typingRef.current = true;
+                      }}
+                      onBlur={(e) => {
+                        typingRef.current = false;
+                        const textEn = e.target.value.trim();
+                        if (!textEn && !line.textEn) return;
+                        persistLines(
+                          lines.map((l) =>
+                            l.id === line.id
+                              ? { ...l, textEn, translationSource: textEn ? "manual" : "none" }
+                              : l,
+                          ),
+                        );
+                      }}
+                    />
+                  )}
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-ink/40">
+                    <span>
+                      {line.start != null
+                        ? `${formatKaraokeTime(line.start)}–${formatKaraokeTime(line.end ?? line.start)}`
+                        : "untimed"}
+                    </span>
                     <button
-                      key={`${line.id}-${wi}`}
                       type="button"
-                      className={`rounded-md px-0.5 text-left text-lg leading-snug ${
-                        isActive ? "font-semibold text-ink" : "text-ink/85"
-                      }`}
-                      onClick={() => void onTapWord(w, line)}
+                      className="text-coral underline-offset-2 hover:underline"
+                      onClick={() =>
+                        setEditingLineId(editingLineId === line.id ? null : line.id)
+                      }
                     >
-                      {w}
+                      Edit time
                     </button>
-                  ))}
-                </div>
-                {line.textEn ? (
-                  <p className="mt-1 text-sm text-ink/55">
-                    {line.textEn}
-                    {line.translationSource === "machine" ? (
-                      <span className="ml-1 text-[10px] uppercase tracking-wide text-ink/35">
-                        machine
-                      </span>
-                    ) : null}
-                  </p>
-                ) : (
-                  <input
-                    className="mt-1 w-full bg-transparent text-sm text-ink/55 outline-none placeholder:text-ink/30"
-                    placeholder="Add English…"
-                    defaultValue=""
-                    onFocus={() => {
-                      typingRef.current = true;
-                    }}
-                    onBlur={(e) => {
-                      typingRef.current = false;
-                      const textEn = e.target.value.trim();
-                      if (!textEn && !line.textEn) return;
-                      persistLines(
-                        lines.map((l) =>
-                          l.id === line.id
-                            ? { ...l, textEn, translationSource: textEn ? "manual" : "none" }
-                            : l,
-                        ),
-                      );
-                    }}
-                  />
-                )}
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-ink/40">
-                  <span>
-                    {line.start != null
-                      ? `${formatKaraokeTime(line.start)}–${formatKaraokeTime(line.end ?? line.start)}`
-                      : "untimed"}
-                  </span>
-                  <button
-                    type="button"
-                    className="text-coral underline-offset-2 hover:underline"
-                    onClick={() =>
-                      setEditingLineId(editingLineId === line.id ? null : line.id)
-                    }
-                  >
-                    Edit time
-                  </button>
-                  {line.start != null ? (
-                    <>
-                      <button
-                        type="button"
-                        className="text-coral underline-offset-2 hover:underline"
-                        onClick={() => replayLine(line)}
-                      >
-                        Replay line
-                      </button>
-                      <button
-                        type="button"
-                        className="text-coral underline-offset-2 hover:underline"
-                        onClick={() => loopLine(line)}
-                      >
-                        Loop line
-                      </button>
+                    {line.start != null ? (
+                      <>
+                        <button
+                          type="button"
+                          className="text-coral underline-offset-2 hover:underline"
+                          onClick={() => replayLine(line)}
+                        >
+                          Replay line
+                        </button>
+                        <button
+                          type="button"
+                          className="text-coral underline-offset-2 hover:underline"
+                          onClick={() => loopLine(line)}
+                        >
+                          Loop line
+                        </button>
+                        <button
+                          type="button"
+                          className="text-coral underline-offset-2 hover:underline"
+                          onClick={() => void hearSelection(line.textVi)}
+                        >
+                          Hear line
+                        </button>
+                      </>
+                    ) : (
                       <button
                         type="button"
                         className="text-coral underline-offset-2 hover:underline"
@@ -553,69 +606,61 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                       >
                         Hear line
                       </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      className="text-coral underline-offset-2 hover:underline"
-                      onClick={() => void hearSelection(line.textVi)}
-                    >
-                      Hear line
-                    </button>
-                  )}
-                </div>
-                {editingLineId === line.id ? (
-                  <div className="mt-2 flex gap-2">
-                    <label className="flex-1 text-[11px] text-ink/45">
-                      Start
-                      <input
-                        type="number"
-                        step="0.1"
-                        className="ami-card mt-1 w-full px-2 py-1 text-sm"
-                        defaultValue={line.start ?? ""}
-                        onFocus={() => {
-                          typingRef.current = true;
-                        }}
-                        onBlur={(e) => {
-                          typingRef.current = false;
-                          const v = e.target.value === "" ? null : Number(e.target.value);
-                          pushUndo();
-                          persistLines(
-                            editLineTimestamp(lines, line.id, {
-                              start: v != null && Number.isFinite(v) ? v : null,
-                            }),
-                          );
-                        }}
-                      />
-                    </label>
-                    <label className="flex-1 text-[11px] text-ink/45">
-                      End
-                      <input
-                        type="number"
-                        step="0.1"
-                        className="ami-card mt-1 w-full px-2 py-1 text-sm"
-                        defaultValue={line.end ?? ""}
-                        onFocus={() => {
-                          typingRef.current = true;
-                        }}
-                        onBlur={(e) => {
-                          typingRef.current = false;
-                          const v = e.target.value === "" ? null : Number(e.target.value);
-                          pushUndo();
-                          persistLines(
-                            editLineTimestamp(lines, line.id, {
-                              end: v != null && Number.isFinite(v) ? v : null,
-                            }),
-                          );
-                        }}
-                      />
-                    </label>
+                    )}
                   </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
+                  {editingLineId === line.id ? (
+                    <div className="mt-2 flex gap-2">
+                      <label className="flex-1 text-[11px] text-ink/45">
+                        Start
+                        <input
+                          type="number"
+                          step="0.1"
+                          className="ami-card mt-1 w-full px-2 py-1 text-sm"
+                          defaultValue={line.start ?? ""}
+                          onFocus={() => {
+                            typingRef.current = true;
+                          }}
+                          onBlur={(e) => {
+                            typingRef.current = false;
+                            const v = e.target.value === "" ? null : Number(e.target.value);
+                            pushUndo();
+                            persistLines(
+                              editLineTimestamp(lines, line.id, {
+                                start: v != null && Number.isFinite(v) ? v : null,
+                              }),
+                            );
+                          }}
+                        />
+                      </label>
+                      <label className="flex-1 text-[11px] text-ink/45">
+                        End
+                        <input
+                          type="number"
+                          step="0.1"
+                          className="ami-card mt-1 w-full px-2 py-1 text-sm"
+                          defaultValue={line.end ?? ""}
+                          onFocus={() => {
+                            typingRef.current = true;
+                          }}
+                          onBlur={(e) => {
+                            typingRef.current = false;
+                            const v = e.target.value === "" ? null : Number(e.target.value);
+                            pushUndo();
+                            persistLines(
+                              editLineTimestamp(lines, line.id, {
+                                end: v != null && Number.isFinite(v) ? v : null,
+                              }),
+                            );
+                          }}
+                        />
+                      </label>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
 
       {selected ? (
