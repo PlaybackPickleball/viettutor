@@ -40,11 +40,12 @@ export function myKaraokeToKaraokeSong(
   const timed = song.lines.filter((l) => l.start != null && l.end != null);
   const lines: LyricLine[] = timed.map((line, displayOrder) => {
     const words = displayWordsForLine(line);
+    const stored = line.wordGlosses ?? [];
     const parallel = parallelGlossHints(line.textVi, line.textEn);
     const tokens: LyricToken[] = words.map((w, i) => {
       // Per-word gloss only — never fall back to the full-line EN (that belongs under the phrase).
       const meaning = lookupWordMeaning(w.text);
-      const gloss = meaning.meaningEn || parallel[i] || "";
+      const gloss = meaning.meaningEn || stored[i] || parallel[i] || "";
       return {
         id: w.id,
         lineId: line.id,
