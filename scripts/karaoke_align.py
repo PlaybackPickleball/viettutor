@@ -219,61 +219,33 @@ def energy_split_tokens(audio: Path, start: float, end: float, verified: list[st
     ]
 
 
-def align_song(audio: Path, lines: list[str], model_name: str, language: str) -> list[dict]:
-    import stable_whisper
-
-    print(f"loading whisper model {model_name}…", flush=True)
-    model = stable_whisper.load_model(model_name)
-    print("forced aligning…", flush=True)
-    result = model.align(
-        str(audio),
-        "\n".join(lines),
-        language=language,
-        original_split=True,
-        nonspeech_skip=5.0,
-        max_word_dur=3.5,
-        word_dur_factor=2.0,
-        remove_instant_words=True,
-    )
-    if result is None:
-        raise SystemExit("Alignment returned no result")
-
-    segs: list[dict] = []
-    for i, seg in enumerate(result.segments or []):
-        words = []
-        for w in seg.words or []:
-            word = (w.word or "").strip()
-            if not word:
-                continue
-            words.append(
-                {
-                    "text": word,
-                    "start": float(w.start),
-                    "end": float(w.end),
-                    "confidence": float(getattr(w, "probability", 0.0) or 0.0),
-                }
-            )
-        a, b = float(seg.start), float(seg.end)
-        ntok = len(tokenize_line(lines[i])) if i < len(lines) else max(1, len(words))
-        segs.append(
+def energy_align_song(audio: Path, lines: list[str]) -> list[dict]:
+    """Fallback when stable-whisper align fails (short/weak clips): energy windows + verified text."""
+    duration_s = probe_duration_ms(audio) / 1000.0
+    n = max(1, len(lines))
+    # Skip a tiny lead-in; leave a short tail
+    lead = min(0.15, duration_s * 0.05)
+    usable = max(0.5, duration_s - lead - 0.05)
+    step = usable / n
+    out: list[dict] = []
+    for i, text in enumerate(lines):
+        a = lead + i * step
+        b = lead + (i + 1) * step
+        verified = tokenize_line(text) or [text]
+        tokens = energy_split_tokens(audio, a, b, verified)
+        out.append(
             {
-                "textVi": lines[i] if i < len(lines) else (seg.text or "").strip(),
-                "start": a,
-                "end": b,
-                "tokens": words,
-                "collapsed": is_collapsed(a, b, ntok, words),
+                "textVi": text,
+                "start": tokens[0]["start"],
+                "end": tokens[-1]["end"],
+                "tokens": tokens,
+                "repaired": True,
             }
         )
+    return out
 
-    repair_collapsed(segs)
-    # second pass for overlong lines after repair
-    for s in segs:
-        ntok = len(tokenize_line(s["textVi"]))
-        if is_collapsed(s["start"], s["end"], ntok, s.get("tokens") or []):
-            s["collapsed"] = True
-    if any(s["collapsed"] for s in segs):
-        repair_collapsed(segs)
 
+def segs_to_out_lines(audio: Path, segs: list[dict]) -> list[dict]:
     out_lines: list[dict] = []
     for s in segs:
         verified = tokenize_line(s["textVi"])
@@ -320,6 +292,91 @@ def align_song(audio: Path, lines: list[str], model_name: str, language: str) ->
             }
         )
     return out_lines
+
+
+def align_song(audio: Path, lines: list[str], model_name: str, language: str) -> list[dict]:
+    import stable_whisper
+
+    print(f"loading whisper model {model_name}…", flush=True)
+    model = stable_whisper.load_model(model_name)
+    print("forced aligning…", flush=True)
+    try:
+        result = model.align(
+            str(audio),
+            "\n".join(lines),
+            language=language,
+            original_split=True,
+            nonspeech_skip=5.0,
+            max_word_dur=3.5,
+            word_dur_factor=2.0,
+            remove_instant_words=True,
+        )
+    except Exception as e:
+        print(f"stable-whisper align failed ({e}); energy fallback", flush=True)
+        return energy_align_song(audio, lines)
+
+    if result is None:
+        print("Alignment returned no result; energy fallback", flush=True)
+        return energy_align_song(audio, lines)
+
+    segs: list[dict] = []
+    for i, seg in enumerate(result.segments or []):
+        words = []
+        for w in seg.words or []:
+            word = (w.word or "").strip()
+            if not word:
+                continue
+            words.append(
+                {
+                    "text": word,
+                    "start": float(w.start),
+                    "end": float(w.end),
+                    "confidence": float(getattr(w, "probability", 0.0) or 0.0),
+                }
+            )
+        a, b = float(seg.start), float(seg.end)
+        ntok = len(tokenize_line(lines[i])) if i < len(lines) else max(1, len(words))
+        segs.append(
+            {
+                "textVi": lines[i] if i < len(lines) else (seg.text or "").strip(),
+                "start": a,
+                "end": b,
+                "tokens": words,
+                "collapsed": is_collapsed(a, b, ntok, words),
+            }
+        )
+
+    # Pad missing trailing lyric lines (whisper sometimes drops the tail)
+    while len(segs) < len(lines):
+        i = len(segs)
+        prev_end = segs[-1]["end"] if segs else 0.0
+        dur = probe_duration_ms(audio) / 1000.0
+        remain = max(0.4, dur - prev_end)
+        n_left = len(lines) - i
+        step = remain / n_left
+        a = prev_end
+        b = min(dur, prev_end + step)
+        segs.append(
+            {
+                "textVi": lines[i],
+                "start": a,
+                "end": b,
+                "tokens": [],
+                "collapsed": True,
+                "repaired": True,
+            }
+        )
+
+    repair_collapsed(segs)
+    # second pass for overlong lines after repair
+    for s in segs:
+        ntok = len(tokenize_line(s["textVi"]))
+        if is_collapsed(s["start"], s["end"], ntok, s.get("tokens") or []):
+            s["collapsed"] = True
+    if any(s["collapsed"] for s in segs):
+        repair_collapsed(segs)
+
+    return segs_to_out_lines(audio, segs)
 
 
 def main() -> None:

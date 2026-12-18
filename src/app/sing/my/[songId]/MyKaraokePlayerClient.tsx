@@ -5,13 +5,17 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { formatKaraokeTime, KaraokePlayer } from "@/components/KaraokePlayer";
-import { MyKaraokeStage } from "@/components/myKaraoke/MyKaraokeStage";
+import { BilingualKaraokeStage } from "@/components/karaoke/BilingualKaraokeStage";
 import {
   findFirstChorusIndex,
   findTimedLineAt,
   lineHasWordTiming,
   splitWords,
 } from "@/lib/myKaraoke/lyrics";
+import { requestMyKaraokeAutoAlign } from "@/lib/myKaraoke/autoAlignClient";
+import { myKaraokeToKaraokeSong } from "@/lib/myKaraoke/toKaraokeSong";
+import type { LyricToken } from "@/lib/karaoke/types";
+import { secToMs } from "@/lib/karaoke/types";
 import {
   attachMyKaraokeAudio,
   deleteMyKaraokeSong,
@@ -64,8 +68,12 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
     meaning: string;
     meaningSource: string;
   } | null>(null);
+  const [selectedTokenId, setSelectedTokenId] = useState<string | null>(null);
+  const [speakingTokenId, setSpeakingTokenId] = useState<string | null>(null);
   const [voiceInfo, setVoiceInfo] = useState<MyKaraokeVoiceResult | null>(null);
   const [editingLineId, setEditingLineId] = useState<string | null>(null);
+  const [alignBusy, setAlignBusy] = useState(false);
+  const [alignNote, setAlignNote] = useState<string | null>(null);
   const typingRef = useRef(false);
   const audioInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -105,6 +113,10 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
     () => (song?.hasTiming ? findTimedLineAt(lines, t) : null),
     [song?.hasTiming, lines, t],
   );
+  const karaokeDoc = useMemo(() => {
+    if (!song || !song.hasTiming) return null;
+    return myKaraokeToKaraokeSong(song, playbackUrl || "");
+  }, [song, playbackUrl]);
 
   useEffect(() => {
     if (!activeLine?.id) return;
@@ -171,8 +183,53 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
     }
   }
 
+  async function onAutoTime() {
+    if (!song || alignBusy) return;
+    setAlignNote(null);
+    setAlignBusy(true);
+    setPlaying(false);
+    try {
+      const rec = await loadMyKaraokeAudio(songId);
+      if (!rec?.blob) {
+        setAlignNote("Add audio on this device first, then Auto-time.");
+        return;
+      }
+      const align = await requestMyKaraokeAutoAlign({
+        songId: song.id,
+        title: song.title,
+        audio: rec.blob,
+        audioFileName: rec.fileName || "upload.wav",
+        lyricsVi: lines.map((l) => l.textVi),
+        lyricsEn: lines.map((l) => l.textEn),
+        isolateVocals: false,
+        model: "tiny",
+      });
+      if (!align.ok) {
+        setAlignNote(
+          `Auto-time failed (${align.error}). ${align.detail?.slice(0, 180) || "Try Sync manually."}`,
+        );
+        return;
+      }
+      const updated = upsertMyKaraokeSong({
+        ...song,
+        lines: align.lines,
+        hasTiming: true,
+        durationSec: align.durationSec || song.durationSec,
+      });
+      setSong(updated);
+      setMode("sing");
+      setAlignNote(
+        `Timed ${align.lines.length} lines with word clocks (catalog align pipeline${
+          align.pipelineVersion ? ` · ${align.pipelineVersion}` : ""
+        }).`,
+      );
+      seek(align.lines[0]?.start ?? 0);
+    } finally {
+      setAlignBusy(false);
+    }
+  }
+
   async function onTapWord(word: string, line: MyKaraokeLine) {
-    const wasPlaying = playing;
     setPlaying(false);
     setMuted(true);
     const meaning = lookupWordMeaning(word, line.textEn);
@@ -183,12 +240,15 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
       meaningSource: meaning.source,
     });
     setVoiceInfo(null);
+    setSpeakingTokenId(
+      karaokeDoc?.lines
+        .find((l) => l.id === line.id)
+        ?.tokens.find((tok) => tok.text === word)?.id ?? null,
+    );
     const result = await hearMyKaraokeText(word);
     setVoiceInfo(result);
+    setSpeakingTokenId(null);
     setMuted(false);
-    if (wasPlaying) {
-      // Stay paused at pause point — learner taps Back to song to resume
-    }
   }
 
   async function hearSelection(text: string) {
@@ -285,9 +345,9 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
       <p className="mt-1 text-sm text-ink/50">
         {song.hasTiming
           ? lines.some(lineHasWordTiming)
-            ? "Word timing ready (from enhanced .lrc)"
-            : "Line timing ready — whole-line fill (no invented word clocks)"
-          : "No sync yet — play & read still work"}
+            ? "Word timing ready — catalog-style progressive fill + glosses"
+            : "Line timing ready — words paced evenly across each timed line"
+          : "No sync yet — Auto-time with audio, or mark Sync yourself"}
         {song.audioFileName ? ` · ${song.audioFileName}` : ""}
       </p>
       <p className="mt-2 text-xs text-ink/45">
@@ -391,7 +451,16 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
         >
           Chorus
         </button>
+        <button
+          type="button"
+          className="teacher-btn-secondary px-3"
+          disabled={!playbackUrl || alignBusy || !lines.length}
+          onClick={() => void onAutoTime()}
+        >
+          {alignBusy ? "Aligning…" : "Auto-time"}
+        </button>
       </div>
+      {alignNote ? <p className="mt-2 text-xs text-ink/55">{alignNote}</p> : null}
       <p className="mt-2 text-xs text-ink/45">
         {formatKaraokeTime(t)}
         {song.durationSec ? ` / ${formatKaraokeTime(song.durationSec)}` : ""}
@@ -458,18 +527,29 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
         </div>
         <p className="mt-1 text-xs text-ink/45">
           {mode === "sing"
-            ? "Progressive fill uses real line timing, or real word timing when your .lrc includes it — we don’t invent word clocks."
+            ? "Same lyric view as catalog karaoke — word fill, gloss under each word, line translation. Enhanced .lrc word stamps used when present; otherwise words are paced evenly across the timed line (display only)."
             : "Auto-translate only uses the on-device lesson lexicon. Paste/edit English anytime."}
         </p>
         {translateNote ? <p className="mt-2 text-xs text-ink/55">{translateNote}</p> : null}
 
-        {mode === "sing" && song.hasTiming ? (
+        {mode === "sing" && song.hasTiming && karaokeDoc && karaokeDoc.lines.length ? (
           <div className="mt-3">
-            <MyKaraokeStage
-              lines={lines}
-              currentSec={t}
-              showEnglish
-              onTapWord={(word, line) => void onTapWord(word, line)}
+            <BilingualKaraokeStage
+              song={karaokeDoc}
+              currentMs={secToMs(t)}
+              mode="learn"
+              selectedId={selectedTokenId}
+              speakingId={speakingTokenId}
+              onTapToken={(tok: LyricToken) => {
+                const line = lines.find((l) => l.id === tok.lineId);
+                if (!line) return;
+                setSelectedTokenId(tok.id);
+                void onTapWord(tok.text, line);
+              }}
+              onHearPhrase={(line) => {
+                const mk = lines.find((l) => l.id === line.id);
+                if (mk) void hearSelection(mk.textVi);
+              }}
             />
             {activeLine && activeLine.start != null ? (
               <div className="mt-3 flex flex-wrap gap-2 text-sm">
@@ -732,6 +812,8 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                 onClick={() => {
                   stopMyKaraokeVoice();
                   setSelected(null);
+                  setSelectedTokenId(null);
+                  setSpeakingTokenId(null);
                   setVoiceInfo(null);
                   setPlaying(true);
                 }}
