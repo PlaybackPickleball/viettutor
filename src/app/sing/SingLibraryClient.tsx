@@ -8,7 +8,7 @@ import {
   isKaraokeHookTouched,
   listKaraokeCurriculumHooks,
 } from "@/lib/journey/karaokeCurriculum";
-import { formatLessonDuration, listCatalogSongs, searchSongs } from "@/lib/sing/catalog";
+import { formatLessonDuration, getSong, listCatalogSongs } from "@/lib/sing/catalog";
 import {
   loadPracticeHistory,
   loadSavedSongIds,
@@ -17,40 +17,40 @@ import {
   modesCompletedDisplayCount,
 } from "@/lib/sing/progress";
 import { availabilityLabel, canPlayAudio } from "@/lib/sing/rights";
+import { listMyKaraokeSongs } from "@/lib/myKaraoke/store";
 import type {
-  Difficulty,
   PracticeHistoryEntry,
   SingProgress,
   SingSong,
-  VocalType,
 } from "@/lib/sing/types";
+import type { MyKaraokeSongMeta } from "@/lib/myKaraoke/types";
 
-type Filters = {
-  difficulty: Difficulty | "all";
-  vocal: VocalType | "all";
-  style: string;
-  topic: string;
-  dialect: string;
-};
-
-const EMPTY_FILTERS: Filters = {
-  difficulty: "all",
-  vocal: "all",
-  style: "all",
-  topic: "",
-  dialect: "all",
-};
+/**
+ * Library surface songs — keep only the few licensed / original demos.
+ * Most karaoke comes from learner upload (My Karaoke), so we don’t browse a big catalog.
+ */
+const LIBRARY_SONG_IDS = [
+  "xin-chao-moi-ngay",
+  "ngay-mai-nguoi-ta-lay-chong",
+  "hat-mua-vuong-van",
+] as const;
 
 /** Journey curriculum picks — rights-approved karaoke only; does not change Sing filters. */
 function CurriculumHooks({ progress }: { progress: Record<string, SingProgress> }) {
-  const hooks = useMemo(() => listKaraokeCurriculumHooks(), []);
+  const hooks = useMemo(
+    () =>
+      listKaraokeCurriculumHooks().filter((h) =>
+        (LIBRARY_SONG_IDS as readonly string[]).includes(h.songId),
+      ),
+    [],
+  );
   if (hooks.length === 0) return null;
   return (
     <section className="ami-card mt-6 px-4 py-4" aria-label="Journey curriculum karaoke">
       <p className="quiet-label">From your journey</p>
       <p className="mt-1 font-display text-xl text-ink">Curriculum karaoke</p>
       <p className="mt-1 text-sm text-ink/55">
-        Rights-approved songs mapped to Learn units. Existing Sing modes stay the same.
+        A few rights-approved songs mapped to Learn units. Existing Sing modes stay the same.
       </p>
       <ul className="mt-3 space-y-2">
         {hooks.map((hook) => {
@@ -150,80 +150,56 @@ function SongCard({
   );
 }
 
-function Section({
-  title,
-  songs,
-  progress,
-  savedIds,
-}: {
-  title: string;
-  songs: SingSong[];
-  progress: Record<string, SingProgress>;
-  savedIds: string[];
-}) {
+function MySongsPreview({ songs }: { songs: MyKaraokeSongMeta[] }) {
   if (!songs.length) return null;
   return (
-    <section className="mt-8">
-      <h2 className="font-display text-xl text-ink">{title}</h2>
-      <ul className="mt-3 space-y-3">
-        {songs.map((song) => (
-          <SongCard
-            key={song.id}
-            song={song}
-            progress={progress[song.id]}
-            saved={savedIds.includes(song.id)}
-          />
-        ))}
-      </ul>
-    </section>
+    <ul className="mt-3 space-y-2">
+      {songs.slice(0, 4).map((s) => (
+        <li key={s.id}>
+          <Link
+            href={`/sing/my/${s.id}`}
+            className="flex items-center justify-between rounded-2xl bg-soft px-3 py-2.5 text-sm"
+          >
+            <span lang="vi" className="font-medium text-ink">
+              {s.title}
+            </span>
+            <span className="text-[11px] text-ink/40">
+              {s.hasTiming ? "Synced" : "Untimed"}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 export function SingLibraryClient() {
-  const [q, setQ] = useState("");
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [progress, setProgress] = useState<Record<string, SingProgress>>({});
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [history, setHistory] = useState<PracticeHistoryEntry[]>([]);
+  const [mySongs, setMySongs] = useState<MyKaraokeSongMeta[]>([]);
 
   useEffect(() => {
     setProgress(loadSingProgress());
     setSavedIds(loadSavedSongIds());
     setHistory(loadPracticeHistory());
+    setMySongs(listMyKaraokeSongs());
   }, []);
 
-  const filtered = useMemo(() => {
-    let songs = searchSongs(q);
-    if (filters.difficulty !== "all") {
-      songs = songs.filter((s) => s.difficulty === filters.difficulty);
-    }
-    if (filters.vocal !== "all") {
-      songs = songs.filter((s) => s.vocalType === filters.vocal);
-    }
-    if (filters.style !== "all") {
-      songs = songs.filter((s) => s.style === filters.style);
-    }
-    if (filters.dialect !== "all") {
-      songs = songs.filter((s) => s.dialect === filters.dialect);
-    }
-    if (filters.topic.trim()) {
-      const t = filters.topic.trim().toLowerCase();
-      songs = songs.filter((s) =>
-        [...s.tags, ...s.skills, s.genre].join(" ").toLowerCase().includes(t),
-      );
-    }
-    return songs;
-  }, [q, filters]);
+  const licensed = useMemo(() => {
+    const fromCatalog = listCatalogSongs().filter((s) =>
+      (LIBRARY_SONG_IDS as readonly string[]).includes(s.id),
+    );
+    // Preserve display order from LIBRARY_SONG_IDS
+    return LIBRARY_SONG_IDS.map((id) => fromCatalog.find((s) => s.id === id) ?? getSong(id)).filter(
+      (s): s is SingSong => Boolean(s),
+    );
+  }, []);
 
-  const all = listCatalogSongs();
-  const continueSongs = all.filter((s) => progress[s.id]?.modesCompleted?.length);
-  const featured = filtered.filter((s) => s.featured);
-  const beginner = filtered.filter(
-    (s) => s.difficulty === "beginner" || s.category === "Beginner Songs",
+  const continueSongs = licensed.filter((s) => progress[s.id]?.modesCompleted?.length);
+  const historyLicensed = history.filter((h) =>
+    (LIBRARY_SONG_IDS as readonly string[]).includes(h.songId),
   );
-  const male = filtered.filter((s) => s.vocalType === "male");
-  const female = filtered.filter((s) => s.vocalType === "female");
-  const saved = filtered.filter((s) => savedIds.includes(s.id));
 
   return (
     <div className="studio-shell scene-wash animate-riseIn">
@@ -237,106 +213,76 @@ export function SingLibraryClient() {
       <h1 className="mt-6 font-display text-3xl text-ink">
         ÁMi Karaoke | Sing Your Way Into Vietnamese
       </h1>
-      <div className="mt-2 space-y-3 text-sm leading-relaxed text-ink/60">
-        <p>
-          In Vietnam, karaoke is part of getting together. At family parties and nights out with
-          friends, the mic gets passed around and everyone has a song they know by heart.
+      <p className="mt-2 text-sm leading-relaxed text-ink/60">
+        Upload your own song and lyrics for a private sing-along, or open one of the few licensed
+        tracks. Most learning songs come from your device — nothing you import is uploaded or
+        published.
+      </p>
+
+      <section className="ami-card mt-6 px-4 py-5" aria-label="Create karaoke">
+        <p className="quiet-label">Primary path</p>
+        <p className="mt-1 font-display text-2xl text-ink">Create karaoke</p>
+        <p className="mt-2 text-sm text-ink/60">
+          Choose audio you have permission to use, paste lyrics or a timed .lrc, sync by tapping Next
+          Line, then sing along with English under the lines and tap-to-hear practice.
         </p>
-        <p>
-          ÁMi Karaoke brings that feeling to learning Vietnamese. Follow the lyrics, pick up new
-          words in context, and sing the chorus until it feels familiar. Start by listening, jump in
-          when you’re ready, and see how much Vietnamese you remember when the song gets stuck in
-          your head.
-        </p>
-      </div>
+        <Link
+          href="/sing/my/new"
+          className="teacher-btn-primary mt-4 inline-flex w-full justify-center"
+        >
+          Upload song + lyrics
+        </Link>
+        <Link
+          href="/sing/my"
+          className="mt-3 block text-center text-sm text-coral underline-offset-2 hover:underline"
+        >
+          Open My Karaoke ({mySongs.length})
+        </Link>
+        <MySongsPreview songs={mySongs} />
+      </section>
 
       <CurriculumHooks progress={progress} />
 
-      <label className="quiet-label mt-6 block" htmlFor="sing-search">
-        Search songs
-      </label>
-      <input
-        id="sing-search"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="greetings, ballad, Thành Đạt…"
-        className="ami-card mt-2 w-full px-4 py-3 text-ink outline-none focus:ring-2 focus:ring-coral/40"
-      />
+      {continueSongs.length ? (
+        <section className="mt-8">
+          <h2 className="font-display text-xl text-ink">Continue Learning</h2>
+          <ul className="mt-3 space-y-3">
+            {continueSongs.map((song) => (
+              <SongCard
+                key={song.id}
+                song={song}
+                progress={progress[song.id]}
+                saved={savedIds.includes(song.id)}
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <select
-          className="ami-card px-3 py-2 text-sm text-ink"
-          value={filters.difficulty}
-          onChange={(e) =>
-            setFilters((f) => ({ ...f, difficulty: e.target.value as Filters["difficulty"] }))
-          }
-          aria-label="Difficulty"
-        >
-          <option value="all">All levels</option>
-          <option value="beginner">Beginner</option>
-          <option value="elementary">Elementary</option>
-          <option value="intermediate">Intermediate</option>
-          <option value="advanced">Advanced</option>
-        </select>
-        <select
-          className="ami-card px-3 py-2 text-sm text-ink"
-          value={filters.vocal}
-          onChange={(e) =>
-            setFilters((f) => ({ ...f, vocal: e.target.value as Filters["vocal"] }))
-          }
-          aria-label="Vocal type"
-        >
-          <option value="all">All vocals</option>
-          <option value="male">Male</option>
-          <option value="female">Female</option>
-          <option value="mixed">Mixed</option>
-        </select>
-        <select
-          className="ami-card px-3 py-2 text-sm text-ink"
-          value={filters.style}
-          onChange={(e) => setFilters((f) => ({ ...f, style: e.target.value }))}
-          aria-label="Music style"
-        >
-          <option value="all">All styles</option>
-          <option value="educational">Educational</option>
-          <option value="ballad">Ballad</option>
-          <option value="acoustic-pop">Acoustic pop</option>
-          <option value="folk">Folk</option>
-        </select>
-        <select
-          className="ami-card px-3 py-2 text-sm text-ink"
-          value={filters.dialect}
-          onChange={(e) => setFilters((f) => ({ ...f, dialect: e.target.value }))}
-          aria-label="Dialect"
-        >
-          <option value="all">All dialects</option>
-          <option value="southern">Southern</option>
-          <option value="northern">Northern</option>
-          <option value="neutral">Neutral</option>
-        </select>
-      </div>
-      <input
-        value={filters.topic}
-        onChange={(e) => setFilters((f) => ({ ...f, topic: e.target.value }))}
-        placeholder="Learning topic (greetings, emotion…)"
-        className="ami-card mt-2 w-full px-4 py-2.5 text-sm text-ink outline-none"
-        aria-label="Learning topic"
-      />
-
-      <Section title="Continue Learning" songs={continueSongs} progress={progress} savedIds={savedIds} />
-      <Section title="Featured Songs" songs={featured} progress={progress} savedIds={savedIds} />
-      <Section title="Beginner Songs" songs={beginner} progress={progress} savedIds={savedIds} />
-      <Section title="Male Vocals" songs={male} progress={progress} savedIds={savedIds} />
-      <Section title="Female Vocals" songs={female} progress={progress} savedIds={savedIds} />
-      <Section title="My Saved Songs" songs={saved} progress={progress} savedIds={savedIds} />
+      <section className="mt-8">
+        <h2 className="font-display text-xl text-ink">Licensed songs</h2>
+        <p className="mt-1 text-sm text-ink/55">
+          A small set we can serve with rights clearance. Everything else starts from Create karaoke.
+        </p>
+        <ul className="mt-3 space-y-3">
+          {licensed.map((song) => (
+            <SongCard
+              key={song.id}
+              song={song}
+              progress={progress[song.id]}
+              saved={savedIds.includes(song.id)}
+            />
+          ))}
+        </ul>
+      </section>
 
       <section className="mt-8">
         <h2 className="font-display text-xl text-ink">Practice History</h2>
-        {history.length === 0 ? (
-          <p className="mt-2 text-sm text-ink/45">Practice a song to see history here.</p>
+        {historyLicensed.length === 0 ? (
+          <p className="mt-2 text-sm text-ink/45">Practice a licensed song to see history here.</p>
         ) : (
           <ul className="mt-3 space-y-2">
-            {history.slice(0, 8).map((h) => (
+            {historyLicensed.slice(0, 8).map((h) => (
               <li key={h.id} className="text-sm text-ink/60">
                 <Link href={`/sing/${h.songId}`} className="text-coral underline-offset-2 hover:underline">
                   {h.songTitle}
@@ -350,14 +296,9 @@ export function SingLibraryClient() {
         )}
       </section>
 
-      {filtered.length === 0 ? (
-        <p className="mt-6 text-sm text-ink/50">No songs match those filters yet.</p>
-      ) : null}
-
       <p className="mt-8 text-xs leading-relaxed text-ink/40">
-        Rights are enforced on the server asset gate. Unlicensed titles stay disabled. Singing pitch
-        is never used as a pronunciation score. See{" "}
-        <code className="text-ink/50">docs/ami-sing-local-import.md</code> for local MP3 import.
+        My Karaoke audio and lyrics stay in this browser. Licensed masters use the server asset gate.
+        Deepgram stays off. Singing pitch is never a pronunciation score.
       </p>
 
       <Link href="/" className="teacher-btn-secondary mt-6 w-full text-center">

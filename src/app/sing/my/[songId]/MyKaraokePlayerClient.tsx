@@ -1,0 +1,723 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BrandMark } from "@/components/BrandMark";
+import { formatKaraokeTime, KaraokePlayer } from "@/components/KaraokePlayer";
+import {
+  findFirstChorusIndex,
+  findTimedLineAt,
+  splitWords,
+} from "@/lib/myKaraoke/lyrics";
+import {
+  attachMyKaraokeAudio,
+  deleteMyKaraokeSong,
+  getMyKaraokeSong,
+  loadMyKaraokeAudio,
+  updateMyKaraokeLines,
+  updateMyKaraokeTitle,
+  upsertMyKaraokeSong,
+} from "@/lib/myKaraoke/store";
+import {
+  editLineTimestamp,
+  markNextLineAt,
+  nextUnsyncedIndex,
+  undoToSnapshot,
+  type SyncSnapshot,
+} from "@/lib/myKaraoke/sync";
+import { applyLocalTranslateToEmpty } from "@/lib/myKaraoke/translate";
+import type { MyKaraokeLine, MyKaraokeSongMeta } from "@/lib/myKaraoke/types";
+import {
+  hearMyKaraokeText,
+  lookupWordMeaning,
+  stopMyKaraokeVoice,
+  type MyKaraokeVoiceResult,
+} from "@/lib/myKaraoke/voice";
+import {
+  createLocalObjectUrl,
+  revokeLocalObjectUrl,
+} from "@/lib/sing/localMedia";
+
+type Mode = "sync" | "sing";
+
+export function MyKaraokePlayerClient({ songId }: { songId: string }) {
+  const router = useRouter();
+  const [song, setSong] = useState<MyKaraokeSongMeta | null>(null);
+  const [mode, setMode] = useState<Mode>("sing");
+  const [playing, setPlaying] = useState(false);
+  const [t, setT] = useState(0);
+  const [playbackUrl, setPlaybackUrl] = useState<string | null>(null);
+  const [seekTo, setSeekTo] = useState<number | null>(null);
+  const [seekNonce, setSeekNonce] = useState(0);
+  const [loop, setLoop] = useState<{ start: number; end: number } | null>(null);
+  const [muted, setMuted] = useState(false);
+  const [syncIndex, setSyncIndex] = useState(0);
+  const [undoStack, setUndoStack] = useState<SyncSnapshot[]>([]);
+  const [gateError, setGateError] = useState<string | null>(null);
+  const [translateNote, setTranslateNote] = useState<string | null>(null);
+  const [selected, setSelected] = useState<{
+    word: string;
+    lineId: string;
+    meaning: string;
+    meaningSource: string;
+  } | null>(null);
+  const [voiceInfo, setVoiceInfo] = useState<MyKaraokeVoiceResult | null>(null);
+  const [editingLineId, setEditingLineId] = useState<string | null>(null);
+  const typingRef = useRef(false);
+  const audioInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const s = getMyKaraokeSong(songId);
+    if (!s) {
+      router.replace("/sing/my");
+      return;
+    }
+    setSong(s);
+    setSyncIndex(nextUnsyncedIndex(s.lines));
+    setMode(s.hasTiming ? "sing" : "sync");
+    void (async () => {
+      const rec = await loadMyKaraokeAudio(songId);
+      if (rec) {
+        setPlaybackUrl(createLocalObjectUrl(rec));
+        setGateError(null);
+      } else {
+        setGateError(
+          "No audio on this device yet — you can still read and tap lyrics. Add a supported file anytime.",
+        );
+      }
+    })();
+    return () => {
+      stopMyKaraokeVoice();
+    };
+  }, [songId, router]);
+
+  useEffect(() => {
+    return () => {
+      revokeLocalObjectUrl(playbackUrl);
+    };
+  }, [playbackUrl]);
+
+  const lines = song?.lines ?? [];
+  const activeLine = useMemo(
+    () => (song?.hasTiming ? findTimedLineAt(lines, t) : null),
+    [song?.hasTiming, lines, t],
+  );
+
+  useEffect(() => {
+    if (!activeLine?.id) return;
+    const el = document.getElementById(`mk-line-${activeLine.id}`);
+    el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [activeLine?.id]);
+
+  function persistLines(next: MyKaraokeLine[]) {
+    const updated = updateMyKaraokeLines(songId, next);
+    if (updated) {
+      setSong(updated);
+      setSyncIndex(nextUnsyncedIndex(next));
+    }
+  }
+
+  function pushUndo() {
+    setUndoStack((s) => [...s.slice(-29), lines.map((l) => ({ ...l }))]);
+  }
+
+  function onNextLine() {
+    if (!song) return;
+    pushUndo();
+    const { lines: next, nextIndex } = markNextLineAt(lines, syncIndex, t);
+    persistLines(next);
+    setSyncIndex(nextIndex);
+  }
+
+  function onUndo() {
+    const snap = undoStack[undoStack.length - 1];
+    if (!snap) return;
+    setUndoStack((s) => s.slice(0, -1));
+    persistLines(undoToSnapshot(lines, snap));
+  }
+
+  function seek(sec: number) {
+    setSeekTo(Math.max(0, sec));
+    setSeekNonce((n) => n + 1);
+  }
+
+  function replayLine(line: MyKaraokeLine) {
+    if (line.start == null) return;
+    setLoop(null);
+    seek(line.start);
+    setPlaying(true);
+  }
+
+  function loopLine(line: MyKaraokeLine) {
+    if (line.start == null || line.end == null) return;
+    setLoop({ start: line.start, end: line.end });
+    seek(line.start);
+    setPlaying(true);
+  }
+
+  function skipToChorus() {
+    const idx = findFirstChorusIndex(lines);
+    if (idx < 0) return;
+    const line = lines[idx]!;
+    if (line.start != null) {
+      seek(line.start);
+      setPlaying(true);
+    } else {
+      setSyncIndex(idx);
+      setMode("sync");
+    }
+  }
+
+  async function onTapWord(word: string, line: MyKaraokeLine) {
+    const wasPlaying = playing;
+    setPlaying(false);
+    setMuted(true);
+    const meaning = lookupWordMeaning(word, line.textEn);
+    setSelected({
+      word,
+      lineId: line.id,
+      meaning: meaning.meaningEn,
+      meaningSource: meaning.source,
+    });
+    setVoiceInfo(null);
+    const result = await hearMyKaraokeText(word);
+    setVoiceInfo(result);
+    setMuted(false);
+    if (wasPlaying) {
+      // Stay paused at pause point — learner taps Back to song to resume
+    }
+  }
+
+  async function hearSelection(text: string) {
+    setMuted(true);
+    setPlaying(false);
+    const result = await hearMyKaraokeText(text);
+    setVoiceInfo(result);
+    setMuted(false);
+  }
+
+  function onLocalTranslate() {
+    if (!song) return;
+    const { lines: next, filled, skipped } = applyLocalTranslateToEmpty(lines);
+    persistLines(next);
+    if (filled) {
+      setTranslateNote(
+        `Filled ${filled} line(s) from the local lesson dictionary (labeled machine). ${skipped} still need a paste.`,
+      );
+    } else {
+      setTranslateNote(
+        "No matches in the local lesson dictionary. Server auto-translate isn’t available for signed-out My Karaoke — paste English anytime. Karaoke still works.",
+      );
+    }
+  }
+
+  async function onReplaceAudio(file: File | null) {
+    if (!file || !song) return;
+    const result = await attachMyKaraokeAudio(song.id, file);
+    if ("error" in result) {
+      setGateError(result.error);
+      return;
+    }
+    revokeLocalObjectUrl(playbackUrl);
+    setPlaybackUrl(createLocalObjectUrl(result.record));
+    setSong(result.song);
+    setGateError(null);
+  }
+
+  async function onDelete() {
+    if (!window.confirm("Delete Song clears the local copy of audio, lyrics, and timing.")) {
+      return;
+    }
+    await deleteMyKaraokeSong(songId);
+    router.replace("/sing/my");
+  }
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (mode !== "sync") return;
+      if (e.code !== "Space") return;
+      if (typingRef.current) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      e.preventDefault();
+      onNextLine();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, syncIndex, t, lines]);
+
+  if (!song) {
+    return (
+      <div className="studio-shell scene-wash px-4 py-10 text-sm text-ink/50">Loading…</div>
+    );
+  }
+
+  const nextLine = lines[syncIndex] ?? null;
+
+  return (
+    <div className="studio-shell scene-wash animate-riseIn pb-28">
+      <div className="flex items-start justify-between gap-3">
+        <BrandMark />
+        <Link href="/sing/my" className="text-sm text-ink/45 underline-offset-2 hover:underline">
+          My Karaoke
+        </Link>
+      </div>
+
+      <p className="quiet-label mt-5">Private · on this device</p>
+      <input
+        className="mt-1 w-full bg-transparent font-display text-3xl text-ink outline-none"
+        lang="vi"
+        value={song.title}
+        onFocus={() => {
+          typingRef.current = true;
+        }}
+        onBlur={(e) => {
+          typingRef.current = false;
+          const next = updateMyKaraokeTitle(songId, e.target.value);
+          if (next) setSong(next);
+        }}
+        onChange={(e) => setSong({ ...song, title: e.target.value })}
+      />
+      <p className="mt-1 text-sm text-ink/50">
+        {song.hasTiming ? "Line timing ready" : "No sync yet — play & read still work"}
+        {song.audioFileName ? ` · ${song.audioFileName}` : ""}
+      </p>
+      <p className="mt-2 text-xs text-ink/45">
+        Spoken practice uses spoken tones, not the song melody. Play the file as provided — no vocal
+        removal.
+      </p>
+
+      {gateError ? (
+        <div className="ami-card mt-4 px-4 py-3 text-sm text-ink/70">
+          <p>{gateError}</p>
+          <button
+            type="button"
+            className="teacher-btn-secondary mt-3 w-full"
+            onClick={() => audioInputRef.current?.click()}
+          >
+            Add or replace audio
+          </button>
+        </div>
+      ) : null}
+      <input
+        ref={audioInputRef}
+        type="file"
+        accept="audio/mpeg,audio/mp3,audio/*,.mp3,.m4a,.wav,.ogg,.aac,.webm"
+        className="hidden"
+        onChange={(e) => void onReplaceAudio(e.target.files?.[0] ?? null)}
+      />
+
+      <div className="mt-5 flex gap-2">
+        <button
+          type="button"
+          className={`flex-1 rounded-2xl px-3 py-2.5 text-sm font-medium ${
+            mode === "sync" ? "bg-coral text-white" : "bg-soft text-ink"
+          }`}
+          onClick={() => setMode("sync")}
+        >
+          Sync
+        </button>
+        <button
+          type="button"
+          className={`flex-1 rounded-2xl px-3 py-2.5 text-sm font-medium ${
+            mode === "sing" ? "bg-coral text-white" : "bg-soft text-ink"
+          }`}
+          onClick={() => setMode("sing")}
+        >
+          Sing along
+        </button>
+      </div>
+
+      {playbackUrl ? (
+        <KaraokePlayer
+          trackId={song.id}
+          audioUrl={playbackUrl}
+          durationSec={song.durationSec}
+          playing={playing}
+          speed={1}
+          loop={loop}
+          muted={muted}
+          onTime={setT}
+          onPlayingChange={setPlaying}
+          onDuration={(sec) => {
+            if (sec > 0 && Math.abs(sec - song.durationSec) > 0.5) {
+              const next = upsertMyKaraokeSong({ ...song, durationSec: sec });
+              setSong(next);
+            }
+          }}
+          onPlaybackError={(msg) => setGateError(msg)}
+          seekTo={seekTo}
+          seekNonce={seekNonce}
+        />
+      ) : null}
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="teacher-btn-primary flex-1"
+          disabled={!playbackUrl}
+          onClick={() => setPlaying((p) => !p)}
+        >
+          {playing ? "Pause" : "Play"}
+        </button>
+        <button
+          type="button"
+          className="teacher-btn-secondary px-3"
+          disabled={!playbackUrl}
+          onClick={() => seek(Math.max(0, t - 3))}
+        >
+          −3s
+        </button>
+        <button
+          type="button"
+          className="teacher-btn-secondary px-3"
+          disabled={!playbackUrl}
+          onClick={() => seek(t + 3)}
+        >
+          +3s
+        </button>
+        <button
+          type="button"
+          className="teacher-btn-secondary px-3"
+          onClick={skipToChorus}
+        >
+          Chorus
+        </button>
+      </div>
+      <p className="mt-2 text-xs text-ink/45">
+        {formatKaraokeTime(t)}
+        {song.durationSec ? ` / ${formatKaraokeTime(song.durationSec)}` : ""}
+        {loop ? " · looping line" : ""}
+      </p>
+      {loop ? (
+        <button
+          type="button"
+          className="mt-1 text-xs text-coral underline-offset-2 hover:underline"
+          onClick={() => setLoop(null)}
+        >
+          Clear loop
+        </button>
+      ) : null}
+
+      {mode === "sync" ? (
+        <section className="ami-card mt-5 px-4 py-4">
+          <p className="quiet-label">Manual sync</p>
+          <p className="mt-1 text-sm text-ink/60">
+            Play the song, tap Next Line when you hear it. Spacebar works except while typing. No
+            sync still lets you play audio and read/tap lyrics — we don’t fake timing or word-by-word
+            highlights.
+          </p>
+          {nextLine ? (
+            <p className="mt-3 rounded-2xl bg-coral/10 px-3 py-3 text-base text-ink" lang="vi">
+              Next to mark: <strong>{nextLine.textVi}</strong>
+            </p>
+          ) : (
+            <p className="mt-3 text-sm text-ink/50">All lines have a start mark.</p>
+          )}
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              className="teacher-btn-primary flex-1"
+              disabled={!playbackUrl || !nextLine}
+              onClick={onNextLine}
+            >
+              Next Line
+            </button>
+            <button
+              type="button"
+              className="teacher-btn-secondary flex-1"
+              disabled={!undoStack.length}
+              onClick={onUndo}
+            >
+              Undo
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="mt-5">
+        <div className="flex items-center justify-between gap-2">
+          <p className="quiet-label">Lyrics</p>
+          <button
+            type="button"
+            className="text-xs text-coral underline-offset-2 hover:underline"
+            onClick={onLocalTranslate}
+          >
+            Fill empty EN from local dictionary
+          </button>
+        </div>
+        <p className="mt-1 text-xs text-ink/45">
+          Auto-translate only uses the on-device lesson lexicon here. Choosing it sends no lyric text
+          to a server. Paste/edit English anytime.
+        </p>
+        {translateNote ? <p className="mt-2 text-xs text-ink/55">{translateNote}</p> : null}
+
+        <ul className="mt-3 space-y-2">
+          {lines.map((line, i) => {
+            const isActive = activeLine?.id === line.id;
+            const isNext = mode === "sync" && i === syncIndex;
+            return (
+              <li
+                key={line.id}
+                id={`mk-line-${line.id}`}
+                className={`rounded-2xl px-3 py-3 transition ${
+                  isActive
+                    ? "bg-coral/15 ring-1 ring-coral/35"
+                    : isNext
+                      ? "bg-soft ring-1 ring-coral/20"
+                      : "bg-soft/60"
+                }`}
+              >
+                <div className="flex flex-wrap gap-x-1.5 gap-y-1" lang="vi">
+                  {splitWords(line.textVi).map((w, wi) => (
+                    <button
+                      key={`${line.id}-${wi}`}
+                      type="button"
+                      className={`rounded-md px-0.5 text-left text-lg leading-snug ${
+                        isActive ? "font-semibold text-ink" : "text-ink/85"
+                      }`}
+                      onClick={() => void onTapWord(w, line)}
+                    >
+                      {w}
+                    </button>
+                  ))}
+                </div>
+                {line.textEn ? (
+                  <p className="mt-1 text-sm text-ink/55">
+                    {line.textEn}
+                    {line.translationSource === "machine" ? (
+                      <span className="ml-1 text-[10px] uppercase tracking-wide text-ink/35">
+                        machine
+                      </span>
+                    ) : null}
+                  </p>
+                ) : (
+                  <input
+                    className="mt-1 w-full bg-transparent text-sm text-ink/55 outline-none placeholder:text-ink/30"
+                    placeholder="Add English…"
+                    defaultValue=""
+                    onFocus={() => {
+                      typingRef.current = true;
+                    }}
+                    onBlur={(e) => {
+                      typingRef.current = false;
+                      const textEn = e.target.value.trim();
+                      if (!textEn && !line.textEn) return;
+                      persistLines(
+                        lines.map((l) =>
+                          l.id === line.id
+                            ? { ...l, textEn, translationSource: textEn ? "manual" : "none" }
+                            : l,
+                        ),
+                      );
+                    }}
+                  />
+                )}
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-ink/40">
+                  <span>
+                    {line.start != null
+                      ? `${formatKaraokeTime(line.start)}–${formatKaraokeTime(line.end ?? line.start)}`
+                      : "untimed"}
+                  </span>
+                  <button
+                    type="button"
+                    className="text-coral underline-offset-2 hover:underline"
+                    onClick={() =>
+                      setEditingLineId(editingLineId === line.id ? null : line.id)
+                    }
+                  >
+                    Edit time
+                  </button>
+                  {line.start != null ? (
+                    <>
+                      <button
+                        type="button"
+                        className="text-coral underline-offset-2 hover:underline"
+                        onClick={() => replayLine(line)}
+                      >
+                        Replay line
+                      </button>
+                      <button
+                        type="button"
+                        className="text-coral underline-offset-2 hover:underline"
+                        onClick={() => loopLine(line)}
+                      >
+                        Loop line
+                      </button>
+                      <button
+                        type="button"
+                        className="text-coral underline-offset-2 hover:underline"
+                        onClick={() => void hearSelection(line.textVi)}
+                      >
+                        Hear line
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="text-coral underline-offset-2 hover:underline"
+                      onClick={() => void hearSelection(line.textVi)}
+                    >
+                      Hear line
+                    </button>
+                  )}
+                </div>
+                {editingLineId === line.id ? (
+                  <div className="mt-2 flex gap-2">
+                    <label className="flex-1 text-[11px] text-ink/45">
+                      Start
+                      <input
+                        type="number"
+                        step="0.1"
+                        className="ami-card mt-1 w-full px-2 py-1 text-sm"
+                        defaultValue={line.start ?? ""}
+                        onFocus={() => {
+                          typingRef.current = true;
+                        }}
+                        onBlur={(e) => {
+                          typingRef.current = false;
+                          const v = e.target.value === "" ? null : Number(e.target.value);
+                          pushUndo();
+                          persistLines(
+                            editLineTimestamp(lines, line.id, {
+                              start: v != null && Number.isFinite(v) ? v : null,
+                            }),
+                          );
+                        }}
+                      />
+                    </label>
+                    <label className="flex-1 text-[11px] text-ink/45">
+                      End
+                      <input
+                        type="number"
+                        step="0.1"
+                        className="ami-card mt-1 w-full px-2 py-1 text-sm"
+                        defaultValue={line.end ?? ""}
+                        onFocus={() => {
+                          typingRef.current = true;
+                        }}
+                        onBlur={(e) => {
+                          typingRef.current = false;
+                          const v = e.target.value === "" ? null : Number(e.target.value);
+                          pushUndo();
+                          persistLines(
+                            editLineTimestamp(lines, line.id, {
+                              end: v != null && Number.isFinite(v) ? v : null,
+                            }),
+                          );
+                        }}
+                      />
+                    </label>
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {selected ? (
+        <div className="fixed inset-x-0 bottom-16 z-30 mx-auto max-w-lg px-4">
+          <div className="ami-card border border-coral/20 px-4 py-4 shadow-lg">
+            <p className="quiet-label">Tap to learn</p>
+            <p className="mt-1 font-display text-2xl text-ink" lang="vi">
+              {selected.word}
+            </p>
+            <p className="mt-1 text-sm text-ink/60">
+              {selected.meaning || "No meaning for this line yet — add English under the lyric."}
+            </p>
+            <p className="mt-1 text-[11px] text-ink/40">
+              Meaning source: {selected.meaningSource}
+              {selected.word.includes(" ") ? "" : ""}
+            </p>
+            {voiceInfo ? (
+              <p className="mt-2 text-xs text-ink/55">{voiceInfo.label}</p>
+            ) : null}
+            {(() => {
+              const line = lines.find((l) => l.id === selected.lineId);
+              const words = line ? splitWords(line.textVi) : [];
+              const idx = words.findIndex(
+                (w) => w.normalize("NFC") === selected.word.normalize("NFC"),
+              );
+              const phrases: string[] = [];
+              if (idx >= 0 && idx < words.length - 1) {
+                phrases.push(`${words[idx]} ${words[idx + 1]}`);
+              }
+              if (idx > 0) {
+                phrases.push(`${words[idx - 1]} ${words[idx]}`);
+              }
+              return phrases.length ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {phrases.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      className="rounded-full bg-soft px-3 py-1 text-sm text-ink"
+                      lang="vi"
+                      onClick={() => {
+                        const meaning = lookupWordMeaning(p, line?.textEn);
+                        setSelected({
+                          word: p,
+                          lineId: selected.lineId,
+                          meaning: meaning.meaningEn,
+                          meaningSource: meaning.source,
+                        });
+                        void hearSelection(p);
+                      }}
+                    >
+                      Phrase: {p}
+                    </button>
+                  ))}
+                </div>
+              ) : null;
+            })()}
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                className="teacher-btn-secondary flex-1"
+                onClick={() => void hearSelection(selected.word)}
+              >
+                Hear it
+              </button>
+              <button
+                type="button"
+                className="teacher-btn-primary flex-1"
+                onClick={() => {
+                  stopMyKaraokeVoice();
+                  setSelected(null);
+                  setVoiceInfo(null);
+                  setPlaying(true);
+                }}
+              >
+                Back to song
+              </button>
+            </div>
+            <p className="mt-2 text-[11px] text-ink/40">
+              Short phrases (e.g. “nhớ em”) appear above when neighbors exist on the line. Hear line
+              speaks the whole lyric.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="mt-8 flex flex-wrap gap-3 text-sm">
+        <button
+          type="button"
+          className="text-ink/45 underline-offset-2 hover:underline"
+          onClick={() => audioInputRef.current?.click()}
+        >
+          Replace audio
+        </button>
+        <button
+          type="button"
+          className="text-coral underline-offset-2 hover:underline"
+          onClick={() => void onDelete()}
+        >
+          Delete Song
+        </button>
+      </div>
+    </div>
+  );
+}
