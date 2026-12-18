@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { requestMyKaraokeAutoAlign } from "@/lib/myKaraoke/autoAlignClient";
+import { requestMyKaraokeAutoTranslate } from "@/lib/myKaraoke/autoTranslateClient";
 import { parseLrc, parsePlainLyrics, withLineIds } from "@/lib/myKaraoke/lyrics";
 import {
   attachMyKaraokeAudio,
@@ -25,6 +26,7 @@ export function MyKaraokeCreateClient() {
   const [lines, setLines] = useState<MyKaraokeLine[]>([]);
   const [hasTiming, setHasTiming] = useState(false);
   const [permissionAck, setAck] = useState(false);
+  const [autoTranslate, setAutoTranslate] = useState(true);
   const [autoTime, setAutoTime] = useState(true);
   const [audioName, setAudioName] = useState<string | null>(null);
   const [audioFile, setAudioFile] = useState<File | null>(null);
@@ -125,6 +127,20 @@ export function MyKaraokeCreateClient() {
       });
       setPermissionAck(song.id, true);
 
+      let workingLines = built;
+      if (autoTranslate) {
+        setBusyLabel("Translating lyrics (EN under Vietnamese)…");
+        const tr = await requestMyKaraokeAutoTranslate(workingLines);
+        if (tr.ok && tr.filled) {
+          workingLines = tr.lines;
+          song = upsertMyKaraokeSong({ ...song, lines: workingLines });
+        } else if (!tr.ok) {
+          setFormError(
+            `Saved — auto-translate skipped (${tr.error}). Paste English anytime, or retry on the song page.`,
+          );
+        }
+      }
+
       if (audioFile) {
         const result = await attachMyKaraokeAudio(song.id, audioFile);
         if ("error" in result) {
@@ -136,7 +152,7 @@ export function MyKaraokeCreateClient() {
 
         const needsAuto =
           autoTime &&
-          (!hasTiming || !built.some((l) => (l.words?.length ?? 0) > 0));
+          (!hasTiming || !workingLines.some((l) => (l.words?.length ?? 0) > 0));
         if (needsAuto) {
           setBusyLabel("Auto-timing like catalog karaoke…");
           const align = await requestMyKaraokeAutoAlign({
@@ -144,15 +160,34 @@ export function MyKaraokeCreateClient() {
             title: song.title,
             audio: audioFile,
             audioFileName: audioFile.name,
-            lyricsVi: built.map((l) => l.textVi),
-            lyricsEn: built.map((l) => l.textEn),
+            lyricsVi: workingLines.map((l) => l.textVi),
+            lyricsEn: workingLines.map((l) => l.textEn),
             isolateVocals: false,
             model: "tiny",
           });
           if (align.ok) {
+            // Keep glosses / textEn from translate when align remaps lines
+            const glossByVi = new Map(
+              workingLines.map((l) => [
+                l.textVi,
+                { textEn: l.textEn, wordGlosses: l.wordGlosses, translationSource: l.translationSource },
+              ]),
+            );
+            const merged = align.lines.map((l) => {
+              const g = glossByVi.get(l.textVi);
+              if (!g) return l;
+              return {
+                ...l,
+                textEn: l.textEn || g.textEn,
+                wordGlosses: l.wordGlosses?.length ? l.wordGlosses : g.wordGlosses,
+                translationSource: l.textEn
+                  ? l.translationSource
+                  : g.translationSource || l.translationSource,
+              };
+            });
             song = upsertMyKaraokeSong({
               ...song,
-              lines: align.lines,
+              lines: merged,
               hasTiming: true,
               durationSec: align.durationSec || song.durationSec,
             });
@@ -183,9 +218,9 @@ export function MyKaraokeCreateClient() {
 
       <h1 className="mt-6 font-display text-3xl text-ink">Upload song + lyrics</h1>
       <p className="mt-2 text-sm leading-relaxed text-ink/60">
-        Pick audio and paste lyrics on this device. Auto-time uses the same forced-alignment path as
-        licensed catalog songs (stable-whisper) so word fill matches Learn/Sing — not a search catalog
-        and not Deepgram.
+        Pick audio and paste Vietnamese lyrics. We auto-translate so English sits under each line and
+        word (catalog Learn look), then Auto-time can align like licensed karaoke — not a search
+        catalog and not Deepgram.
       </p>
 
       <label className="quiet-label mt-6 block" htmlFor="mk-title">
@@ -273,6 +308,19 @@ export function MyKaraokeCreateClient() {
       ) : null}
 
       <label className="mt-5 flex items-start gap-3 text-sm text-ink/70">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={autoTranslate}
+          onChange={(e) => setAutoTranslate(e.target.checked)}
+        />
+        <span>
+          Auto-translate Vietnamese → English (full line under the phrase + gloss under each word,
+          like catalog songs). Turn off if you already pasted English.
+        </span>
+      </label>
+
+      <label className="mt-4 flex items-start gap-3 text-sm text-ink/70">
         <input
           type="checkbox"
           className="mt-1"

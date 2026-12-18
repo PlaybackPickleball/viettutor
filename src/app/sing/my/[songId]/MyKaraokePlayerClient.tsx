@@ -13,6 +13,7 @@ import {
   splitWords,
 } from "@/lib/myKaraoke/lyrics";
 import { requestMyKaraokeAutoAlign } from "@/lib/myKaraoke/autoAlignClient";
+import { requestMyKaraokeAutoTranslate } from "@/lib/myKaraoke/autoTranslateClient";
 import { myKaraokeToKaraokeSong } from "@/lib/myKaraoke/toKaraokeSong";
 import type { LyricToken } from "@/lib/karaoke/types";
 import { secToMs } from "@/lib/karaoke/types";
@@ -32,7 +33,6 @@ import {
   undoToSnapshot,
   type SyncSnapshot,
 } from "@/lib/myKaraoke/sync";
-import { applyLocalTranslateToEmpty } from "@/lib/myKaraoke/translate";
 import type { MyKaraokeLine, MyKaraokeSongMeta } from "@/lib/myKaraoke/types";
 import {
   hearMyKaraokeText,
@@ -76,8 +76,10 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
   const [alignNote, setAlignNote] = useState<string | null>(null);
   const typingRef = useRef(false);
   const audioInputRef = useRef<HTMLInputElement | null>(null);
+  const autoTranslateTried = useRef(false);
 
   useEffect(() => {
+    autoTranslateTried.current = false;
     const s = getMyKaraokeSong(songId);
     if (!s) {
       router.replace("/sing/my");
@@ -95,6 +97,28 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
         setGateError(
           "No audio on this device yet — you can still read and tap lyrics. Add a supported file anytime.",
         );
+      }
+      // Fill catalog-style EN under empty lines once after open
+      const needs = s.lines.some(
+        (l) => !l.textEn.trim() || !(l.wordGlosses && l.wordGlosses.some(Boolean)),
+      );
+      if (needs && !autoTranslateTried.current) {
+        autoTranslateTried.current = true;
+        setTranslateNote("Translating lyrics…");
+        const tr = await requestMyKaraokeAutoTranslate(s.lines);
+        if (tr.ok && tr.filled) {
+          const updated = updateMyKaraokeLines(songId, tr.lines);
+          if (updated) setSong(updated);
+          setTranslateNote(
+            `Filled English under ${tr.filled} line(s) — glosses + full-line EN like catalog.`,
+          );
+        } else if (!tr.ok) {
+          setTranslateNote(
+            `Auto-translate skipped (${tr.error}). Use “Auto-translate EN under lyrics” or paste English.`,
+          );
+        } else {
+          setTranslateNote(null);
+        }
       }
     })();
     return () => {
@@ -259,19 +283,22 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
     setMuted(false);
   }
 
-  function onLocalTranslate() {
+  async function onAutoTranslate() {
     if (!song) return;
-    const { lines: next, filled, skipped } = applyLocalTranslateToEmpty(lines);
-    persistLines(next);
-    if (filled) {
+    setTranslateNote("Translating…");
+    const tr = await requestMyKaraokeAutoTranslate(lines);
+    if (!tr.ok) {
       setTranslateNote(
-        `Filled ${filled} line(s) from the local lesson dictionary (labeled machine). ${skipped} still need a paste.`,
+        `Translate failed (${tr.error}). ${tr.detail || "Paste English anytime — karaoke still works."}`,
       );
-    } else {
-      setTranslateNote(
-        "No matches in the local lesson dictionary. Server auto-translate isn’t available for signed-out My Karaoke — paste English anytime. Karaoke still works.",
-      );
+      return;
     }
+    persistLines(tr.lines);
+    setTranslateNote(
+      tr.filled
+        ? `Filled English under ${tr.filled} line(s) (${tr.source}) — glosses + full-line EN like catalog.`
+        : tr.message || "English already present.",
+    );
   }
 
   async function onReplaceAudio(file: File | null) {
@@ -520,15 +547,15 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
           <button
             type="button"
             className="text-xs text-coral underline-offset-2 hover:underline"
-            onClick={onLocalTranslate}
+            onClick={() => void onAutoTranslate()}
           >
-            Fill empty EN from local dictionary
+            Auto-translate EN under lyrics
           </button>
         </div>
         <p className="mt-1 text-xs text-ink/45">
           {mode === "sing"
             ? "Same lyric view as catalog karaoke — word fill, gloss under each word, line translation. Enhanced .lrc word stamps used when present; otherwise words are paced evenly across the timed line (display only)."
-            : "Auto-translate only uses the on-device lesson lexicon. Paste/edit English anytime."}
+            : "Auto-translate fills full-line EN and per-word glosses (catalog look). Paste/edit anytime."}
         </p>
         {translateNote ? <p className="mt-2 text-xs text-ink/55">{translateNote}</p> : null}
 

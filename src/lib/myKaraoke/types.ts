@@ -15,9 +15,14 @@ export type MyKaraokeLine = {
   id: string;
   /** Vietnamese lyric text — accents preserved; repeated choruses are separate lines. */
   textVi: string;
-  /** Optional English under the line. */
+  /** Optional English under the line (full-phrase translation, catalog style). */
   textEn: string;
   translationSource: MyKaraokeTranslationSource;
+  /**
+   * Per-word EN glosses aligned to `splitWords(textVi)` — shown under each VI word
+   * like catalog Learn/Sing. Prefer these over guessing from the full-line EN.
+   */
+  wordGlosses?: string[];
   /** Seconds from audio start; null until the learner marks sync. */
   start: number | null;
   end: number | null;

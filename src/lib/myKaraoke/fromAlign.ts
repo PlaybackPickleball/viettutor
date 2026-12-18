@@ -66,6 +66,7 @@ export function alignRawToMyKaraokeLines(
       textVi: ln.textVi,
       textEn,
       translationSource: translationSourceFor(prev, Boolean(textEn)),
+      wordGlosses: prev?.wordGlosses,
       start,
       end: Math.max(start + 0.05, end),
       words: ln.tokens.map((t, j) => ({
