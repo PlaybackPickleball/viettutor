@@ -77,9 +77,29 @@ describe("myKaraokeToKaraokeSong", () => {
     expect(doc.lines[0]!.tokens.map((t) => t.text)).toEqual(["Ai", "tìm", "ai"]);
     expect(doc.lines[0]!.tokens[0]!.startMs).toBe(1000);
     expect(doc.lines[0]!.tokens[2]!.endMs).toBe(4000);
-    // Must not paste the full-line EN onto every token as a gloss
+    // Matching token counts → parallel glosses (not the whole sentence on every word)
+    expect(doc.lines[0]!.tokens.map((t) => t.contextualEnglish)).toEqual([
+      "Who",
+      "seeks",
+      "whom",
+    ]);
+    expect(doc.lines[0]!.tokens[1]!.toneMetadata.label).toBe("huyền");
+  });
+
+  it("does not invent parallel glosses when EN is a longer sentence", () => {
+    const song = baseSong([
+      {
+        id: "l1",
+        textVi: "Ai tìm ai",
+        textEn: "Who seeks whom on empty streets",
+        translationSource: "manual",
+        start: 1,
+        end: 4,
+      },
+    ]);
+    const doc = myKaraokeToKaraokeSong(song, "blob:audio");
     for (const tok of doc.lines[0]!.tokens) {
-      expect(tok.contextualEnglish).not.toBe("Who seeks whom");
+      expect(tok.contextualEnglish).not.toBe("Who seeks whom on empty streets");
     }
   });
 });
