@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   findFirstChorusIndex,
   findTimedLineAt,
+  lineFillProgress,
+  lineHasWordTiming,
+  parseEnhancedLyricBody,
   parseLrc,
   parsePlainLyrics,
   songHasTiming,
@@ -25,22 +28,54 @@ describe("parsePlainLyrics", () => {
 });
 
 describe("parseLrc", () => {
-  it("parses timed stamps and title", () => {
+  it("parses timed stamps and title (line timing only)", () => {
     const raw = `[ti:Test]
 [offset:0]
 [00:01.00]Xin chào
 [00:03.50]Bạn ơi
 untimed leftover`;
-    const { lines, hasTiming, titleHint } = parseLrc(raw);
+    const { lines, hasTiming, hasWordTiming, titleHint } = parseLrc(raw);
     expect(titleHint).toBe("Test");
     expect(hasTiming).toBe(true);
+    expect(hasWordTiming).toBe(false);
     expect(lines.filter((l) => l.start != null)).toHaveLength(2);
     expect(lines[0]!.textVi).toBe("Xin chào");
     expect(lines[0]!.start).toBeCloseTo(1, 2);
     expect(lines[0]!.end).toBeCloseTo(3.5, 2);
+    expect(lineHasWordTiming(lines[0]!)).toBe(false);
     expect(lines.some((l) => l.textVi === "untimed leftover" && l.start == null)).toBe(
       true,
     );
+  });
+
+  it("parses enhanced LRC word tags as real word timing", () => {
+    const raw = `[00:01.00]Xin <00:01.40>chào <00:01.90>bạn
+[00:03.00]ơi`;
+    const { lines, hasWordTiming } = parseLrc(raw);
+    expect(hasWordTiming).toBe(true);
+    expect(lines[0]!.textVi).toBe("Xin chào bạn");
+    expect(lines[0]!.words).toHaveLength(3);
+    expect(lines[0]!.words![0]!.text).toBe("Xin");
+    expect(lines[0]!.words![0]!.start).toBeCloseTo(1.0, 2);
+    expect(lines[0]!.words![1]!.start).toBeCloseTo(1.4, 2);
+    expect(lines[0]!.words![2]!.start).toBeCloseTo(1.9, 2);
+    expect(lines[0]!.words![2]!.end).toBeCloseTo(3.0, 2);
+  });
+});
+
+describe("parseEnhancedLyricBody", () => {
+  it("does not invent words when there are no tags", () => {
+    const r = parseEnhancedLyricBody("Xin chào bạn", 1);
+    expect(r.hasWordTags).toBe(false);
+    expect(r.words).toHaveLength(0);
+  });
+});
+
+describe("lineFillProgress", () => {
+  it("tracks real line clocks", () => {
+    expect(lineFillProgress(1, 1, 3)).toBeCloseTo(0, 2);
+    expect(lineFillProgress(2, 1, 3)).toBeCloseTo(0.5, 2);
+    expect(lineFillProgress(3, 1, 3)).toBeCloseTo(1, 2);
   });
 });
 
@@ -55,6 +90,7 @@ describe("sync + highlight", () => {
     expect(songHasTiming(step2.lines)).toBe(true);
     expect(findTimedLineAt(step2.lines, 1.5)?.textVi).toBe("A");
     expect(findTimedLineAt(step2.lines, 2.6)?.textVi).toBe("B");
+    expect(step2.lines.every((l) => !lineHasWordTiming(l))).toBe(true);
   });
 
   it("finds first chorus by repeated text", () => {
