@@ -22,15 +22,37 @@ describe("normalizeGlosses", () => {
 });
 
 describe("applyTranslatedLines", () => {
-  it("fills line EN and word glosses", () => {
-    const lines = [base({ id: "l0", textVi: "Ai tìm ai" })];
+  it("fills line EN and indexed phrase glosses", () => {
+    const lines = [base({ id: "l0", textVi: "Bây giờ mình về nha." })];
     const { lines: next, filled } = applyTranslatedLines(lines, [
-      { i: 0, translationEn: "Who seeks whom", glosses: ["who", "seek", "whom"] },
+      {
+        lineId: "l0",
+        translationEn: "Let’s head home now.",
+        phraseGlosses: [
+          { start: 0, end: 1, textEn: "now" },
+          { start: 2, end: 2, textEn: "we (in this context)" },
+          { start: 3, end: 3, textEn: "go home" },
+          { start: 4, end: 4, textEn: "softens the suggestion" },
+        ],
+      },
     ]);
     expect(filled).toBe(1);
-    expect(next[0]!.textEn).toBe("Who seeks whom");
-    expect(next[0]!.wordGlosses).toEqual(["who", "seek", "whom"]);
+    expect(next[0]!.textEn).toBe("Let’s head home now.");
+    expect(next[0]!.phraseGlosses?.[0]).toEqual({ start: 0, end: 1, textEn: "now" });
     expect(next[0]!.translationSource).toBe("machine");
+  });
+
+  it("drops invalid gloss indexes and does not invent alignment", () => {
+    const lines = [base({ id: "l0", textVi: "Bây giờ mình về nha." })];
+    const { lines: next } = applyTranslatedLines(lines, [
+      {
+        lineId: "l0",
+        translationEn: "Let’s head home now.",
+        phraseGlosses: [{ start: 0, end: 99, textEn: "now" }],
+      },
+    ]);
+    expect(next[0]!.textEn).toBe("Let’s head home now.");
+    expect(next[0]!.phraseGlosses ?? []).toEqual([]);
   });
 
   it("does not overwrite manual EN by default", () => {
@@ -43,15 +65,23 @@ describe("applyTranslatedLines", () => {
       }),
     ];
     const { lines: next } = applyTranslatedLines(lines, [
-      { i: 0, translationEn: "Who seeks whom", glosses: ["who", "seek", "whom"] },
+      {
+        lineId: "l0",
+        translationEn: "Who seeks whom",
+        phraseGlosses: [
+          { start: 0, end: 0, textEn: "who" },
+          { start: 1, end: 1, textEn: "seek" },
+          { start: 2, end: 2, textEn: "whom" },
+        ],
+      },
     ]);
     expect(next[0]!.textEn).toBe("My paste");
-    expect(next[0]!.wordGlosses).toEqual(["who", "seek", "whom"]);
+    expect(next[0]!.phraseGlosses).toHaveLength(3);
   });
 });
 
 describe("linesNeedingTranslate", () => {
-  it("flags empty EN or incomplete glosses", () => {
+  it("flags empty EN or missing glosses", () => {
     expect(
       linesNeedingTranslate([
         base({ id: "a", textVi: "Xin chào", textEn: "", translationSource: "none" }),
@@ -60,7 +90,10 @@ describe("linesNeedingTranslate", () => {
           textVi: "Xin chào",
           textEn: "Hello",
           translationSource: "manual",
-          wordGlosses: ["hi", "hello"],
+          phraseGlosses: [
+            { start: 0, end: 0, textEn: "hello" },
+            { start: 1, end: 1, textEn: "hi" },
+          ],
         }),
       ]),
     ).toEqual([0]);

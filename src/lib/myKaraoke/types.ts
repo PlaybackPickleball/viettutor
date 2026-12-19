@@ -2,6 +2,13 @@
 
 export type MyKaraokeTranslationSource = "manual" | "machine" | "none";
 
+/** Inclusive token indexes into the original Vietnamese tokens for this line. */
+export type MyKaraokePhraseGloss = {
+  start: number;
+  end: number;
+  textEn: string;
+};
+
 /** Real word clock from enhanced LRC only — never invent when the line only has start/end. */
 export type MyKaraokeWordTiming = {
   id: string;
@@ -21,8 +28,14 @@ export type MyKaraokeLine = {
   /**
    * Per-word EN glosses aligned to `splitWords(textVi)` — shown under each VI word
    * like catalog Learn/Sing. Prefer these over guessing from the full-line EN.
+   * Kept for older saved songs; new translations store `phraseGlosses`.
    */
   wordGlosses?: string[];
+  /**
+   * Phrase/word glosses with validated start/end token indexes.
+   * Multi-syllable Vietnamese words share one gloss (e.g. “bây giờ” → “now”).
+   */
+  phraseGlosses?: MyKaraokePhraseGloss[];
   /** Seconds from audio start; null until the learner marks sync. */
   start: number | null;
   end: number | null;
@@ -50,6 +63,10 @@ export type MyKaraokeSongMeta = {
    * Untimed songs still allow play + read/tap without fake highlights.
    */
   hasTiming: boolean;
+  /** Hash of line ids + Vietnamese text; translations cache against this. */
+  lyricRevision?: string;
+  /** After a successful translate, learner can hide the English layers. */
+  showEnglish?: boolean;
 };
 
 export const MY_KARAOKE_ID_PREFIX = "my-";

@@ -77,13 +77,40 @@ describe("myKaraokeToKaraokeSong", () => {
     expect(doc.lines[0]!.tokens.map((t) => t.text)).toEqual(["Ai", "tìm", "ai"]);
     expect(doc.lines[0]!.tokens[0]!.startMs).toBe(1000);
     expect(doc.lines[0]!.tokens[2]!.endMs).toBe(4000);
-    // Matching token counts → parallel glosses (not the whole sentence on every word)
-    expect(doc.lines[0]!.tokens.map((t) => t.contextualEnglish)).toEqual([
-      "Who",
-      "seeks",
-      "whom",
-    ]);
+    // Do not invent per-word glosses from a full-line English paste.
+    expect(doc.lines[0]!.tokens.map((t) => t.contextualEnglish)).toEqual(["", "", ""]);
     expect(doc.lines[0]!.tokens[1]!.toneMetadata.label).toBe("huyền");
+  });
+
+  it("groups a multi-syllable phrase under one gloss from validated indexes", () => {
+    const song = baseSong([
+      {
+        id: "l1",
+        textVi: "Bây giờ mình về nha.",
+        textEn: "Let’s head home now.",
+        translationSource: "machine",
+        start: 1,
+        end: 4,
+        phraseGlosses: [
+          { start: 0, end: 1, textEn: "now" },
+          { start: 2, end: 2, textEn: "we (in this context)" },
+          { start: 3, end: 3, textEn: "go home" },
+          { start: 4, end: 4, textEn: "softens the suggestion" },
+        ],
+      },
+    ]);
+    const doc = myKaraokeToKaraokeSong(song, "blob:audio");
+    expect(doc.lines[0]!.tokens.map((t) => t.text)).toEqual([
+      "Bây",
+      "giờ",
+      "mình",
+      "về",
+      "nha.",
+    ]);
+    expect(doc.lines[0]!.tokens[0]!.phraseGroupId).toBe(doc.lines[0]!.tokens[1]!.phraseGroupId);
+    expect(doc.lines[0]!.tokens[0]!.contextualEnglish).toBe("now");
+    expect(doc.lines[0]!.tokens[1]!.contextualEnglish).toBe("now");
+    expect(doc.lines[0]!.translationEn).toBe("Let’s head home now.");
   });
 
   it("does not invent parallel glosses when EN is a longer sentence", () => {

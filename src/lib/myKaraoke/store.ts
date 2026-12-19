@@ -10,7 +10,9 @@ import {
   saveLocalMp3,
   type LocalMp3Record,
 } from "@/lib/sing/localMedia";
+import { lineTextChanged, lyricRevisionOf } from "./lyricRevision";
 import { songHasTiming } from "./lyrics";
+import { invalidateTranslateCache } from "./translateCache";
 import type { MyKaraokeLine, MyKaraokeSongMeta } from "./types";
 import { isMyKaraokeId, newMyKaraokeId } from "./types";
 
@@ -43,13 +45,43 @@ export function getMyKaraokeSong(id: string): MyKaraokeSongMeta | null {
   return loadAll()[id] ?? null;
 }
 
+function stripStaleTranslations(
+  previous: MyKaraokeSongMeta | undefined,
+  lines: MyKaraokeLine[],
+): MyKaraokeLine[] {
+  if (!previous) return lines;
+  const prevById = new Map(previous.lines.map((l) => [l.id, l]));
+  return lines.map((line) => {
+    const prev = prevById.get(line.id);
+    if (!lineTextChanged(prev, line)) return line;
+    if (line.translationSource === "manual" && line.textEn.trim()) {
+      return { ...line, wordGlosses: undefined, phraseGlosses: undefined };
+    }
+    return {
+      ...line,
+      textEn: line.translationSource === "manual" ? line.textEn : "",
+      translationSource: line.translationSource === "manual" ? "manual" : "none",
+      wordGlosses: undefined,
+      phraseGlosses: undefined,
+    };
+  });
+}
+
 export function upsertMyKaraokeSong(
   song: MyKaraokeSongMeta,
 ): MyKaraokeSongMeta {
   const all = loadAll();
+  const previous = all[song.id];
+  const lines = stripStaleTranslations(previous, song.lines);
+  const lyricRevision = lyricRevisionOf(lines);
+  if (previous && previous.lyricRevision && previous.lyricRevision !== lyricRevision) {
+    invalidateTranslateCache(song.id);
+  }
   const next: MyKaraokeSongMeta = {
     ...song,
-    hasTiming: songHasTiming(song.lines),
+    lines,
+    lyricRevision,
+    hasTiming: songHasTiming(lines),
     updatedAt: new Date().toISOString(),
   };
   all[song.id] = next;
@@ -149,6 +181,7 @@ export async function deleteMyKaraokeSong(id: string): Promise<void> {
   const all = loadAll();
   delete all[id];
   saveAll(all);
+  invalidateTranslateCache(id);
   try {
     await deleteLocalMp3(id);
   } catch {

@@ -16,6 +16,11 @@ type Props = {
   onTapToken: (token: LyricToken) => void;
   /** Practice: AI reads the full lyric phrase (not a single word). */
   onHearPhrase?: (line: LyricLine) => void;
+  /** When false, hide glosses and the full-line English. Catalog Learn leaves this on. */
+  showEnglish?: boolean;
+  /** Imported songs label generated English. */
+  machineTranslated?: boolean;
+  tapHint?: string;
 };
 
 export function BilingualKaraokeStage({
@@ -26,6 +31,9 @@ export function BilingualKaraokeStage({
   speakingId = null,
   onTapToken,
   onHearPhrase,
+  showEnglish = true,
+  machineTranslated = false,
+  tapHint = "Tap any lyric word to hear AI say it",
 }: Props) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const activeLine = findLineAtMs(song.lines, currentMs) ?? song.lines[0] ?? null;
@@ -37,8 +45,8 @@ export function BilingualKaraokeStage({
     el?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [activeLine?.id]);
 
-  const showGloss = mode === "learn";
-  const showLineTranslation = mode !== "sing";
+  const showGloss = mode === "learn" && showEnglish;
+  const showLineTranslation = mode !== "sing" && showEnglish;
 
   return (
     <div
@@ -46,16 +54,12 @@ export function BilingualKaraokeStage({
       className="ami-card max-h-[min(52vh,28rem)] overflow-y-auto scroll-smooth px-3 py-4"
     >
       <p className="mb-3 text-center text-[11px] text-ink/40">
-        Tap any lyric word to hear AI say it
+        {tapHint}
       </p>
       <ul className="space-y-6">
         {song.lines.map((line) => {
           const isActive = activeLine?.id === line.id;
           const glosses = phraseGlosses(line);
-          const glossByToken = new Map<string, string>();
-          for (const g of glosses) {
-            for (const id of g.tokenIds) glossByToken.set(id, g.textEn);
-          }
 
           return (
             <li
@@ -66,26 +70,64 @@ export function BilingualKaraokeStage({
               }`}
             >
               <div className="flex flex-wrap items-end justify-center gap-x-1 gap-y-2" lang="vi">
-                {line.tokens.map((tok) => (
-                  <KaraokeWord
-                    key={tok.id}
-                    token={tok}
-                    currentMs={isActive ? currentMs : tok.endMs < currentMs ? tok.endMs : tok.startMs}
-                    showGloss={showGloss}
-                    gloss={glossByToken.get(tok.id)}
-                    selected={selectedId === tok.id}
-                    speaking={speakingId === tok.id}
-                    onTap={onTapToken}
-                  />
-                ))}
+                {glosses.map((g) => {
+                  const members = g.tokenIds
+                    .map((id) => line.tokens.find((t) => t.id === id))
+                    .filter((t): t is LyricToken => Boolean(t));
+                  const first = members[0];
+                  if (!first) return null;
+                  const selected = members.some((m) => selectedId === m.id);
+                  const speaking = members.some((m) => speakingId === m.id);
+                  return (
+                    <span
+                      key={g.id}
+                      className="inline-flex max-w-full flex-col items-center"
+                    >
+                      <span className="inline-flex flex-nowrap items-end">
+                        {members.map((tok) => (
+                          <KaraokeWord
+                            key={tok.id}
+                            token={tok}
+                            currentMs={
+                              isActive ? currentMs : tok.endMs < currentMs ? tok.endMs : tok.startMs
+                            }
+                            showGloss={false}
+                            selected={selectedId === tok.id}
+                            speaking={speakingId === tok.id}
+                            onTap={onTapToken}
+                          />
+                        ))}
+                      </span>
+                      {showGloss && g.textEn ? (
+                        <button
+                          type="button"
+                          className={`mt-0.5 max-w-[9rem] text-center text-[11px] leading-tight ${
+                            selected ? "text-coral" : "text-ink/45"
+                          }`}
+                          onClick={() => onTapToken(first)}
+                        >
+                          {g.textEn}
+                        </button>
+                      ) : null}
+                      {speaking ? (
+                        <span className="mt-0.5 text-[10px] font-medium text-coral">AI…</span>
+                      ) : null}
+                    </span>
+                  );
+                })}
               </div>
-              {showLineTranslation ? (
+              {showLineTranslation && line.translationEn ? (
                 <p
                   className={`mt-2 text-center text-base leading-snug ${
                     isActive ? "text-ink/70" : "text-ink/40"
                   }`}
                 >
                   {line.translationEn}
+                </p>
+              ) : null}
+              {showLineTranslation && machineTranslated && line.translationEn ? (
+                <p className="mt-1 text-center text-[10px] uppercase tracking-wide text-ink/35">
+                  Machine translated
                 </p>
               ) : null}
               {mode === "practice" && onHearPhrase ? (
