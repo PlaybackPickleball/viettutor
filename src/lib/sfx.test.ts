@@ -4,7 +4,9 @@ import {
   loadSfxEnabled,
   playAnswerCue,
   setSfxEnabled,
+  SFX_CORRECT_CACHE_BUST,
   SFX_PREF_KEY,
+  SFX_URLS,
 } from "./sfx";
 import { memoryStore } from "./experience/store";
 
@@ -55,6 +57,13 @@ function stubBrowserAudio(play: ReturnType<typeof vi.fn>) {
   );
   return store;
 }
+
+describe("sfx assets", () => {
+  it("points the correct cue at the bundled upload with a cache bust", () => {
+    expect(SFX_URLS.correct).toBe(`/audio/sfx/correct.mp3?v=${SFX_CORRECT_CACHE_BUST}`);
+    expect(SFX_URLS.retry).toBe("/audio/sfx/retry.mp3");
+  });
+});
 
 describe("playAnswerCue", () => {
   it("skips when voice is queued", () => {

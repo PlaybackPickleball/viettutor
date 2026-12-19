@@ -9,8 +9,11 @@ export type AnswerCue = "correct" | "retry";
 
 export const SFX_PREF_KEY = "ami-lingua.sfx.v1";
 
-const SFX_URLS: Record<AnswerCue, string> = {
-  correct: "/audio/sfx/correct.mp3",
+/** Bump when replacing the correct cue so browsers drop the prior clip. */
+export const SFX_CORRECT_CACHE_BUST = "correct-upload-1";
+
+export const SFX_URLS: Record<AnswerCue, string> = {
+  correct: `/audio/sfx/correct.mp3?v=${SFX_CORRECT_CACHE_BUST}`,
   retry: "/audio/sfx/retry.mp3",
 };
 
