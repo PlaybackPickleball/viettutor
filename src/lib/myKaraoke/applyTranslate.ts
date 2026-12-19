@@ -113,12 +113,7 @@ export function linesNeedingTranslate(lines: MyKaraokeLine[]): number[] {
 }
 
 export function songHasMachineEnglish(lines: MyKaraokeLine[]): boolean {
-  return lines.some(
-    (l) =>
-      (l.translationSource === "machine" && Boolean(l.textEn.trim())) ||
-      Boolean(l.phraseGlosses?.some((g) => g.textEn.trim())) ||
-      Boolean(l.wordGlosses?.some((g) => g.trim())),
-  );
+  return lines.some((l) => l.translationSource === "machine" && Boolean(l.textEn.trim()));
 }
 
 export function songHasAnyEnglish(lines: MyKaraokeLine[]): boolean {
