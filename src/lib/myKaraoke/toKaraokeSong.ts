@@ -5,8 +5,10 @@
 
 import type { KaraokeSong, LyricLine, LyricToken, ToneLabel } from "@/lib/karaoke/types";
 import { secToMs } from "@/lib/karaoke/types";
+import { lineHasDisplayEnglish } from "./applyTranslate";
 import { linePhraseGlosses, lyricTokensForLine } from "./glossAlign";
 import { displayWordsForLine } from "./lyrics";
+import { knownPhraseSpans } from "./phraseSpans";
 import type { MyKaraokeSongMeta } from "./types";
 
 function toneFor(word: string): ToneLabel {
@@ -46,12 +48,24 @@ export function myKaraokeToKaraokeSong(
   const lines: LyricLine[] = song.lines.map((line, displayOrder) => {
     const timedWords = displayWordsForLine(line);
     const tokensText = lyricTokensForLine(line);
-    const glosses = linePhraseGlosses(line);
+    const showLineEnglish = lineHasDisplayEnglish(line);
+    const glosses = showLineEnglish ? linePhraseGlosses(line) : [];
+    const groupSpans = glosses.length
+      ? glosses.map((g) => ({ start: g.start, end: g.end }))
+      : knownPhraseSpans(line.textVi, tokensText);
     const glossAt = new Map<number, { textEn: string; groupId?: string }>();
     for (const g of glosses) {
       const groupId = g.end > g.start ? `${line.id}-pg-${g.start}-${g.end}` : undefined;
       for (let i = g.start; i <= g.end; i++) {
         glossAt.set(i, { textEn: g.textEn, groupId });
+      }
+    }
+    for (const span of groupSpans) {
+      if (span.end <= span.start) continue;
+      const groupId = `${line.id}-pg-${span.start}-${span.end}`;
+      for (let i = span.start; i <= span.end; i++) {
+        const prev = glossAt.get(i);
+        glossAt.set(i, { textEn: prev?.textEn ?? "", groupId: prev?.groupId ?? groupId });
       }
     }
 
@@ -76,7 +90,7 @@ export function myKaraokeToKaraokeSong(
       id: line.id,
       songId: song.id,
       textVi: line.textVi,
-      translationEn: line.textEn || "",
+      translationEn: showLineEnglish ? line.textEn : "",
       startMs: hasLineClock ? secToMs(line.start as number) : 0,
       endMs: hasLineClock ? secToMs(line.end as number) : 0,
       tokens,

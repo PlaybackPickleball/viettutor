@@ -116,11 +116,35 @@ export function songHasMachineEnglish(lines: MyKaraokeLine[]): boolean {
   return lines.some((l) => l.translationSource === "machine" && Boolean(l.textEn.trim()));
 }
 
-export function songHasAnyEnglish(lines: MyKaraokeLine[]): boolean {
-  return lines.some(
-    (l) =>
-      Boolean(l.textEn.trim()) ||
-      Boolean(l.phraseGlosses?.some((g) => g.textEn.trim())) ||
-      Boolean(l.wordGlosses?.some((g) => g.trim())),
+export function lineHasDisplayEnglish(line: MyKaraokeLine): boolean {
+  return (
+    Boolean(line.textEn.trim()) &&
+    (line.translationSource === "machine" || line.translationSource === "manual")
   );
+}
+
+export function songHasAnyEnglish(lines: MyKaraokeLine[]): boolean {
+  return lines.some((l) => lineHasDisplayEnglish(l));
+}
+
+/** Drop leftover dictionary glosses from a failed or partial translate. Keep original lyrics. */
+export function stripIncompleteEnglish(lines: MyKaraokeLine[]): MyKaraokeLine[] {
+  return lines.map((line) => {
+    if (lineHasDisplayEnglish(line)) return line;
+    if (
+      !line.textEn.trim() &&
+      !line.phraseGlosses?.length &&
+      !line.wordGlosses?.length &&
+      line.translationSource === "none"
+    ) {
+      return line;
+    }
+    return {
+      ...line,
+      textEn: line.translationSource === "manual" ? line.textEn : "",
+      translationSource: line.translationSource === "manual" && line.textEn.trim() ? "manual" : "none",
+      phraseGlosses: undefined,
+      wordGlosses: undefined,
+    };
+  });
 }

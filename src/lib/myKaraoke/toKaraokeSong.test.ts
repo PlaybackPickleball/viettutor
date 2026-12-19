@@ -113,6 +113,24 @@ describe("myKaraokeToKaraokeSong", () => {
     expect(doc.lines[0]!.translationEn).toBe("Let’s head home now.");
   });
 
+  it("groups bây giờ for tap before any English is shown", () => {
+    const song = baseSong([
+      {
+        id: "l1",
+        textVi: "Bây giờ mình về nha.",
+        textEn: "",
+        translationSource: "none",
+        start: 1,
+        end: 4,
+        phraseGlosses: [{ start: 3, end: 3, textEn: "to return / come home" }],
+      },
+    ]);
+    const doc = myKaraokeToKaraokeSong(song, "blob:audio");
+    expect(doc.lines[0]!.tokens[0]!.phraseGroupId).toBe(doc.lines[0]!.tokens[1]!.phraseGroupId);
+    expect(doc.lines[0]!.tokens.map((t) => t.contextualEnglish)).toEqual(["", "", "", "", ""]);
+    expect(doc.lines[0]!.translationEn).toBe("");
+  });
+
   it("does not invent parallel glosses when EN is a longer sentence", () => {
     const song = baseSong([
       {

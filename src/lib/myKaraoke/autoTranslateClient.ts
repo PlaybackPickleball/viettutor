@@ -140,19 +140,19 @@ export async function requestMyKaraokeTranslate(args: {
     }));
     args.onProgress?.(start, total);
     const result = await postBatch(slice, args.lines);
-    if (result.translated.length) {
-      const applied = applyTranslatedLines(working, result.translated);
-      working = applied.lines;
-      filled += applied.filled;
-    }
     if (!result.ok) {
       return {
         ok: false,
         error: result.error,
         detail: result.detail,
-        lines: working,
-        filled,
+        lines: args.lines,
+        filled: 0,
       };
+    }
+    if (result.translated.length) {
+      const applied = applyTranslatedLines(working, result.translated);
+      working = applied.lines;
+      filled += applied.filled;
     }
     source = result.source;
   }

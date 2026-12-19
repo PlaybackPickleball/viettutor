@@ -137,29 +137,18 @@ export async function POST(req: Request) {
   const translated: OutLine[] = lines.map(localFill);
   const identity = await getIdentity(req);
   const signedIn = identity.verified;
-  const missingLocalLine = translated.some((t) => !t.translationEn.trim());
 
   if (!isAiConfigured()) {
-    if (missingLocalLine) {
-      const anyLocal = translated.some((t) => t.translationEn || t.glosses.length);
-      return NextResponse.json(
-        {
-          ok: false,
-          error: "translate_unavailable",
-          message:
-            "Automatic lyric translation isn’t configured on this server. Karaoke still works with the original lyrics.",
-          translated,
-          source: anyLocal ? "local" : "none",
-        },
-        { status: 503 },
-      );
-    }
-    return NextResponse.json({
-      ok: true,
-      source: "local",
-      translated,
-      message: "Machine translated.",
-    });
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "translate_unavailable",
+        message:
+          "Automatic lyric translation isn’t configured on this server. Karaoke still works with the original lyrics.",
+        source: "none",
+      },
+      { status: 503 },
+    );
   }
 
   if (isAiConfigured()) {
@@ -170,8 +159,6 @@ export async function POST(req: Request) {
           ok: false,
           error: "rate_limited",
           message: "Too many automatic translates — wait a moment, then retry.",
-          translated,
-          source: "local",
         },
         { status: 429, headers: { "retry-after": String(aiLimited.retryAfterSec) } },
       );
@@ -208,8 +195,6 @@ Rules:
           ok: false,
           error: "translate_failed",
           message: "The translation service could not finish. Karaoke still works — tap Retry.",
-          translated,
-          source: "local",
         },
         { status: 502 },
       );
@@ -254,7 +239,6 @@ Rules:
         message: signedIn
           ? "Some lines still have no natural English. Karaoke still works — tap Retry."
           : "Automatic translation did not finish for every line. Karaoke still works with the original lyrics.",
-        translated,
         source: "mixed",
       },
       { status: 502 },

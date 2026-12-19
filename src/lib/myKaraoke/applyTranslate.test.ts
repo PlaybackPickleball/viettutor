@@ -3,6 +3,7 @@ import {
   applyTranslatedLines,
   linesNeedingTranslate,
   normalizeGlosses,
+  stripIncompleteEnglish,
 } from "./applyTranslate";
 import type { MyKaraokeLine } from "./types";
 
@@ -77,6 +78,20 @@ describe("applyTranslatedLines", () => {
     ]);
     expect(next[0]!.textEn).toBe("My paste");
     expect(next[0]!.phraseGlosses).toHaveLength(3);
+  });
+});
+
+describe("stripIncompleteEnglish", () => {
+  it("drops dictionary glosses when the line has no successful translation", () => {
+    const next = stripIncompleteEnglish([
+      base({
+        id: "l0",
+        textVi: "Bây giờ mình về nha.",
+        phraseGlosses: [{ start: 3, end: 3, textEn: "to return / come home" }],
+      }),
+    ]);
+    expect(next[0]!.phraseGlosses).toBeUndefined();
+    expect(next[0]!.textEn).toBe("");
   });
 });
 
