@@ -57,6 +57,13 @@ describe("quickTranslate local dictionary", () => {
     expect(en.translation).toMatch(/ăn/i);
   });
 
+  it("looks up bây giờ as now", () => {
+    const hit = lookupLocal({ text: "Bây giờ", direction: "vi_to_en" });
+    expect(hit.ok).toBe(true);
+    if (!hit.ok) return;
+    expect(hit.translation.toLowerCase()).toMatch(/now/);
+  });
+
   it("does not invent unknown text", () => {
     const miss = lookupLocal({
       text: "xyzzy not a real phrase 999",

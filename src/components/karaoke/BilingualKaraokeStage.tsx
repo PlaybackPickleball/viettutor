@@ -69,7 +69,7 @@ export function BilingualKaraokeStage({
                 isActive ? "bg-coral/10" : "bg-transparent"
               }`}
             >
-              <div className="flex flex-wrap items-end justify-center gap-x-1 gap-y-2" lang="vi">
+              <div className="flex flex-wrap items-start justify-center gap-x-1 gap-y-2" lang="vi">
                 {glosses.map((g) => {
                   const members = g.tokenIds
                     .map((id) => line.tokens.find((t) => t.id === id))
@@ -81,9 +81,9 @@ export function BilingualKaraokeStage({
                   return (
                     <span
                       key={g.id}
-                      className="inline-flex max-w-full flex-col items-center"
+                      className="inline-flex max-w-[min(100%,11rem)] flex-col items-center"
                     >
-                      <span className="inline-flex flex-nowrap items-end">
+                      <span className="inline-flex flex-nowrap items-baseline justify-center">
                         {members.map((tok) => (
                           <KaraokeWord
                             key={tok.id}
@@ -92,7 +92,7 @@ export function BilingualKaraokeStage({
                               isActive ? currentMs : tok.endMs < currentMs ? tok.endMs : tok.startMs
                             }
                             showGloss={false}
-                            selected={selectedId === tok.id}
+                            selected={selected || selectedId === tok.id}
                             speaking={speakingId === tok.id}
                             onTap={onTapToken}
                           />
@@ -101,7 +101,7 @@ export function BilingualKaraokeStage({
                       {showGloss && g.textEn ? (
                         <button
                           type="button"
-                          className={`mt-0.5 max-w-[9rem] text-center text-[11px] leading-tight ${
+                          className={`mt-0.5 w-full whitespace-normal break-words px-0.5 text-center text-[11px] leading-tight ${
                             selected ? "text-coral" : "text-ink/45"
                           }`}
                           onClick={() => onTapToken(first)}

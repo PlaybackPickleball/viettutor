@@ -17,7 +17,12 @@ import {
   applyCachedTranslations,
   requestMyKaraokeTranslate,
 } from "@/lib/myKaraoke/autoTranslateClient";
-import { songHasMachineEnglish } from "@/lib/myKaraoke/applyTranslate";
+import {
+  lineHasDisplayEnglish,
+  songHasAnyEnglish,
+  songHasMachineEnglish,
+  stripIncompleteEnglish,
+} from "@/lib/myKaraoke/applyTranslate";
 import { linePhraseGlosses, lyricTokensForLine, phraseTextForGloss } from "@/lib/myKaraoke/glossAlign";
 import {
   hasSeenTranslateNotice,
@@ -97,10 +102,22 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
       return;
     }
     const cached = applyCachedTranslations(songId, s.lines);
+    const cleaned = stripIncompleteEnglish(cached?.ok ? cached.lines : s.lines);
     let nextSong = s;
-    if (cached?.ok) {
-      const updated = updateMyKaraokeLines(songId, cached.lines);
+    const changed = cleaned.some((line, i) => {
+      const prev = s.lines[i];
+      return (
+        !prev ||
+        prev.textEn !== line.textEn ||
+        prev.translationSource !== line.translationSource ||
+        JSON.stringify(prev.phraseGlosses ?? []) !== JSON.stringify(line.phraseGlosses ?? [])
+      );
+    });
+    if (changed) {
+      const updated = updateMyKaraokeLines(songId, cleaned);
       if (updated) nextSong = updated;
+    } else if (cached?.ok) {
+      nextSong = { ...s, lines: cleaned };
     }
     setSong(nextSong);
     setShowEnglish(nextSong.showEnglish !== false);
@@ -296,7 +313,6 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
           setTranslateNote(`Translating lyrics… ${Math.min(done, total)} / ${total}`);
         },
       });
-      if (tr.lines !== lines) persistLines(tr.lines);
       if (!tr.ok) {
         setTranslateFailed(true);
         setTranslateNote(
@@ -649,7 +665,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
               mode="learn"
               selectedId={selectedTokenId}
               speakingId={speakingTokenId}
-              showEnglish={showEnglish}
+              showEnglish={showEnglish && songHasAnyEnglish(lines)}
               machineTranslated={songHasMachineEnglish(lines)}
               tapHint="Tap a word or gloss to see the meaning in this line"
               onTapToken={(tok: LyricToken) => {
@@ -658,7 +674,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                 if (!line || !kLine) return;
                 const group = phraseGlosses(kLine).find((g) => g.tokenIds.includes(tok.id));
                 const tokens = lyricTokensForLine(line);
-                const glosses = linePhraseGlosses(line);
+                const glosses = lineHasDisplayEnglish(line) ? linePhraseGlosses(line) : [];
                 const gloss =
                   glosses.find((g) => {
                     const ids = kLine.tokens.slice(g.start, g.end + 1).map((t) => t.id);
@@ -673,7 +689,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                         .join(" ")
                     : tok.text;
                 setSelectedTokenId(tok.id);
-                onTapWord(word, line, gloss?.textEn || tok.contextualEnglish);
+                onTapWord(word, line, gloss?.textEn || undefined);
               }}
               onHearPhrase={(line) => {
                 const mk = lines.find((l) => l.id === line.id);
@@ -876,7 +892,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
         <div className="fixed inset-x-0 bottom-16 z-30 mx-auto max-w-lg px-4">
           <div className="ami-card border border-coral/20 px-4 py-4 shadow-lg">
             <p className="quiet-label">Tap to learn</p>
-            <p className="mt-1 font-display text-2xl text-ink" lang="vi">
+            <p className="mt-1 font-display text-2xl normal-case text-ink" lang="vi">
               {selected.word}
             </p>
             <p className="mt-1 text-sm text-ink/60">

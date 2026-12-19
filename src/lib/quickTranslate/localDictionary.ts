@@ -96,6 +96,22 @@ function curatedEntries(): LexEntry[] {
       enAliases: ["gift", "a gift", "present", "a present"],
     },
     {
+      id: "curated:bay-gio",
+      kind: "word",
+      vi: "bây giờ",
+      en: "now",
+      audio: ttsClip("bây giờ"),
+      enAliases: ["now"],
+    },
+    {
+      id: "curated:cam-on",
+      kind: "word",
+      vi: "cảm ơn",
+      en: "thank you",
+      audio: ttsClip("cảm ơn"),
+      enAliases: ["thank you", "thanks"],
+    },
+    {
       id: "curated:qua-visit",
       kind: "word",
       vi: "qua",
