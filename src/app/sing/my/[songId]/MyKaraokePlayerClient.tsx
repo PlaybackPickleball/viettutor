@@ -13,8 +13,18 @@ import {
   splitWords,
 } from "@/lib/myKaraoke/lyrics";
 import { requestMyKaraokeAutoAlign } from "@/lib/myKaraoke/autoAlignClient";
-import { requestMyKaraokeAutoTranslate } from "@/lib/myKaraoke/autoTranslateClient";
+import {
+  applyCachedTranslations,
+  requestMyKaraokeTranslate,
+} from "@/lib/myKaraoke/autoTranslateClient";
+import { songHasMachineEnglish } from "@/lib/myKaraoke/applyTranslate";
+import { linePhraseGlosses, lyricTokensForLine, phraseTextForGloss } from "@/lib/myKaraoke/glossAlign";
+import {
+  hasSeenTranslateNotice,
+  markTranslateNoticeSeen,
+} from "@/lib/myKaraoke/translateCache";
 import { myKaraokeToKaraokeSong } from "@/lib/myKaraoke/toKaraokeSong";
+import { phraseGlosses } from "@/lib/karaoke/engine";
 import type { LyricToken } from "@/lib/karaoke/types";
 import { secToMs } from "@/lib/karaoke/types";
 import {
@@ -62,6 +72,10 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
   const [undoStack, setUndoStack] = useState<SyncSnapshot[]>([]);
   const [gateError, setGateError] = useState<string | null>(null);
   const [translateNote, setTranslateNote] = useState<string | null>(null);
+  const [translateBusy, setTranslateBusy] = useState(false);
+  const [translateFailed, setTranslateFailed] = useState(false);
+  const [showTranslateNotice, setShowTranslateNotice] = useState(false);
+  const [showEnglish, setShowEnglish] = useState(true);
   const [selected, setSelected] = useState<{
     word: string;
     lineId: string;
@@ -76,18 +90,24 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
   const [alignNote, setAlignNote] = useState<string | null>(null);
   const typingRef = useRef(false);
   const audioInputRef = useRef<HTMLInputElement | null>(null);
-  const autoTranslateTried = useRef(false);
-
   useEffect(() => {
-    autoTranslateTried.current = false;
     const s = getMyKaraokeSong(songId);
     if (!s) {
       router.replace("/sing/my");
       return;
     }
-    setSong(s);
-    setSyncIndex(nextUnsyncedIndex(s.lines));
-    setMode(s.hasTiming ? "sing" : "sync");
+    const cached = applyCachedTranslations(songId, s.lines);
+    let nextSong = s;
+    if (cached?.ok) {
+      const updated = updateMyKaraokeLines(songId, cached.lines);
+      if (updated) nextSong = updated;
+    }
+    setSong(nextSong);
+    setShowEnglish(nextSong.showEnglish !== false);
+    setSyncIndex(nextUnsyncedIndex(nextSong.lines));
+    setMode(nextSong.hasTiming ? "sing" : "sync");
+    setTranslateNote(null);
+    setTranslateFailed(false);
     void (async () => {
       const rec = await loadMyKaraokeAudio(songId);
       if (rec) {
@@ -97,28 +117,6 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
         setGateError(
           "No audio on this device yet — you can still read and tap lyrics. Add a supported file anytime.",
         );
-      }
-      // Fill catalog-style EN under empty lines once after open
-      const needs = s.lines.some(
-        (l) => !l.textEn.trim() || !(l.wordGlosses && l.wordGlosses.some(Boolean)),
-      );
-      if (needs && !autoTranslateTried.current) {
-        autoTranslateTried.current = true;
-        setTranslateNote("Translating lyrics…");
-        const tr = await requestMyKaraokeAutoTranslate(s.lines);
-        if (tr.ok && tr.filled) {
-          const updated = updateMyKaraokeLines(songId, tr.lines);
-          if (updated) setSong(updated);
-          setTranslateNote(
-            `Filled English under ${tr.filled} line(s) — glosses + full-line EN like catalog.`,
-          );
-        } else if (!tr.ok) {
-          setTranslateNote(
-            `Auto-translate skipped (${tr.error}). Use “Auto-translate EN under lyrics” or paste English.`,
-          );
-        } else {
-          setTranslateNote(null);
-        }
       }
     })();
     return () => {
@@ -138,7 +136,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
     [song?.hasTiming, lines, t],
   );
   const karaokeDoc = useMemo(() => {
-    if (!song || !song.hasTiming) return null;
+    if (!song || !song.lines.length) return null;
     return myKaraokeToKaraokeSong(song, playbackUrl || "");
   }, [song, playbackUrl]);
 
@@ -253,10 +251,17 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
     }
   }
 
-  async function onTapWord(word: string, line: MyKaraokeLine) {
-    setPlaying(false);
-    setMuted(true);
-    const meaning = lookupWordMeaning(word, line.textEn);
+  function meaningForTap(word: string, glossEn?: string) {
+    if (glossEn?.trim()) {
+      return { meaningEn: glossEn.trim(), source: "line gloss" };
+    }
+    const local = lookupWordMeaning(word);
+    if (local.meaningEn) return local;
+    return { meaningEn: "", source: "none" };
+  }
+
+  function onTapWord(word: string, line: MyKaraokeLine, glossEn?: string) {
+    const meaning = meaningForTap(word, glossEn);
     setSelected({
       word,
       lineId: line.id,
@@ -264,41 +269,74 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
       meaningSource: meaning.source,
     });
     setVoiceInfo(null);
-    setSpeakingTokenId(
+    setSelectedTokenId(
       karaokeDoc?.lines
         .find((l) => l.id === line.id)
         ?.tokens.find((tok) => tok.text === word)?.id ?? null,
     );
-    const result = await hearMyKaraokeText(word);
-    setVoiceInfo(result);
-    setSpeakingTokenId(null);
-    setMuted(false);
   }
 
   async function hearSelection(text: string) {
     setMuted(true);
-    setPlaying(false);
     const result = await hearMyKaraokeText(text);
     setVoiceInfo(result);
     setMuted(false);
   }
 
-  async function onAutoTranslate() {
-    if (!song) return;
-    setTranslateNote("Translating…");
-    const tr = await requestMyKaraokeAutoTranslate(lines);
-    if (!tr.ok) {
+  async function runTranslate() {
+    if (!song || translateBusy) return;
+    setTranslateFailed(false);
+    setTranslateBusy(true);
+    setTranslateNote("Translating lyrics… playback can continue.");
+    try {
+      const tr = await requestMyKaraokeTranslate({
+        songId,
+        lines,
+        onProgress: (done, total) => {
+          setTranslateNote(`Translating lyrics… ${Math.min(done, total)} / ${total}`);
+        },
+      });
+      if (tr.lines !== lines) persistLines(tr.lines);
+      if (!tr.ok) {
+        setTranslateFailed(true);
+        setTranslateNote(
+          tr.detail ||
+            "Translation isn’t available right now. Original lyrics still play — tap Retry.",
+        );
+        return;
+      }
+      persistLines(tr.lines);
+      const updated = upsertMyKaraokeSong({
+        ...(getMyKaraokeSong(songId) ?? song),
+        lines: tr.lines,
+        showEnglish: true,
+      });
+      setSong(updated);
+      setShowEnglish(true);
       setTranslateNote(
-        `Translate failed (${tr.error}). ${tr.detail || "Paste English anytime — karaoke still works."}`,
+        tr.fromCache
+          ? "Loaded the saved translation for this lyric revision."
+          : "Machine translated.",
       );
+    } finally {
+      setTranslateBusy(false);
+    }
+  }
+
+  function onTranslateClick() {
+    if (!song) return;
+    if (songHasMachineEnglish(lines) && !translateFailed) {
+      const next = !showEnglish;
+      setShowEnglish(next);
+      const updated = upsertMyKaraokeSong({ ...song, showEnglish: next });
+      setSong(updated);
       return;
     }
-    persistLines(tr.lines);
-    setTranslateNote(
-      tr.filled
-        ? `Filled English under ${tr.filled} line(s) (${tr.source}) — glosses + full-line EN like catalog.`
-        : tr.message || "English already present.",
-    );
+    if (!hasSeenTranslateNotice()) {
+      setShowTranslateNotice(true);
+      return;
+    }
+    void runTranslate();
   }
 
   async function onReplaceAudio(file: File | null) {
@@ -546,32 +584,96 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
           </p>
           <button
             type="button"
-            className="text-xs text-coral underline-offset-2 hover:underline"
-            onClick={() => void onAutoTranslate()}
+            className="text-xs text-coral underline-offset-2 hover:underline disabled:opacity-50"
+            disabled={translateBusy}
+            onClick={onTranslateClick}
           >
-            Auto-translate EN under lyrics
+            {translateBusy
+              ? "Translating…"
+              : songHasMachineEnglish(lines) && !translateFailed
+                ? showEnglish
+                  ? "Hide English"
+                  : "Show English"
+                : "Translate to English"}
           </button>
         </div>
         <p className="mt-1 text-xs text-ink/45">
           {mode === "sing"
-            ? "Same lyric view as catalog karaoke — word fill, gloss under each word, line translation. Enhanced .lrc word stamps used when present; otherwise words are paced evenly across the timed line (display only)."
-            : "Auto-translate fills full-line EN and per-word glosses (catalog look). Paste/edit anytime."}
+            ? "Same lyric view as catalog karaoke — word fill, gloss under each word or phrase, line translation. Enhanced .lrc word stamps used when present; otherwise words are paced evenly across the timed line (display only)."
+            : "Original Vietnamese stays playable. Translate to English when you want glosses and a natural line translation."}
         </p>
+        {showTranslateNotice ? (
+          <div className="ami-card mt-3 px-3 py-3 text-sm text-ink/70">
+            <p>
+              Lyric text, not the audio file, is sent to the translation service. Playback can
+              continue while English is prepared.
+            </p>
+            <div className="mt-2 flex gap-2">
+              <button
+                type="button"
+                className="teacher-btn-primary flex-1 py-2 text-sm"
+                onClick={() => {
+                  markTranslateNoticeSeen();
+                  setShowTranslateNotice(false);
+                  void runTranslate();
+                }}
+              >
+                Translate lyrics
+              </button>
+              <button
+                type="button"
+                className="teacher-btn-secondary flex-1 py-2 text-sm"
+                onClick={() => setShowTranslateNotice(false)}
+              >
+                Not now
+              </button>
+            </div>
+          </div>
+        ) : null}
         {translateNote ? <p className="mt-2 text-xs text-ink/55">{translateNote}</p> : null}
+        {translateFailed ? (
+          <button
+            type="button"
+            className="mt-2 text-xs text-coral underline-offset-2 hover:underline"
+            onClick={() => void runTranslate()}
+          >
+            Retry
+          </button>
+        ) : null}
 
-        {mode === "sing" && song.hasTiming && karaokeDoc && karaokeDoc.lines.length ? (
+        {karaokeDoc && karaokeDoc.lines.length ? (
           <div className="mt-3">
             <BilingualKaraokeStage
               song={karaokeDoc}
-              currentMs={secToMs(t)}
+              currentMs={song.hasTiming ? secToMs(t) : -1}
               mode="learn"
               selectedId={selectedTokenId}
               speakingId={speakingTokenId}
+              showEnglish={showEnglish}
+              machineTranslated={songHasMachineEnglish(lines)}
+              tapHint="Tap a word or gloss to see the meaning in this line"
               onTapToken={(tok: LyricToken) => {
                 const line = lines.find((l) => l.id === tok.lineId);
-                if (!line) return;
+                const kLine = karaokeDoc.lines.find((l) => l.id === tok.lineId);
+                if (!line || !kLine) return;
+                const group = phraseGlosses(kLine).find((g) => g.tokenIds.includes(tok.id));
+                const tokens = lyricTokensForLine(line);
+                const glosses = linePhraseGlosses(line);
+                const gloss =
+                  glosses.find((g) => {
+                    const ids = kLine.tokens.slice(g.start, g.end + 1).map((t) => t.id);
+                    return ids.includes(tok.id);
+                  }) ?? null;
+                const word = gloss
+                  ? phraseTextForGloss(tokens, gloss)
+                  : group
+                    ? group.tokenIds
+                        .map((id) => kLine.tokens.find((t) => t.id === id)?.text)
+                        .filter(Boolean)
+                        .join(" ")
+                    : tok.text;
                 setSelectedTokenId(tok.id);
-                void onTapWord(tok.text, line);
+                onTapWord(word, line, gloss?.textEn || tok.contextualEnglish);
               }}
               onHearPhrase={(line) => {
                 const mk = lines.find((l) => l.id === line.id);
@@ -629,22 +731,22 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                         className={`rounded-md px-0.5 text-left text-lg leading-snug ${
                           isActive ? "font-semibold text-ink" : "text-ink/85"
                         }`}
-                        onClick={() => void onTapWord(w, line)}
+                        onClick={() => onTapWord(w, line)}
                       >
                         {w}
                       </button>
                     ))}
                   </div>
-                  {line.textEn ? (
+                  {showEnglish && line.textEn ? (
                     <p className="mt-1 text-sm text-ink/55">
                       {line.textEn}
                       {line.translationSource === "machine" ? (
                         <span className="ml-1 text-[10px] uppercase tracking-wide text-ink/35">
-                          machine
+                          Machine translated
                         </span>
                       ) : null}
                     </p>
-                  ) : (
+                  ) : !line.textEn ? (
                     <input
                       className="mt-1 w-full bg-transparent text-sm text-ink/55 outline-none placeholder:text-ink/30"
                       placeholder="Add English…"
@@ -665,7 +767,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                         );
                       }}
                     />
-                  )}
+                  ) : null}
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-ink/40">
                     <span>
                       {line.start != null
@@ -816,7 +918,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                           meaning: meaning.meaningEn,
                           meaningSource: meaning.source,
                         });
-                        void hearSelection(p);
+                        onTapWord(p, line ?? lines[0]!, meaning.meaningEn);
                       }}
                     >
                       Phrase: {p}
@@ -842,7 +944,6 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                   setSelectedTokenId(null);
                   setSpeakingTokenId(null);
                   setVoiceInfo(null);
-                  setPlaying(true);
                 }}
               >
                 Back to song

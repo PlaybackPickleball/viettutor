@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { requestMyKaraokeAutoAlign } from "@/lib/myKaraoke/autoAlignClient";
-import { requestMyKaraokeAutoTranslate } from "@/lib/myKaraoke/autoTranslateClient";
 import { parseLrc, parsePlainLyrics, withLineIds } from "@/lib/myKaraoke/lyrics";
 import {
   attachMyKaraokeAudio,
@@ -26,7 +25,6 @@ export function MyKaraokeCreateClient() {
   const [lines, setLines] = useState<MyKaraokeLine[]>([]);
   const [hasTiming, setHasTiming] = useState(false);
   const [permissionAck, setAck] = useState(false);
-  const [autoTranslate, setAutoTranslate] = useState(true);
   const [autoTime, setAutoTime] = useState(true);
   const [audioName, setAudioName] = useState<string | null>(null);
   const [audioFile, setAudioFile] = useState<File | null>(null);
@@ -127,19 +125,7 @@ export function MyKaraokeCreateClient() {
       });
       setPermissionAck(song.id, true);
 
-      let workingLines = built;
-      if (autoTranslate) {
-        setBusyLabel("Translating lyrics (EN under Vietnamese)…");
-        const tr = await requestMyKaraokeAutoTranslate(workingLines);
-        if (tr.ok && tr.filled) {
-          workingLines = tr.lines;
-          song = upsertMyKaraokeSong({ ...song, lines: workingLines });
-        } else if (!tr.ok) {
-          setFormError(
-            `Saved — auto-translate skipped (${tr.error}). Paste English anytime, or retry on the song page.`,
-          );
-        }
-      }
+      const workingLines = built;
 
       if (audioFile) {
         const result = await attachMyKaraokeAudio(song.id, audioFile);
@@ -166,11 +152,16 @@ export function MyKaraokeCreateClient() {
             model: "tiny",
           });
           if (align.ok) {
-            // Keep glosses / textEn from translate when align remaps lines
+            // Keep any pasted English when align remaps lines. Translation waits for the song page.
             const glossByVi = new Map(
               workingLines.map((l) => [
                 l.textVi,
-                { textEn: l.textEn, wordGlosses: l.wordGlosses, translationSource: l.translationSource },
+                {
+                  textEn: l.textEn,
+                  wordGlosses: l.wordGlosses,
+                  phraseGlosses: l.phraseGlosses,
+                  translationSource: l.translationSource,
+                },
               ]),
             );
             const merged = align.lines.map((l) => {
@@ -180,6 +171,7 @@ export function MyKaraokeCreateClient() {
                 ...l,
                 textEn: l.textEn || g.textEn,
                 wordGlosses: l.wordGlosses?.length ? l.wordGlosses : g.wordGlosses,
+                phraseGlosses: l.phraseGlosses?.length ? l.phraseGlosses : g.phraseGlosses,
                 translationSource: l.textEn
                   ? l.translationSource
                   : g.translationSource || l.translationSource,
@@ -218,9 +210,9 @@ export function MyKaraokeCreateClient() {
 
       <h1 className="mt-6 font-display text-3xl text-ink">Upload song + lyrics</h1>
       <p className="mt-2 text-sm leading-relaxed text-ink/60">
-        Pick audio and paste Vietnamese lyrics. We auto-translate so English sits under each line and
-        word (catalog Learn look), then Auto-time can align like licensed karaoke — not a search
-        catalog and not Deepgram.
+        Pick audio and paste Vietnamese lyrics. The song opens with the original lyrics and timing.
+        Translate to English on the song page when you want glosses and a natural line translation.
+        Auto-time can align like licensed karaoke — not a search catalog and not Deepgram.
       </p>
 
       <label className="quiet-label mt-6 block" htmlFor="mk-title">
@@ -308,19 +300,6 @@ export function MyKaraokeCreateClient() {
       ) : null}
 
       <label className="mt-5 flex items-start gap-3 text-sm text-ink/70">
-        <input
-          type="checkbox"
-          className="mt-1"
-          checked={autoTranslate}
-          onChange={(e) => setAutoTranslate(e.target.checked)}
-        />
-        <span>
-          Auto-translate Vietnamese → English (full line under the phrase + gloss under each word,
-          like catalog songs). Turn off if you already pasted English.
-        </span>
-      </label>
-
-      <label className="mt-4 flex items-start gap-3 text-sm text-ink/70">
         <input
           type="checkbox"
           className="mt-1"

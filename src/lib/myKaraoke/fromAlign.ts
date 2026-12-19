@@ -39,6 +39,7 @@ export function alignSongToMyKaraokeLines(
       textEn,
       translationSource: translationSourceFor(prev, Boolean(textEn)),
       wordGlosses: prev?.wordGlosses,
+      phraseGlosses: prev?.phraseGlosses,
       start,
       end: Math.max(start + 0.05, end),
       words: line.tokens.map((t, j) => ({
@@ -68,6 +69,7 @@ export function alignRawToMyKaraokeLines(
       textEn,
       translationSource: translationSourceFor(prev, Boolean(textEn)),
       wordGlosses: prev?.wordGlosses,
+      phraseGlosses: prev?.phraseGlosses,
       start,
       end: Math.max(start + 0.05, end),
       words: ln.tokens.map((t, j) => ({
