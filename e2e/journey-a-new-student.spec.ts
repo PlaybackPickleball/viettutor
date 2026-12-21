@@ -17,6 +17,10 @@ test.describe("Journey A — New Student", () => {
     await expect(page.getByRole("button", { name: /Learn Vietnamese/i })).toBeVisible();
     await page.getByRole("button", { name: /Learn Vietnamese/i }).click();
 
+    await expect(page).toHaveURL(/\/keyboard/);
+    await expect(page.getByRole("heading", { name: /set up your Vietnamese keyboard/i })).toBeVisible();
+    await page.getByRole("button", { name: /Skip for now/i }).click();
+
     await expect(page).toHaveURL(/\/onboarding/);
     await expect(page.getByText(/Southern Vietnamese first/i)).toBeVisible();
 

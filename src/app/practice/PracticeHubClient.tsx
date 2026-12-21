@@ -36,6 +36,11 @@ export function PracticeHubClient() {
 
       <ul className="space-y-3">
         <PracticeLink
+          href="/keyboard/telex"
+          title="Learn Vietnamese Typing"
+          blurb="Set up Telex and practice Vietnamese letters, tones, and words."
+        />
+        <PracticeLink
           href={writeHref}
           title="Hear & Write"
           blurb="Dictation recall — type what you hear (optional handwriting practice)."

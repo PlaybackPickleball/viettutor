@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
+import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
 import { markJourneyLessonComplete } from "@/lib/journey";
 import { speakVietnamese } from "@/lib/audio";
 import { playAnswerCue } from "@/lib/sfx";
@@ -200,9 +201,12 @@ export function VocabQuizClient({ lessonId }: Props) {
 
       {q.kind === "typing" ? (
         <div className="rounded-2xl bg-soft px-4 py-5">
-          <label htmlFor={inputId} className="block text-sm text-ink/60">
-            Vietnamese spelling
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={inputId} className="block text-sm text-ink/60">
+              Vietnamese spelling
+            </label>
+            <KeyboardSetupLink />
+          </div>
           <input
             id={inputId}
             className="mt-2 w-full rounded-xl border border-ink/15 bg-paper px-3 py-2.5 text-lg text-ink outline-none focus:border-coral"

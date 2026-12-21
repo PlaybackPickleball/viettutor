@@ -9,6 +9,7 @@ import {
   setActiveCourse,
   type ExperienceId,
 } from "@/lib/experience/store";
+import { keyboardSetupSettled } from "@/lib/keyboard/store";
 import {
   isViOnboardingComplete,
   markViOnboardingSkippedForReturner,
@@ -50,7 +51,7 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
           setPending(null);
           return;
         }
-        router.push("/onboarding");
+        router.push(keyboardSetupSettled() ? "/onboarding" : "/keyboard?next=/onboarding");
         setPending(null);
         return;
       }

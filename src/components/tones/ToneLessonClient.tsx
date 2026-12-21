@@ -8,6 +8,7 @@ import { ToneMarkAnimation } from "@/components/tones/ToneMarkAnimation";
 import { ToneMarkTrace } from "@/components/tones/ToneMarkTrace";
 import { TonePitchGraph } from "@/components/tones/TonePitchGraph";
 import { TonePronunciationPractice } from "@/components/tones/TonePronunciationPractice";
+import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
 import { ViDiacriticHelper } from "@/components/vi/ViDiacriticHelper";
 import { markJourneyLessonComplete } from "@/lib/journey";
 import { recordExerciseResult, loadPathProgress } from "@/lib/phonics/learningPath";
@@ -478,6 +479,9 @@ export function ToneLessonClient({ toneId }: Props) {
 
           {question.kind === "type-form" ? (
             <div className="space-y-2">
+              <div className="flex justify-end">
+                <KeyboardSetupLink />
+              </div>
               <input
                 type="text"
                 lang="vi"

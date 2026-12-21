@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AudioTraceBadge } from "@/components/familyInbox/AudioTraceBadge";
 import { BrandMark } from "@/components/BrandMark";
+import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
 import { ListenControls } from "@/components/ListenControls";
 import { SpeakCompareAssess } from "@/components/phonics/path/SpeakCompareAssess";
 import { SOUTHERN_TONE_NOTE } from "@/lib/alphabetFoundations/coachHonesty";
@@ -387,6 +388,10 @@ export function FamilyInboxMissionClient({ mission }: Props) {
             </button>
           </div>
           {showType ? (
+            <>
+            <div className="mt-3 flex justify-end">
+              <KeyboardSetupLink />
+            </div>
             <input
               className="mt-3 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-3 py-3 text-ink"
               lang="vi"
@@ -396,6 +401,7 @@ export function FamilyInboxMissionClient({ mission }: Props) {
               aria-label="Type your reply"
               placeholder="Type your reply"
             />
+            </>
           ) : null}
 
           {/* Optional say — tiles are decoding, not spoken proof */}

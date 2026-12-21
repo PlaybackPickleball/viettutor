@@ -14,7 +14,11 @@ export function GetStartedGuide() {
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const englishRoute =
-    path.startsWith("/en") || path.startsWith("/welcome") || path.startsWith("/settings");
+    path.startsWith("/en") ||
+    path.startsWith("/welcome") ||
+    path.startsWith("/settings") ||
+    path.startsWith("/keyboard") ||
+    path.startsWith("/onboarding");
 
   useEffect(() => {
     try {

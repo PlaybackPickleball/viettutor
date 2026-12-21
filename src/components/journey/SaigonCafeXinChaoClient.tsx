@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
+import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
 import { browserStore } from "@/lib/experience/store";
 import { touchGuidedActivity } from "@/lib/experience/resume";
@@ -265,8 +266,12 @@ export function SaigonCafeXinChaoClient() {
             </>
           ) : (
             <>
-              <label className="block">
+              <div className="flex items-center justify-between gap-2">
                 <span className="quiet-label">Your greeting</span>
+                <KeyboardSetupLink />
+              </div>
+              <label className="block">
+                <span className="sr-only">Your greeting</span>
                 <input
                   type="text"
                   lang="vi"

@@ -60,9 +60,16 @@ export function ProgressClient({ heading = "Progress" }: { heading?: string }) {
           <p className="quiet-label mt-3">Your learning</p>
           <h1 className="mt-1 font-display text-3xl text-ink">{heading}</h1>
         </div>
-        <Link href="/" className="teacher-btn-secondary px-4 py-2 text-sm">
-          Home
-        </Link>
+        <div className="flex flex-col items-end gap-2">
+          <Link href="/" className="teacher-btn-secondary px-4 py-2 text-sm">
+            Home
+          </Link>
+          {heading === "Profile" ? (
+            <Link href="/keyboard?next=/profile" className="teacher-btn-secondary min-h-12 px-4 py-2 text-sm">
+              Keyboard Setup
+            </Link>
+          ) : null}
+        </div>
       </header>
 
       <section className="grid grid-cols-3 gap-3" aria-label="Streak, XP, and time">
