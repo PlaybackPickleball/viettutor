@@ -13,6 +13,7 @@ import {
   isViOnboardingComplete,
   markViOnboardingSkippedForReturner,
 } from "@/lib/viOnboarding";
+import { ENGLISH_COURSE_ENABLED } from "@/lib/experience/englishCourse";
 
 export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => void }) {
   const router = useRouter();
@@ -79,14 +80,18 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
         </div>
 
         <p className="mt-8 max-w-sm font-display text-2xl leading-snug text-ink/80 animate-riseIn [animation-delay:80ms] sm:text-3xl">
-          Southern Vietnamese you can hear, say, and write — or English for Vietnamese speakers.
+          {ENGLISH_COURSE_ENABLED
+            ? "Southern Vietnamese you can hear, say, and write — or English for Vietnamese speakers."
+            : "Southern Vietnamese you can hear, say, and write."}
         </p>
-        <p
-          className="mt-3 text-sm text-ink/50 animate-riseIn [animation-delay:140ms]"
-          lang="vi"
-        >
-          Chọn một đường. Đổi sau không xóa tiến độ.
-        </p>
+        {ENGLISH_COURSE_ENABLED ? (
+          <p
+            className="mt-3 text-sm text-ink/50 animate-riseIn [animation-delay:140ms]"
+            lang="vi"
+          >
+            Chọn một đường. Đổi sau không xóa tiến độ.
+          </p>
+        ) : null}
 
         <div
           className="mt-10 flex flex-col gap-3 animate-riseIn [animation-delay:200ms]"
@@ -119,24 +124,26 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
             </p>
           ) : null}
 
-          <button
-            type="button"
-            className="teacher-btn-secondary w-full justify-between px-5 py-4 text-left"
-            disabled={pending !== null}
-            onClick={() => choose("vi_to_en")}
-          >
-            <span className="flex flex-col items-start gap-0.5">
-              <span className="font-display text-xl leading-none text-ink" lang="vi">
-                Học tiếng Anh
+          {ENGLISH_COURSE_ENABLED ? (
+            <button
+              type="button"
+              className="teacher-btn-secondary w-full justify-between px-5 py-4 text-left"
+              disabled={pending !== null}
+              onClick={() => choose("vi_to_en")}
+            >
+              <span className="flex flex-col items-start gap-0.5">
+                <span className="font-display text-xl leading-none text-ink" lang="vi">
+                  Học tiếng Anh
+                </span>
+                <span className="text-sm font-normal text-ink/55">
+                  Dành cho người Việt · thử học ngay, không bắt buộc khảo sát
+                </span>
               </span>
-              <span className="text-sm font-normal text-ink/55">
-                Dành cho người Việt · thử học ngay, không bắt buộc khảo sát
+              <span aria-hidden className="text-lg text-ink/45">
+                {pending === "vi_to_en" ? "…" : "→"}
               </span>
-            </span>
-            <span aria-hidden className="text-lg text-ink/45">
-              {pending === "vi_to_en" ? "…" : "→"}
-            </span>
-          </button>
+            </button>
+          ) : null}
         </div>
 
         {error ? (

@@ -13,6 +13,7 @@ import {
 import { loadEnglishProgress } from "@/lib/english/progress";
 import { loadSfxEnabled, playAnswerCue, setSfxEnabled, unlockSfx } from "@/lib/sfx";
 import { EnShell, primaryBtn, secondaryBtn } from "./EnShell";
+import { ENGLISH_COURSE_ENABLED } from "@/lib/experience/englishCourse";
 
 export function SettingsPanel() {
   const router = useRouter();
@@ -58,36 +59,44 @@ export function SettingsPanel() {
   }
 
   return (
-    <EnShell title="Cài đặt" backHref={active === "vi_to_en" ? "/en" : "/"} backLabel="Quay lại">
-      <section className="space-y-3">
-        <h2 className="en-instruction">Switch Language / Đổi khóa học</h2>
-        <p>Đổi khóa học không xóa tiến độ của khóa kia.</p>
-        <button type="button" className={active === "en_to_vi" ? primaryBtn : secondaryBtn} onClick={() => switchCourse("en_to_vi")}>
-          Learn Vietnamese
-        </button>
-        <button type="button" className={active === "vi_to_en" ? primaryBtn : secondaryBtn} onClick={() => switchCourse("vi_to_en")}>
-          Học Tiếng Anh
-        </button>
-      </section>
-      <section className="mt-8 space-y-3">
-        <h2 className="en-instruction">Chữ lớn / Large Text</h2>
+    <EnShell
+      title={ENGLISH_COURSE_ENABLED ? "Cài đặt" : "Settings"}
+      backHref={ENGLISH_COURSE_ENABLED && active === "vi_to_en" ? "/en" : "/"}
+      backLabel={ENGLISH_COURSE_ENABLED ? "Quay lại" : "Back"}
+      settingsLabel={ENGLISH_COURSE_ENABLED ? "Cài đặt" : "Settings"}
+      skipLabel={ENGLISH_COURSE_ENABLED ? "Tới nội dung" : "Skip to content"}
+    >
+      {ENGLISH_COURSE_ENABLED ? (
+        <section className="space-y-3">
+          <h2 className="en-instruction">Switch Language / Đổi khóa học</h2>
+          <p>Đổi khóa học không xóa tiến độ của khóa kia.</p>
+          <button type="button" className={active === "en_to_vi" ? primaryBtn : secondaryBtn} onClick={() => switchCourse("en_to_vi")}>
+            Learn Vietnamese
+          </button>
+          <button type="button" className={active === "vi_to_en" ? primaryBtn : secondaryBtn} onClick={() => switchCourse("vi_to_en")}>
+            Học Tiếng Anh
+          </button>
+        </section>
+      ) : null}
+      <section className={ENGLISH_COURSE_ENABLED ? "mt-8 space-y-3" : "space-y-3"}>
+        <h2 className="en-instruction">{ENGLISH_COURSE_ENABLED ? "Chữ lớn / Large Text" : "Large text"}</h2>
         <button type="button" className={textSize === "standard" ? primaryBtn : secondaryBtn} onClick={() => applySize("standard")}>
-          Chuẩn / Standard
+          {ENGLISH_COURSE_ENABLED ? "Chuẩn / Standard" : "Standard"}
         </button>
         <button type="button" className={textSize === "large" ? primaryBtn : secondaryBtn} onClick={() => applySize("large")}>
-          Chữ lớn / Large
+          {ENGLISH_COURSE_ENABLED ? "Chữ lớn / Large" : "Large"}
         </button>
       </section>
       <section className="mt-8 space-y-3">
-        <h2 className="en-instruction">Sound effects / Hiệu ứng âm thanh</h2>
+        <h2 className="en-instruction">{ENGLISH_COURSE_ENABLED ? "Sound effects / Hiệu ứng âm thanh" : "Sound effects"}</h2>
         <p className="text-sm text-ink/65">
           Short correct / retry cues after you check an answer. Turning this off does not mute lesson audio or Má’s voice.
         </p>
         <button type="button" className={sfxOn ? primaryBtn : secondaryBtn} onClick={() => applySfx(true)}>
-          On / Bật
+          {ENGLISH_COURSE_ENABLED ? "On / Bật" : "On"}
         </button>
         <button type="button" className={!sfxOn ? primaryBtn : secondaryBtn} onClick={() => applySfx(false)}>
-          Off / Tắt
+          {ENGLISH_COURSE_ENABLED ? "Off / Tắt" : "Off"}
         </button>
       </section>
     </EnShell>

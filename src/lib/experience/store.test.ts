@@ -78,6 +78,24 @@ describe("course selection", () => {
     expect(loadProgress().letters.a.attempts).toBe(4);
   });
 
+  it("keeps English progress and opens Vietnamese while English is hidden", async () => {
+    const { resolveCourseEntry } = await import("./store");
+    const { ENGLISH_COURSE_ENABLED } = await import("./englishCourse");
+    expect(ENGLISH_COURSE_ENABLED).toBe(false);
+    const store = memoryStore({
+      "ami-lingua.vi-to-en.v1": JSON.stringify({
+        onboardingCompleted: true,
+        lessons: { d01: { cleared: ["d01-listen"] } },
+        updatedAt: "2026-12-01T00:00:00.000Z",
+      }),
+    });
+    const before = store.snapshot()["ami-lingua.vi-to-en.v1"];
+    const resolved = resolveCourseEntry(store);
+    expect(resolved.record).toBeNull();
+    expect(resolved.autoApplied).toBe(false);
+    expect(store.snapshot()["ami-lingua.vi-to-en.v1"]).toBe(before);
+  });
+
   it("auto-applies Vietnamese when only VI progress exists", async () => {
     const { resolveCourseEntry } = await import("./store");
     const mem = installBrowserStorage();
