@@ -13,6 +13,9 @@ export type CachedTranslatedLine = {
   textVi: string;
   translationEn: string;
   phraseGlosses: MyKaraokePhraseGloss[];
+  wordGlosses?: string[];
+  wordContexts?: string[];
+  phraseMeanings?: { start: number; end: number; text: string; meaning: string }[];
 };
 
 export type TranslateCacheEntry = {

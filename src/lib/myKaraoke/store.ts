@@ -55,14 +55,47 @@ function stripStaleTranslations(
     const prev = prevById.get(line.id);
     if (!lineTextChanged(prev, line)) return line;
     if (line.translationSource === "manual" && line.textEn.trim()) {
-      return { ...line, wordGlosses: undefined, phraseGlosses: undefined };
+      return {
+        ...line,
+        wordGlosses: undefined,
+        phraseGlosses: undefined,
+        wordContexts: undefined,
+        phraseMeanings: undefined,
+      };
     }
     return {
       ...line,
       textEn: line.translationSource === "manual" ? line.textEn : "",
-      translationSource: line.translationSource === "manual" ? "manual" : "none",
+      translationSource: line.translationSource === "manual" ? ("manual" as const) : ("none" as const),
       wordGlosses: undefined,
       phraseGlosses: undefined,
+      wordContexts: undefined,
+      phraseMeanings: undefined,
+    };
+  }).map((line, index, all) => {
+    const prev = prevById.get(line.id);
+    const prevIndex = previous.lines.findIndex((row) => row.id === line.id);
+    const before = index > 0 ? all[index - 1] : undefined;
+    const after = index < all.length - 1 ? all[index + 1] : undefined;
+    const prevBefore = prevIndex > 0 ? previous.lines[prevIndex - 1] : undefined;
+    const prevAfter =
+      prevIndex >= 0 && prevIndex < previous.lines.length - 1
+        ? previous.lines[prevIndex + 1]
+        : undefined;
+    const neighborChanged =
+      (before?.textVi.normalize("NFC") ?? "") !== (prevBefore?.textVi.normalize("NFC") ?? "") ||
+      (after?.textVi.normalize("NFC") ?? "") !== (prevAfter?.textVi.normalize("NFC") ?? "");
+    // Neighbor edits change pronoun and chorus context. Keep manual English.
+    if (!neighborChanged || lineTextChanged(prev, line)) return line;
+    if (line.translationSource !== "machine") return line;
+    return {
+      ...line,
+      textEn: "",
+      translationSource: "none" as const,
+      wordGlosses: undefined,
+      phraseGlosses: undefined,
+      wordContexts: undefined,
+      phraseMeanings: undefined,
     };
   });
 }

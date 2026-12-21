@@ -18,6 +18,12 @@ type Props = {
   onHearPhrase?: (line: LyricLine) => void;
   /** When false, hide glosses and the full-line English. Catalog Learn leaves this on. */
   showEnglish?: boolean;
+  /** Imported songs can hide Vietnamese while keeping translations. Catalog leaves this on. */
+  showVietnamese?: boolean;
+  /** Defaults to the Learn-mode English gloss layer. */
+  showWordGlosses?: boolean;
+  /** Defaults to the full-line English layer. */
+  showSentenceTranslation?: boolean;
   /** Imported songs label generated English. */
   machineTranslated?: boolean;
   tapHint?: string;
@@ -32,6 +38,9 @@ export function BilingualKaraokeStage({
   onTapToken,
   onHearPhrase,
   showEnglish = true,
+  showVietnamese = true,
+  showWordGlosses,
+  showSentenceTranslation,
   machineTranslated = false,
   tapHint = "Tap any lyric word to hear AI say it",
 }: Props) {
@@ -45,8 +54,8 @@ export function BilingualKaraokeStage({
     el?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [activeLine?.id]);
 
-  const showGloss = mode === "learn" && showEnglish;
-  const showLineTranslation = mode !== "sing" && showEnglish;
+  const showGloss = showWordGlosses ?? (mode === "learn" && showEnglish);
+  const showLineTranslation = showSentenceTranslation ?? (mode !== "sing" && showEnglish);
 
   return (
     <div
@@ -78,27 +87,44 @@ export function BilingualKaraokeStage({
                   if (!first) return null;
                   const selected = members.some((m) => selectedId === m.id);
                   const speaking = members.some((m) => speakingId === m.id);
+                  const distinctGlosses = members.some(
+                    (m) => m.contextualEnglish && m.contextualEnglish !== first.contextualEnglish,
+                  );
                   return (
                     <span
                       key={g.id}
                       className="inline-flex max-w-[min(100%,11rem)] flex-col items-center"
                     >
-                      <span className="inline-flex flex-nowrap items-baseline justify-center">
+                      <span className="inline-flex flex-nowrap items-start justify-center">
                         {members.map((tok) => (
-                          <KaraokeWord
-                            key={tok.id}
-                            token={tok}
-                            currentMs={
-                              isActive ? currentMs : tok.endMs < currentMs ? tok.endMs : tok.startMs
-                            }
-                            showGloss={false}
-                            selected={selected || selectedId === tok.id}
-                            speaking={speakingId === tok.id}
-                            onTap={onTapToken}
-                          />
+                          <span key={tok.id} className="inline-flex flex-col items-center">
+                            {showVietnamese ? (
+                              <KaraokeWord
+                                token={tok}
+                                currentMs={
+                                  isActive ? currentMs : tok.endMs < currentMs ? tok.endMs : tok.startMs
+                                }
+                                showGloss={false}
+                                selected={selected || selectedId === tok.id}
+                                speaking={speakingId === tok.id}
+                                onTap={onTapToken}
+                              />
+                            ) : null}
+                            {showGloss && distinctGlosses && tok.contextualEnglish ? (
+                              <button
+                                type="button"
+                                className={`mt-0.5 max-w-[6.5rem] whitespace-normal break-words px-0.5 text-center text-[11px] leading-tight ${
+                                  selected ? "text-coral" : "text-ink/45"
+                                }`}
+                                onClick={() => onTapToken(tok)}
+                              >
+                                {tok.contextualEnglish}
+                              </button>
+                            ) : null}
+                          </span>
                         ))}
                       </span>
-                      {showGloss && g.textEn ? (
+                      {showGloss && !distinctGlosses && g.textEn ? (
                         <button
                           type="button"
                           className={`mt-0.5 w-full whitespace-normal break-words px-0.5 text-center text-[11px] leading-tight ${

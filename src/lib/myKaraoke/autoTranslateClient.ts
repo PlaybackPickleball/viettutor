@@ -1,10 +1,11 @@
 /**
- * Client: translate imported lyrics on explicit request only.
- * Small contextual batches. Caches by song + lyric revision. No new paid provider.
+ * Client: translate imported lyrics only after explicit consent.
+ * Batches unfinished lines, reuses equivalent choruses, and keeps finished lines on failure.
  */
 
 import { lyricTokensForLine } from "./glossAlign";
-import { applyTranslatedLines, type TranslatedLineIn } from "./applyTranslate";
+import { applyTranslatedLines, linesNeedingTranslate, type TranslatedLineIn } from "./applyTranslate";
+import { reuseEquivalentChoruses } from "./chorusReuse";
 import { lyricRevisionOf } from "./lyricRevision";
 import {
   readTranslateCache,
@@ -18,9 +19,12 @@ export type MyKaraokeTranslateResult =
       ok: true;
       lines: MyKaraokeLine[];
       filled: number;
+      completed: number;
+      total: number;
       source: "local" | "server" | "mixed" | "cache";
       message?: string;
       fromCache?: boolean;
+      unfinished?: number;
     }
   | {
       ok: false;
@@ -28,6 +32,8 @@ export type MyKaraokeTranslateResult =
       detail?: string;
       lines: MyKaraokeLine[];
       filled: number;
+      completed: number;
+      total: number;
     };
 
 const BATCH = 4;
@@ -38,7 +44,31 @@ function cacheToTranslated(lines: CachedTranslatedLine[]): TranslatedLineIn[] {
     translationEn: l.translationEn,
     phraseGlosses: l.phraseGlosses,
     glosses: l.phraseGlosses,
+    wordGlosses: l.wordGlosses,
+    wordContexts: l.wordContexts,
+    phraseMeanings: l.phraseMeanings,
   }));
+}
+
+function completedCount(lines: MyKaraokeLine[]): number {
+  return lines.length - linesNeedingTranslate(lines).length;
+}
+
+function persistCache(songId: string, lines: MyKaraokeLine[]) {
+  writeTranslateCache({
+    songId,
+    lyricRevision: lyricRevisionOf(lines),
+    savedAt: new Date().toISOString(),
+    lines: lines.map((l) => ({
+      lineId: l.id,
+      textVi: l.textVi,
+      translationEn: l.textEn,
+      phraseGlosses: l.phraseGlosses ?? [],
+      wordGlosses: l.wordGlosses,
+      wordContexts: l.wordContexts,
+      phraseMeanings: l.phraseMeanings,
+    })),
+  });
 }
 
 export function applyCachedTranslations(
@@ -48,39 +78,61 @@ export function applyCachedTranslations(
   const revision = lyricRevisionOf(lines);
   const cached = readTranslateCache(songId, revision);
   if (!cached?.lines.length) return null;
-  const byId = new Map(cached.lines.map((l) => [l.lineId, l]));
-  const usable = lines.every((l) => {
-    const hit = byId.get(l.id);
-    return hit && hit.textVi.normalize("NFC") === l.textVi.normalize("NFC");
+  const usable = cached.lines.filter((hit) => {
+    const line = lines.find((l) => l.id === hit.lineId);
+    return line && hit.textVi.normalize("NFC") === line.textVi.normalize("NFC");
   });
-  if (!usable) return null;
-  const { lines: next, filled } = applyTranslatedLines(lines, cacheToTranslated(cached.lines), {
+  if (!usable.length) return null;
+  const applied = applyTranslatedLines(lines, cacheToTranslated(usable), {
     overwriteManual: false,
   });
+  const reused = reuseEquivalentChoruses(applied.lines);
+  const completed = completedCount(reused.lines);
   return {
     ok: true,
-    lines: next,
-    filled,
+    lines: reused.lines,
+    filled: applied.filled + reused.reused,
+    completed,
+    total: lines.length,
     source: "cache",
     fromCache: true,
+    unfinished: lines.length - completed,
     message: "Loaded saved translation.",
   };
+}
+
+function neighborContext(all: MyKaraokeLine[], index: number, dir: -1 | 1): string {
+  const parts: string[] = [];
+  for (let step = 1; step <= 2; step++) {
+    const row = all[index + dir * step];
+    if (row) parts.push(row.textVi);
+  }
+  return (dir < 0 ? parts.reverse() : parts).join(" / ");
+}
+
+function songContextOf(lines: MyKaraokeLine[]): string {
+  return lines
+    .map((line, i) => `${i + 1}. ${line.textVi}`)
+    .join("\n")
+    .slice(0, 4000);
 }
 
 async function postBatch(
   batch: { line: MyKaraokeLine; index: number }[],
   all: MyKaraokeLine[],
 ): Promise<
-  | { ok: true; translated: TranslatedLineIn[]; source: "local" | "server" | "mixed" }
-  | { ok: false; error: string; detail?: string; translated: TranslatedLineIn[] }
+  | { ok: true; translated: TranslatedLineIn[]; unfinished: string[] }
+  | { ok: false; error: string; detail?: string; translated: TranslatedLineIn[]; unfinished: string[] }
 > {
   const payload = {
+    consent: true,
+    songContext: songContextOf(all),
     lines: batch.map(({ line, index }) => ({
       lineId: line.id,
       textVi: line.textVi,
       tokens: lyricTokensForLine(line),
-      contextBefore: index > 0 ? all[index - 1]!.textVi : "",
-      contextAfter: index < all.length - 1 ? all[index + 1]!.textVi : "",
+      contextBefore: neighborContext(all, index, -1),
+      contextAfter: neighborContext(all, index, 1),
     })),
   };
 
@@ -97,6 +149,7 @@ async function postBatch(
       error: "network",
       detail: "Couldn’t reach the translate service.",
       translated: [],
+      unfinished: batch.map((b) => b.line.id),
     };
   }
 
@@ -104,80 +157,157 @@ async function postBatch(
     ok?: boolean;
     error?: string;
     message?: string;
-    source?: "local" | "server" | "mixed";
     translated?: TranslatedLineIn[];
+    unfinished?: string[];
   };
 
   const translated = Array.isArray(data.translated) ? data.translated : [];
+  const unfinished = Array.isArray(data.unfinished)
+    ? data.unfinished
+    : batch.map((b) => b.line.id);
   if (!res.ok || !data.ok) {
     return {
       ok: false,
       error: data.error || `http_${res.status}`,
-      detail: data.message,
+      detail:
+        res.status === 401 || data.error === "auth_required"
+          ? "Sign in is required to translate lyrics. Karaoke still works with the original lyrics."
+          : data.message,
       translated,
+      unfinished,
     };
   }
-  return { ok: true, translated, source: data.source || "server" };
+  return { ok: true, translated, unfinished };
 }
 
 export async function requestMyKaraokeTranslate(args: {
   songId: string;
   lines: MyKaraokeLine[];
-  onProgress?: (done: number, total: number) => void;
+  consent: boolean;
+  /** When true, clear machine translations and translate every line again. */
+  regenerate?: boolean;
+  onProgress?: (completed: number, total: number, phase: string) => void;
+  onBatch?: (lines: MyKaraokeLine[]) => void;
 }): Promise<MyKaraokeTranslateResult> {
-  const cached = applyCachedTranslations(args.songId, args.lines);
-  if (cached) return cached;
-
   const total = args.lines.length;
-  let working = args.lines;
-  let filled = 0;
-  let source: "local" | "server" | "mixed" = "local";
-
-  for (let start = 0; start < total; start += BATCH) {
-    const slice = args.lines.slice(start, start + BATCH).map((line, offset) => ({
-      line,
-      index: start + offset,
-    }));
-    args.onProgress?.(start, total);
-    const result = await postBatch(slice, args.lines);
-    if (!result.ok) {
-      return {
-        ok: false,
-        error: result.error,
-        detail: result.detail,
-        lines: args.lines,
-        filled: 0,
-      };
-    }
-    if (result.translated.length) {
-      const applied = applyTranslatedLines(working, result.translated);
-      working = applied.lines;
-      filled += applied.filled;
-    }
-    source = result.source;
+  if (!args.consent) {
+    return {
+      ok: false,
+      error: "consent_required",
+      detail:
+        "Only your lyrics will be sent for translation. Your music stays on your device.",
+      lines: args.lines,
+      filled: 0,
+      completed: completedCount(args.lines),
+      total,
+    };
   }
 
-  args.onProgress?.(total, total);
+  args.onProgress?.(completedCount(args.lines), total, "Preparing your song…");
 
-  const revision = lyricRevisionOf(working);
-  writeTranslateCache({
-    songId: args.songId,
-    lyricRevision: revision,
-    savedAt: new Date().toISOString(),
-    lines: working.map((l) => ({
-      lineId: l.id,
-      textVi: l.textVi,
-      translationEn: l.textEn,
-      phraseGlosses: l.phraseGlosses ?? [],
-    })),
-  });
+  let working = args.lines;
+  if (!args.regenerate) {
+    const cached = applyCachedTranslations(args.songId, working);
+    if (cached?.ok) working = cached.lines;
+  } else {
+    working = working.map((line) =>
+      line.translationSource === "manual"
+        ? line
+        : {
+            ...line,
+            textEn: "",
+            translationSource: "none" as const,
+            phraseGlosses: undefined,
+            wordGlosses: undefined,
+            wordContexts: undefined,
+            phraseMeanings: undefined,
+          },
+    );
+  }
 
+  const reused = reuseEquivalentChoruses(working);
+  working = reused.lines;
+  if (reused.reused) args.onBatch?.(working);
+
+  let needed = linesNeedingTranslate(working);
+  if (!needed.length) {
+    persistCache(args.songId, working);
+    args.onProgress?.(total, total, "Your song is ready!");
+    return {
+      ok: true,
+      lines: working,
+      filled: reused.reused,
+      completed: total,
+      total,
+      source: "cache",
+      fromCache: true,
+      message: "Loaded the saved translation.",
+    };
+  }
+
+  let filled = reused.reused;
+  let lastError: { error: string; detail?: string } | null = null;
+
+  while (true) {
+    working = reuseEquivalentChoruses(working).lines;
+    needed = linesNeedingTranslate(working);
+    if (!needed.length) break;
+    const indexes = needed.slice(0, BATCH);
+    const slice = indexes.map((index) => ({ line: working[index]!, index }));
+    args.onProgress?.(completedCount(working), total, "Translating lyrics…");
+    const result = await postBatch(slice, working);
+    if (result.translated.length) {
+      const applied = applyTranslatedLines(working, result.translated);
+      working = reuseEquivalentChoruses(applied.lines).lines;
+      filled += applied.filled;
+      persistCache(args.songId, working);
+      args.onBatch?.(working);
+    }
+    args.onProgress?.(
+      completedCount(working),
+      total,
+      `${completedCount(working)} of ${total} lines completed`,
+    );
+    if (!result.ok) {
+      lastError = { error: result.error, detail: result.detail };
+      break;
+    }
+    // A successful reply that translated nothing would otherwise loop forever.
+    if (!result.translated.length) {
+      lastError = {
+        error: "translate_incomplete",
+        detail: "The translation service returned no usable lines. Retry unfinished lines.",
+      };
+      break;
+    }
+  }
+
+  needed = linesNeedingTranslate(working);
+  const completed = total - needed.length;
+  if (needed.length) {
+    return {
+      ok: false,
+      error: lastError?.error || "translate_incomplete",
+      detail:
+        lastError?.detail ||
+        `${completed} of ${total} lines completed. Retry translates only the unfinished lines.`,
+      lines: working,
+      filled,
+      completed,
+      total,
+    };
+  }
+
+  persistCache(args.songId, working);
+  args.onProgress?.(total, total, "Your song is ready!");
   return {
     ok: true,
     lines: working,
     filled,
-    source,
-    message: "Machine translated.",
+    completed,
+    total,
+    source: "server",
+    message: "Your song is ready!",
   };
 }
 
@@ -185,5 +315,5 @@ export async function requestMyKaraokeTranslate(args: {
 export async function requestMyKaraokeAutoTranslate(
   lines: MyKaraokeLine[],
 ): Promise<MyKaraokeTranslateResult> {
-  return requestMyKaraokeTranslate({ songId: "my-unknown", lines });
+  return requestMyKaraokeTranslate({ songId: "my-unknown", lines, consent: true });
 }

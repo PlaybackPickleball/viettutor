@@ -6,6 +6,8 @@ import { useRef, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { requestMyKaraokeAutoAlign } from "@/lib/myKaraoke/autoAlignClient";
 import { parseLrc, parsePlainLyrics, withLineIds } from "@/lib/myKaraoke/lyrics";
+import { lyricsFromLrclibHit, searchLrclib, type LrclibHit } from "@/lib/myKaraoke/lrclib";
+import { rememberTranslateConsent } from "@/lib/myKaraoke/translateIntent";
 import {
   attachMyKaraokeAudio,
   createMyKaraokeDraft,
@@ -33,6 +35,10 @@ export function MyKaraokeCreateClient() {
   const [busy, setBusy] = useState(false);
   const [busyLabel, setBusyLabel] = useState("Saving on this device…");
   const [formError, setFormError] = useState<string | null>(null);
+  const [lrclibQuery, setLrclibQuery] = useState("");
+  const [lrclibHits, setLrclibHits] = useState<LrclibHit[]>([]);
+  const [lrclibNote, setLrclibNote] = useState<string | null>(null);
+  const [savedSongId, setSavedSongId] = useState<string | null>(null);
 
   function rebuildPlain() {
     const next = withLineIds(parsePlainLyrics(rawVi, rawEn));
@@ -43,6 +49,51 @@ export function MyKaraokeCreateClient() {
         ? `${next.length} editable lines — accents kept; repeated choruses stay as separate lines.`
         : null,
     );
+  }
+
+  function applyLyricText(text: string, source: string) {
+    if (/\[\d{1,2}:\d{2}/.test(text)) {
+      const parsed = parseLrc(text);
+      setLines(parsed.lines);
+      setHasTiming(parsed.hasTiming);
+      setRawVi(parsed.lines.map((l) => l.textVi).join("\n"));
+      setRawEn(parsed.lines.map((l) => l.textEn).join("\n"));
+      if (parsed.titleHint && !title.trim()) setTitle(parsed.titleHint);
+      setLyricsNote(
+        parsed.hasTiming
+          ? `Imported ${parsed.lines.length} timed lines from ${source}.`
+          : `Imported text from ${source} without usable timestamps.`,
+      );
+      return;
+    }
+    setRawVi(text);
+    const next = withLineIds(parsePlainLyrics(text, rawEn));
+    setLines(next);
+    setHasTiming(false);
+    setLyricsNote(`Imported plain text from ${source} — ${next.length} lines.`);
+  }
+
+  async function onLrclibSearch() {
+    setLrclibNote(null);
+    setLrclibHits([]);
+    try {
+      const hits = await searchLrclib(lrclibQuery || title);
+      setLrclibHits(hits);
+      setLrclibNote(hits.length ? `${hits.length} LRCLIB matches.` : "No LRCLIB lyrics matched.");
+    } catch {
+      setLrclibNote("Couldn’t search LRCLIB. Paste lyrics or import a file instead.");
+    }
+  }
+
+  function onLrclibPick(hit: LrclibHit) {
+    const lyrics = lyricsFromLrclibHit(hit);
+    if (!lyrics) {
+      setLrclibNote("That match has no lyrics.");
+      return;
+    }
+    if (!title.trim()) setTitle(hit.trackName);
+    applyLyricText(lyrics.text, lyrics.synced ? "LRCLIB synced lyrics" : "LRCLIB");
+    setLrclibHits([]);
   }
 
   function onLyricsFile(file: File | null) {
@@ -131,7 +182,7 @@ export function MyKaraokeCreateClient() {
         const result = await attachMyKaraokeAudio(song.id, audioFile);
         if ("error" in result) {
           setAudioError(result.error);
-          router.push(`/sing/my/${song.id}?audioError=1`);
+          setSavedSongId(song.id);
           return;
         }
         song = result.song;
@@ -191,7 +242,7 @@ export function MyKaraokeCreateClient() {
         }
       }
 
-      router.push(`/sing/my/${song.id}`);
+      setSavedSongId(song.id);
     } catch {
       setFormError("Couldn’t save on this device. Check browser storage and try again.");
     } finally {
@@ -210,9 +261,8 @@ export function MyKaraokeCreateClient() {
 
       <h1 className="mt-6 font-display text-3xl text-ink">Upload song + lyrics</h1>
       <p className="mt-2 text-sm leading-relaxed text-ink/60">
-        Pick audio and paste Vietnamese lyrics. The song opens with the original lyrics and timing.
-        Translate to English on the song page when you want glosses and a natural line translation.
-        Auto-time can align like licensed karaoke — not a search catalog and not Deepgram.
+        Pick audio and paste Vietnamese lyrics, import an LRC file, or search LRCLIB.
+        The song stays on this device. After save you can translate the lyrics to English.
       </p>
 
       <label className="quiet-label mt-6 block" htmlFor="mk-title">
@@ -242,6 +292,40 @@ export function MyKaraokeCreateClient() {
         {audioName ? `Audio: ${audioName}` : "Choose supported audio"}
       </button>
       {audioError ? <p className="mt-2 text-sm text-coral">{audioError}</p> : null}
+
+      <label className="quiet-label mt-5 block" htmlFor="lrclib-q">
+        Search LRCLIB
+      </label>
+      <div className="mt-1 flex gap-2">
+        <input
+          id="lrclib-q"
+          value={lrclibQuery}
+          onChange={(e) => setLrclibQuery(e.target.value)}
+          className="ami-card min-w-0 flex-1 px-3 py-2 text-sm"
+          placeholder="Song title or artist"
+        />
+        <button type="button" className="teacher-btn-secondary px-3" onClick={() => void onLrclibSearch()}>
+          Search
+        </button>
+      </div>
+      {lrclibNote ? <p className="mt-2 text-xs text-ink/50">{lrclibNote}</p> : null}
+      {lrclibHits.length ? (
+        <ul className="ami-card mt-2 space-y-1 px-3 py-2 text-sm">
+          {lrclibHits.map((hit) => (
+            <li key={hit.id}>
+              <button
+                type="button"
+                className="w-full text-left text-ink"
+                onClick={() => onLrclibPick(hit)}
+              >
+                {hit.trackName}
+                {hit.artistName ? ` · ${hit.artistName}` : ""}
+                {hit.syncedLyrics ? " · synced" : ""}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       <label className="quiet-label mt-5 block">Vietnamese lyrics</label>
       <textarea
@@ -329,14 +413,40 @@ export function MyKaraokeCreateClient() {
 
       {formError ? <p className="mt-3 text-sm text-coral">{formError}</p> : null}
 
-      <button
-        type="button"
-        className="teacher-btn-primary mt-5 w-full"
-        disabled={busy}
-        onClick={() => void onCreate()}
-      >
-        {busy ? busyLabel : "Save & open"}
-      </button>
+      {savedSongId ? (
+        <div className="ami-card mt-5 px-4 py-4">
+          <p className="font-medium text-ink">Would you like to translate this song?</p>
+          <p className="mt-2 text-sm text-ink/65">
+            Only your lyrics will be sent for translation. Your music stays on your device.
+          </p>
+          <button
+            type="button"
+            className="teacher-btn-primary mt-3 w-full"
+            onClick={() => {
+              rememberTranslateConsent(savedSongId);
+              router.push(`/sing/my/${savedSongId}`);
+            }}
+          >
+            ✨ Translate to English
+          </button>
+          <button
+            type="button"
+            className="teacher-btn-secondary mt-2 w-full"
+            onClick={() => router.push(`/sing/my/${savedSongId}`)}
+          >
+            Continue without translation
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="teacher-btn-primary mt-5 w-full"
+          disabled={busy}
+          onClick={() => void onCreate()}
+        >
+          {busy ? busyLabel : "Save & open"}
+        </button>
+      )}
     </div>
   );
 }
