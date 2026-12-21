@@ -46,9 +46,10 @@ export async function completeCurrentExercise(page: Page) {
   }
 
   // hear-sound — start listen, then Continue → Recognize advances directly.
-  const listen = page.locator("button.teacher-btn-primary").filter({ hasText: /^Listen$|^Retry$/ });
-  if (await listen.isVisible().catch(() => false)) {
-    await listen.click();
+  // Listening checks also show Listen, but they do not have this continue control.
+  const listenFirst = page.getByRole("button", { name: /^Listen first$/i });
+  if (await listenFirst.isVisible().catch(() => false)) {
+    await listenFirst.click();
     const heardBtn = page.getByRole("button", { name: /Continue → Recognize|^I heard it$/i });
     await heardBtn.click({ timeout: 12_000 });
     await heardBtn.waitFor({ state: "hidden", timeout: 10_000 }).catch(() => undefined);
