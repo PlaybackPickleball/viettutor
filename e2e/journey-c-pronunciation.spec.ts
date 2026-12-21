@@ -20,9 +20,10 @@ test.describe("Journey C — Pronunciation (mocked provider)", () => {
     // No separate Next after Hear — Recognize MCQ should appear
     await expect(page.getByRole("button", { name: /^Next$/ })).toHaveCount(0);
 
-    // Recognize — MCQ for vowel a on w0-l01 (accessible name includes gloss)
+    // Recognize — listen first, then choose. Gloss stays hidden until the attempt.
+    await page.locator("button.teacher-btn-primary").filter({ hasText: /^Listen$/ }).click();
     const choiceA = page.getByRole("button", { name: /^a\b/i });
-    await expect(choiceA).toBeVisible({ timeout: 15_000 });
+    await expect(choiceA).toBeEnabled({ timeout: 15_000 });
     await choiceA.click();
     await page.getByRole("button", { name: /^Next$/ }).click();
 

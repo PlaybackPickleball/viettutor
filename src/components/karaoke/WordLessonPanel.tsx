@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { LocalMicRecorder } from "@/components/LocalMicRecorder";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
 import { resolveSequence, sequenceLabel } from "@/lib/phonics";
@@ -30,40 +31,19 @@ export function WordLessonPanel({ token, line, songId, onSavedVocab, onClose }: 
   const [vocabItem, setVocabItem] = useState<SavedVocabItem | null>(null);
   const [saveNote, setSaveNote] = useState<string | null>(null);
   const [pathStatus, setPathStatus] = useState<PathItemLearnStatus | null>(null);
-  const autoSaved = useRef(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const steps = useMemo(() => resolveSequence(token.text), [token.text]);
   const tone = token.toneMetadata?.label ?? "unknown";
   const meaning = token.contextualEnglish?.trim() || "—";
 
   useEffect(() => {
-    autoSaved.current = false;
     setShowBreak(false);
+    setSaveFailed(false);
     const existing = findVocabByExpression(token.text) ?? null;
     setVocabItem(existing);
     setPathStatus(pathStatusForWritten(loadPathProgress(), token.text));
-
-    if (existing) {
-      setSaveNote(
-        existing.reviewStatus === "new"
-          ? "Already saved for review"
-          : `In your review deck · ${existing.reviewStatus}`,
-      );
-      return;
-    }
-
-    // New word: save for review without stopping the song / panel flow.
-    const result = ensureVocabSaved({
-      expression: token.text,
-      meaningEn: meaning === "—" ? token.text : meaning,
-      originalSentence: line.textVi,
-      sourceLessonId: `learn-lyrics:${songId}`,
-    });
-    autoSaved.current = result.created;
-    setVocabItem(result.item);
-    setSaveNote(result.created ? "Saved for Daily Review" : "Already saved for review");
-    if (result.created) onSavedVocab?.();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per tapped token
+    setSaveNote(existing ? "Saved on this device" : null);
   }, [token.id, token.text, songId, line.textVi]);
 
   async function speak(slow = false) {
@@ -94,15 +74,21 @@ export function WordLessonPanel({ token, line, songId, onSavedVocab, onClose }: 
   }
 
   function saveWord() {
-    const result = ensureVocabSaved({
-      expression: token.text,
-      meaningEn: meaning === "—" ? token.text : meaning,
-      originalSentence: line.textVi,
-      sourceLessonId: `learn-lyrics:${songId}`,
-    });
-    setVocabItem(result.item);
-    setSaveNote(result.created ? "Saved for Daily Review" : "Already in your review deck");
-    if (result.created) onSavedVocab?.();
+    try {
+      const result = ensureVocabSaved({
+        expression: token.text,
+        meaningEn: meaning === "—" ? token.text : meaning,
+        originalSentence: line.textVi,
+        sourceLessonId: `learn-lyrics:${songId}`,
+      });
+      setVocabItem(result.item);
+      setSaveFailed(false);
+      setSaveNote("Saved on this device");
+      if (result.created) onSavedVocab?.();
+    } catch {
+      setSaveFailed(true);
+      setSaveNote("Couldn’t save. Retry.");
+    }
   }
 
   const studied =
@@ -170,8 +156,13 @@ export function WordLessonPanel({ token, line, songId, onSavedVocab, onClose }: 
           Stop
         </button>
         <button type="button" className="teacher-btn-secondary py-2 text-sm" onClick={saveWord}>
-          {vocabItem ? "In review deck" : "Save word"}
+          {saveFailed ? "Retry save" : vocabItem ? "Saved" : "Save word"}
         </button>
+        {vocabItem ? (
+          <Link href="/vocab" className="teacher-btn-secondary py-2 text-sm">
+            View deck
+          </Link>
+        ) : null}
       </div>
 
       <div className="mt-4 border-t border-[#e8d9c8] pt-4">

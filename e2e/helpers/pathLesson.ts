@@ -88,9 +88,29 @@ export async function completeCurrentExercise(page: Page) {
     return;
   }
 
-  // MCQ — wrong picks do not unlock Next; try each card until solved.
+  // MCQ — listening checks stay disabled until playback or reading practice.
   const choices = page.locator("button.ami-card");
   if (await choices.first().isVisible().catch(() => false)) {
+    if (await choices.first().isDisabled().catch(() => false)) {
+      const listenChoice = page.locator("button.teacher-btn-primary").filter({ hasText: /^Listen$|^Retry$/ });
+      if (await listenChoice.isVisible().catch(() => false)) {
+        await listenChoice.click();
+        await page
+          .waitForFunction(
+            () => {
+              const card = document.querySelector("button.ami-card");
+              return Boolean(card && !(card as HTMLButtonElement).disabled);
+            },
+            undefined,
+            { timeout: 12_000 },
+          )
+          .catch(() => undefined);
+      }
+      if (await choices.first().isDisabled().catch(() => false)) {
+        const reading = page.getByRole("button", { name: /reading practice/i });
+        if (await reading.isVisible().catch(() => false)) await reading.click();
+      }
+    }
     const n = await choices.count();
     for (let i = 0; i < n; i++) {
       const card = choices.nth(i);

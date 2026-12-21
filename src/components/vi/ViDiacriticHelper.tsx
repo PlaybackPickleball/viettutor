@@ -65,8 +65,11 @@ function Key({
 
 export function ViDiacriticHelper({ onInsert, disabled }: Props) {
   return (
-    <div className="mt-2">
-      <p className="text-[11px] text-ink/40">Vietnamese helper — tap to insert</p>
+    <details className="mt-2">
+      <summary className="cursor-pointer text-[11px] text-ink/50">
+        Vietnamese letters
+      </summary>
+      <p className="mt-2 text-[11px] text-ink/40">Tap to insert</p>
       <div className="mt-1 flex flex-wrap gap-1">
         {INSERTS.map((ch) => (
           <Key key={ch} ch={ch} disabled={disabled} onInsert={onInsert} />
@@ -78,6 +81,6 @@ export function ViDiacriticHelper({ onInsert, disabled }: Props) {
           <Key key={`combined-${ch}`} ch={ch} disabled={disabled} onInsert={onInsert} />
         ))}
       </div>
-    </div>
+    </details>
   );
 }

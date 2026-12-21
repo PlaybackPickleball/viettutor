@@ -42,7 +42,7 @@ test.describe("Journey D — Karaoke", () => {
       await expect(
         page.getByText(/Save|review|English|meaning|drop|rain/i).first(),
       ).toBeVisible({ timeout: 10_000 });
-      const save = page.getByRole("button", { name: /Save word|In review deck/i }).first();
+      const save = page.getByRole("button", { name: /Save word|Saved|In review deck/i }).first();
       if (await save.isVisible().catch(() => false)) {
         await save.click();
       }

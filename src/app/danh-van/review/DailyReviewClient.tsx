@@ -33,6 +33,31 @@ type QueueItem =
   | { kind: "vocab"; item: SavedVocabItem }
   | { kind: "pack"; word: PackWord };
 
+function localDay(date = new Date()): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function reviewEmptyCopy(progress: PathProgressState, vocab: SavedVocabItem[]): string {
+  const today = localDay();
+  const tomorrowDate = new Date();
+  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+  const tomorrow = localDay(tomorrowDate);
+  const saved = vocab.length;
+  const upcoming = Object.values(progress.skills).filter(
+    (skill) => skill.nextReviewAt && skill.nextReviewAt > today,
+  );
+  const next = upcoming
+    .map((skill) => skill.nextReviewAt)
+    .filter((day): day is string => Boolean(day))
+    .sort()[0];
+  const savedBit = saved === 1 ? "1 word saved" : `${saved} words saved`;
+  if (next === tomorrow) return `${savedBit}. Next review tomorrow.`;
+  if (next) return `${savedBit}. Next review ${next}.`;
+  return `${savedBit}. Nothing is due today.`;
+}
+
 function skillListenText(skillId: string, labelVi: string): string {
   if (skillId === "letter-a") return "a";
   if (skillId === "letter-b") return "bờ";
@@ -153,11 +178,11 @@ export function DailyReviewClient() {
         <BrandMark />
         <p className="quiet-label mt-6">Daily Review</p>
         <h1 className="mt-1 font-display text-3xl text-ink">
-          {queue.length === 0 ? "Nothing due" : "Review complete"}
+          {queue.length === 0 ? "You’re caught up" : "Review complete"}
         </h1>
         <p className="mt-2 text-ink/60">
           {queue.length === 0
-            ? "Practice a Foundations lesson or tap a karaoke word to fill this queue."
+            ? reviewEmptyCopy(progress, vocab)
             : "Self-graded only — no invented pronunciation scores."}
         </p>
         <div className="mt-8 flex flex-col gap-3">
