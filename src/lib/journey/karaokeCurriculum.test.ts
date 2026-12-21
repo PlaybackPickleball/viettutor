@@ -15,9 +15,9 @@ describe("karaoke curriculum hooks", () => {
     }
   });
 
-  it("includes licensed ballads and ÁMi original greeting song", () => {
+  it("includes the licensed ballads", () => {
     const ids = listKaraokeCurriculumHooks().map((h) => h.songId);
-    expect(ids).toContain("xin-chao-moi-ngay");
+    expect(ids).not.toContain("xin-chao-moi-ngay");
     expect(ids).toContain("hat-mua-vuong-van");
     expect(ids).toContain("ngay-mai-nguoi-ta-lay-chong");
   });

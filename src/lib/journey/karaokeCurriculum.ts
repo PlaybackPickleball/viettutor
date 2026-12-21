@@ -28,15 +28,6 @@ export type KaraokeCurriculumHook = {
  */
 const CURRICULUM_HOOK_DEFS: Omit<KaraokeCurriculumHook, "source" | "href">[] = [
   {
-    id: "hook-xin-chao",
-    songId: "xin-chao-moi-ngay",
-    titleEn: "Greetings in song",
-    titleVi: "Xin chào mỗi ngày",
-    blurb: "Practice hello & everyday greetings after Discover — ÁMi original, rights approved.",
-    afterUnitId: "u1",
-    focusEn: "Greetings · xin chào",
-  },
-  {
     id: "hook-hat-mua",
     songId: "hat-mua-vuong-van",
     titleEn: "Listen · rain ballad",

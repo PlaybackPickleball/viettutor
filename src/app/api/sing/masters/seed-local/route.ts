@@ -12,9 +12,10 @@ export const maxDuration = 120;
 const ROOTS = [
   path.join(/* turbopackIgnore: true */ process.cwd(), "private-media", "ami-sing", "masters"),
   path.join(/* turbopackIgnore: true */ process.cwd(), "data", "sing", "masters"),
+  path.join(/* turbopackIgnore: true */ process.cwd(), "data", "sing", "bundled-masters"),
 ];
 
-const SONG_IDS = ["xin-chao-moi-ngay", "hat-mua-vuong-van", "ngay-mai-nguoi-ta-lay-chong"] as const;
+const SONG_IDS = ["hat-mua-vuong-van", "ngay-mai-nguoi-ta-lay-chong"] as const;
 
 /**
  * Admin-only: copy gitignored local masters into Postgres so /api/sing/stream

@@ -60,12 +60,13 @@ public/sing/private/
 /data/karaoke/approved/
 /data/karaoke/*.log
 
-# Licensed Sing masters: never pack for publish (static hosts may expose any shipped file).
-# Keep local copies under private-media/ami-sing/masters or data/sing/masters for stream seeding.
+# Licensed Sing masters in gitignored dirs stay off static public paths.
+# Playback copies live under data/sing/bundled-masters and are served only by /api/sing/stream.
+# Keep extra local copies under private-media/ami-sing/masters or data/sing/masters for stream seeding.
 /data/sing/masters/
 /private-media/
 
-# Ignore MP3s by default; allow listed lesson clips only (never licensed song masters).
+# Ignore MP3s by default; allow listed lesson clips and gated karaoke masters only.
 *.mp3
 *.MP3
 *.wav
@@ -87,3 +88,5 @@ public/audio/vi/vocabulary/batches/**/*.mp3
 # Karaoke Learn-the-Lyrics spoken line clips (not singing masters / not full source).
 !public/audio/vi/karaoke/**/*.mp3
 public/audio/vi/karaoke/**/source/
+# Licensed karaoke masters served only through /api/sing/stream (not a public static path).
+!data/sing/bundled-masters/*.mp3

@@ -15,7 +15,6 @@ import {
   SAIGON_CAFE_GREETING,
   SAIGON_CAFE_LESSON_ID,
   SAIGON_CAFE_NEXT_LESSON_ID,
-  SAIGON_CAFE_SING_HREF,
   gradeXinChaoGreeting,
   tilesMatchGreeting,
   xinChaoTileBank,
@@ -41,7 +40,6 @@ export function SaigonCafeXinChaoClient() {
   const [showTyped, setShowTyped] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [misses, setMisses] = useState(0);
-  const [singAvailable, setSingAvailable] = useState<boolean | null>(null);
   const bank = useMemo(() => xinChaoTileBank(7), []);
   const liveId = useId();
   const gradedRef = useRef(false);
@@ -63,15 +61,6 @@ export function SaigonCafeXinChaoClient() {
     setWasComplete(isJourneyLessonComplete(lesson, journey));
     touchGuidedActivity(browserStore(), SAIGON_CAFE_LESSON_ID, 0);
     setReady(true);
-    // Probe karaoke track once — hide bonus if unavailable.
-    void (async () => {
-      try {
-        const res = await fetch(`/api/sing/karaoke/xin-chao-moi-ngay`);
-        setSingAvailable(res.ok);
-      } catch {
-        setSingAvailable(false);
-      }
-    })();
     return () => stopSpeaking();
   }, []);
 
@@ -348,16 +337,6 @@ export function SaigonCafeXinChaoClient() {
           >
             Next: Tôi tên là…
           </Link>
-          {singAvailable ? (
-            <Link
-              href={SAIGON_CAFE_SING_HREF}
-              className="teacher-btn-secondary flex w-full justify-center text-center"
-            >
-              Sing the greeting · optional ~15s
-            </Link>
-          ) : singAvailable === false ? null : (
-            <p className="text-center text-xs text-ink/40">Checking karaoke bonus…</p>
-          )}
           <button
             type="button"
             className="w-full text-sm text-ink/45 underline-offset-2 hover:underline"

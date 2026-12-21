@@ -30,7 +30,6 @@ import type { MyKaraokeSongMeta } from "@/lib/myKaraoke/types";
  * Most karaoke comes from learner upload (My Karaoke), so we don’t browse a big catalog.
  */
 const LIBRARY_SONG_IDS = [
-  "xin-chao-moi-ngay",
   "ngay-mai-nguoi-ta-lay-chong",
   "hat-mua-vuong-van",
 ] as const;

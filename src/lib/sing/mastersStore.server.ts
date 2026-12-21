@@ -30,6 +30,14 @@ const PRIVATE_MASTERS_DIR = path.join(
   "masters",
 );
 
+/** Licensed masters packed with the app. Stream route only — never a public URL. */
+const BUNDLED_MASTERS_DIR = path.join(
+  /* turbopackIgnore: true */ process.cwd(),
+  "data",
+  "sing",
+  "bundled-masters",
+);
+
 function contentTypeFor(ext: string): string {
   if (ext === "wav") return "audio/wav";
   if (ext === "m4a") return "audio/mp4";
@@ -70,7 +78,7 @@ function candidateFilenames(song: Pick<SingSong, "id" | "audioUrl">): string[] {
 async function readLocalMaster(
   song: Pick<SingSong, "id" | "audioUrl">,
 ): Promise<MasterAudio | null> {
-  for (const root of [PRIVATE_MASTERS_DIR, MASTERS_DIR]) {
+  for (const root of [PRIVATE_MASTERS_DIR, MASTERS_DIR, BUNDLED_MASTERS_DIR]) {
     for (const name of candidateFilenames(song)) {
       try {
         const absolutePath = resolveUnderRoot(root, name);
@@ -141,7 +149,7 @@ export async function upsertMasterAudio(input: {
   );
 }
 
-/** Prefer DB (durable on published app), then local gitignored dirs (dev / seed-local). */
+/** Prefer DB (durable on published app), then private-media, gitignored masters, then bundled masters. */
 export async function resolveMasterAudio(
   song: Pick<SingSong, "id" | "audioUrl">,
 ): Promise<MasterAudio | null> {
@@ -174,7 +182,7 @@ export async function resolveMasterAudio(
 export async function resolveMasterFile(
   song: Pick<SingSong, "id" | "audioUrl">,
 ): Promise<{ absolutePath: string; contentType: string; filename: string } | null> {
-  for (const root of [PRIVATE_MASTERS_DIR, MASTERS_DIR]) {
+  for (const root of [PRIVATE_MASTERS_DIR, MASTERS_DIR, BUNDLED_MASTERS_DIR]) {
     for (const name of candidateFilenames(song)) {
       try {
         const absolutePath = resolveUnderRoot(root, name);

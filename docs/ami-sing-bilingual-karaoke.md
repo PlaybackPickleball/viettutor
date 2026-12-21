@@ -14,7 +14,6 @@ Built on ÁMi Sing. Playback never re-runs AI — only approved `KaraokeSong` JS
 `src/lib/karaoke/pipeline.ts` — Demucs → WhisperX (preserve verified lyrics) → LLM enrich → flag uncertain → persist JSON.
 
 ## Try it
-1. `/sing/xin-chao-moi-ngay` — bilingual player (original demo)  
-2. `/sing/ngay-mai-nguoi-ta-lay-chong` · `/sing/hat-mua-vuong-van` — licensed masters + forced-aligned karaoke JSON  
-3. Admin sync: `/sing/admin/align/<songId>` (upload, Demucs, forced align, offset, approve)  
-4. Sync guide: [`docs/ami-sing-karaoke-sync.md`](./ami-sing-karaoke-sync.md)
+1. `/sing/hat-mua-vuong-van` · `/sing/ngay-mai-nguoi-ta-lay-chong` — licensed masters + forced-aligned karaoke JSON  
+2. Admin sync: `/sing/admin/align/<songId>` (upload, Demucs, forced align, offset, approve)  
+3. Sync guide: [`docs/ami-sing-karaoke-sync.md`](./ami-sing-karaoke-sync.md)
