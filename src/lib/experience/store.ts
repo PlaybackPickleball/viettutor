@@ -4,6 +4,8 @@
  * Choosing or switching a course never rewrites that record.
  */
 
+import { ENGLISH_COURSE_ENABLED } from "./englishCourse";
+
 export const EXPERIENCE_IDS = ["en_to_vi", "vi_to_en"] as const;
 export type ExperienceId = (typeof EXPERIENCE_IDS)[number];
 
@@ -176,6 +178,17 @@ export function resolveCourseEntry(store: KeyValueStore): CourseResolveResult {
 
   const vi = hasVietnameseProgress(store);
   const en = hasEnglishProgress(store);
+
+  if (!ENGLISH_COURSE_ENABLED) {
+    if (vi) {
+      return {
+        record: setActiveCourse(store, "en_to_vi"),
+        needsExplicitChoice: false,
+        autoApplied: true,
+      };
+    }
+    return { record: null, needsExplicitChoice: false, autoApplied: false };
+  }
 
   if (vi && !en) {
     return {

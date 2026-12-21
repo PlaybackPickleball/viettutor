@@ -13,7 +13,7 @@ const ROUTES: { path: string; expectText: RegExp }[] = [
   { path: "/danh-van", expectText: /Đánh Vần/i },
   { path: "/hear-write", expectText: /Hear|Write|vần|combo/i },
   { path: "/progress", expectText: /progress|star|practice|Profile/i },
-  { path: "/settings", expectText: /setting|course|English|Vietnamese/i },
+  { path: "/settings", expectText: /Settings|Large text|Sound effects/i },
   { path: "/sing", expectText: /Sing|karaoke|song/i },
   { path: "/studio/a/hear", expectText: /Hear|Listen|a/i },
   { path: "/alphabet", expectText: /Bảng chữ cái|Alphabet|Start Alphabet|29-letter/i },

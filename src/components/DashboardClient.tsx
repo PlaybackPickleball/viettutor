@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
 import { browserStore } from "@/lib/experience/store";
+import { ENGLISH_COURSE_ENABLED } from "@/lib/experience/englishCourse";
 import {
   needsHomePathChooser,
   resolveHomePrimary,
@@ -123,16 +124,18 @@ export function DashboardClient() {
         <div className="relative z-[1]">
           <div className="flex items-start justify-between gap-3">
             <BrandMark size="lg" href={undefined} />
-            <Link
-              href="/welcome"
-              className="shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-ink/70 ring-1 ring-[#e8d9c8] transition hover:bg-paper"
-              aria-label="Switch course"
-            >
-              Switch course
-              <span className="mt-0.5 block text-[10px] font-normal text-ink/45" lang="vi">
-                Đổi khóa học
-              </span>
-            </Link>
+            {ENGLISH_COURSE_ENABLED ? (
+              <Link
+                href="/welcome"
+                className="shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-ink/70 ring-1 ring-[#e8d9c8] transition hover:bg-paper"
+                aria-label="Switch course"
+              >
+                Switch course
+                <span className="mt-0.5 block text-[10px] font-normal text-ink/45" lang="vi">
+                  Đổi khóa học
+                </span>
+              </Link>
+            ) : null}
           </div>
           <p className="mt-6 font-display text-3xl text-ink">ẤMi Viet</p>
           <p className="mt-1 text-ink/55">Southern Vietnamese · cream & coral</p>

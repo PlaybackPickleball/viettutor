@@ -15,6 +15,7 @@ import {
   markViOnboardingSkippedForReturner,
 } from "@/lib/viOnboarding";
 import { WelcomeScreen } from "./WelcomeScreen";
+import { ENGLISH_COURSE_ENABLED } from "@/lib/experience/englishCourse";
 
 type Mode = "loading" | "welcome" | "vi" | "error";
 
@@ -48,7 +49,7 @@ export function HomeSwitch() {
         setMode("welcome");
         return;
       }
-      if (record.active === "vi_to_en") {
+      if (ENGLISH_COURSE_ENABLED && record.active === "vi_to_en") {
         router.replace("/en");
         return;
       }

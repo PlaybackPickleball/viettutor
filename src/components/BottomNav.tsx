@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { browserStore, loadCourse } from "@/lib/experience/store";
 import { continueTarget, loadEnglishProgress } from "@/lib/english/progress";
+import { ENGLISH_COURSE_ENABLED } from "@/lib/experience/englishCourse";
 
 function SingIcon({ active }: { active?: boolean }) {
   return (
@@ -42,7 +43,8 @@ export function BottomNav() {
     return null;
   }
 
-  const english = path.startsWith("/en") || course === "vi_to_en";
+  const english =
+    ENGLISH_COURSE_ENABLED && (path.startsWith("/en") || course === "vi_to_en");
   const items = english
     ? [
         { href: "/en", label: "Trang chủ", icon: HomeIcon, match: (p: string) => p === "/en" },

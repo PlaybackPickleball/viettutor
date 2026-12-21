@@ -83,7 +83,7 @@ export function ViOnboardingFlow() {
             Continue
           </button>
           <Link href="/welcome" className="teacher-btn-secondary mt-3 block w-full text-center">
-            Back · course select
+            Back
           </Link>
         </section>
       ) : null}
@@ -214,7 +214,7 @@ export function ViOnboardingFlow() {
       ) : null}
 
       <Link href="/welcome" className="mt-6 text-center text-sm text-ink/45 underline">
-        Back to course select
+        Back
       </Link>
     </div>
   );
