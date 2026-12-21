@@ -16,7 +16,6 @@ import {
 } from "@/lib/viOnboarding";
 import { WelcomeScreen } from "./WelcomeScreen";
 import { ENGLISH_COURSE_ENABLED } from "@/lib/experience/englishCourse";
-import { keyboardSetupSettled } from "@/lib/keyboard/store";
 
 type Mode = "loading" | "welcome" | "vi" | "error";
 
@@ -34,7 +33,7 @@ export function HomeSwitch() {
         setMode("vi");
         return;
       }
-      router.replace(keyboardSetupSettled() ? "/onboarding" : "/keyboard?next=/onboarding");
+      router.replace("/onboarding");
       return;
     }
     setMode("vi");
@@ -60,7 +59,7 @@ export function HomeSwitch() {
           setMode("vi");
           return;
         }
-        router.replace(keyboardSetupSettled() ? "/onboarding" : "/keyboard?next=/onboarding");
+        router.replace("/onboarding");
         return;
       }
       setMode("vi");

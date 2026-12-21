@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Fraunces, Mali } from "next/font/google";
 import { BottomNav } from "@/components/BottomNav";
 import { GetStartedGuide } from "@/components/GetStartedGuide";
+import { KeyboardGuideReturnFocus } from "@/components/keyboard/KeyboardGuideReturnFocus";
 import { TextSizeBoot } from "@/components/english/TextSizeBoot";
 import "./globals.css";
 
@@ -39,6 +40,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${display.variable} ${sans.variable} ${hand.variable} antialiased`}>
         <TextSizeBoot />
+        <KeyboardGuideReturnFocus />
         {children}
         <GetStartedGuide />
         <BottomNav />

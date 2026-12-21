@@ -9,7 +9,7 @@ const ROUTES: { path: string; expectText: RegExp }[] = [
   { path: "/dau-thanh/ngang", expectText: /ngang|ma|Listen|tone/i },
   { path: "/learn/u2-l01", expectText: /tone|Six|locked|Meet|ba|Sáu/i },
   { path: "/practice", expectText: /Practice|Hear|Speak|Review|Typing/i },
-  { path: "/keyboard", expectText: /set up your Vietnamese keyboard/i },
+  { path: "/keyboard", expectText: /Type in Vietnamese|Set up Vietnamese typing/i },
   { path: "/keyboard/telex", expectText: /Learn Vietnamese Typing|Special letters/i },
   { path: "/profile", expectText: /Profile|Progress|Streak/i },
   { path: "/danh-van", expectText: /Đánh Vần/i },

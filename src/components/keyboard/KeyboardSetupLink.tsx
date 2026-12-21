@@ -1,10 +1,16 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 /** Small permanent entry from a typing exercise back to keyboard setup. */
 export function KeyboardSetupLink() {
+  const pathname = usePathname() || "/";
+  const from = pathname.startsWith("/keyboard") ? "/" : pathname;
   return (
     <Link
-      href="/keyboard"
+      href={`/keyboard?from=${encodeURIComponent(from)}`}
+      data-keyboard-guide-entry=""
       aria-label="Keyboard setup"
       title="Keyboard setup"
       className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-soft text-ink ring-1 ring-[#e8d9c8]"

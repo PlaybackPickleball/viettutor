@@ -27,7 +27,7 @@ export function TelexTutorialClient() {
         Telex uses ordinary letter keys to make Vietnamese vowels and tone marks. Turn on a
         Vietnamese Telex keyboard, then practice here.
       </p>
-      <Link href="/keyboard" className="teacher-btn-secondary mt-4 min-h-12 w-full text-center">
+      <Link href="/keyboard?from=/keyboard/telex" className="teacher-btn-secondary mt-4 min-h-12 w-full text-center">
         Keyboard setup
       </Link>
 

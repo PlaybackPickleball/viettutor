@@ -112,7 +112,7 @@ export function TypingExerciseCard({ exercise, indexLabel, onPassed, continueLab
         </p>
       ) : null}
       {rawTelex ? (
-        <Link href="/keyboard" className="mt-2 inline-flex min-h-12 items-center text-sm font-medium text-coral underline-offset-2 hover:underline">
+        <Link href="/keyboard?from=/keyboard/telex" className="mt-2 inline-flex min-h-12 items-center text-base font-medium text-coral underline-offset-2 hover:underline">
           Open keyboard setup
         </Link>
       ) : null}

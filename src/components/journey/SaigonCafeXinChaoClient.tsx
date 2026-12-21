@@ -263,6 +263,13 @@ export function SaigonCafeXinChaoClient() {
               >
                 Prefer to type instead
               </button>
+              <Link
+                href="/keyboard?from=/learn/u1-l01"
+                data-keyboard-guide-entry=""
+                className="mt-2 inline-flex min-h-12 items-center text-base font-medium text-coral underline-offset-2 hover:underline"
+              >
+                Set up Vietnamese typing
+              </Link>
             </>
           ) : (
             <>
@@ -291,6 +298,13 @@ export function SaigonCafeXinChaoClient() {
                   autoFocus
                 />
               </label>
+              <Link
+                href="/keyboard?from=/learn/u1-l01"
+                data-keyboard-guide-entry=""
+                className="inline-flex min-h-12 items-center text-base font-medium text-coral underline-offset-2 hover:underline"
+              >
+                Set up Vietnamese typing
+              </Link>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"

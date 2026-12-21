@@ -55,7 +55,7 @@ function Key({
       type="button"
       disabled={disabled}
       lang="vi"
-      className="min-w-[2rem] rounded-lg bg-paper px-2 py-1 font-hand text-lg text-ink ring-1 ring-[#e8d9c8] transition hover:bg-coral/10 disabled:opacity-40"
+      className="min-h-12 min-w-12 rounded-lg bg-paper px-2 py-1 font-hand text-lg text-ink ring-1 ring-[#e8d9c8] transition hover:bg-coral/10 disabled:opacity-40"
       onClick={() => onInsert(ch)}
     >
       {ch}
@@ -66,7 +66,7 @@ function Key({
 export function ViDiacriticHelper({ onInsert, disabled }: Props) {
   return (
     <details className="mt-2">
-      <summary className="cursor-pointer text-[11px] text-ink/50">
+      <summary className="flex min-h-12 cursor-pointer items-center text-base text-ink/70">
         Vietnamese letters
       </summary>
       <p className="mt-2 text-[11px] text-ink/40">Tap to insert</p>
