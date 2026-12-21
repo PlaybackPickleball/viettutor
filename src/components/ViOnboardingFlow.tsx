@@ -11,6 +11,7 @@ import {
   canLeaveViGoals,
   completeViOnboarding,
   toggleViGoal,
+  viOnboardingStartHref,
   type ViGoalId,
   type ViLevelId,
 } from "@/lib/viOnboarding";
@@ -34,13 +35,7 @@ export function ViOnboardingFlow() {
       goals,
       level,
     });
-    // Clear path to a first playable lesson (guided Discover or Đánh Vần Foundations).
-    const first = goals.includes("songs")
-      ? "/sing"
-      : goals.includes("alphabet") || goals.length === 0
-        ? "/learn/u1-l01"
-        : "/danh-van/path/w0-l01";
-    router.push(first);
+    router.push(viOnboardingStartHref(goals));
   }
 
   async function testMic() {

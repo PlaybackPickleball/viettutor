@@ -54,7 +54,7 @@ describe("alphabet coach honesty", () => {
   });
 
   it("labels unreviewed / TTS audio clearly", () => {
-    expect(audioStatusLabel("tts_fallback")).toMatch(/not a verified/i);
+    expect(audioStatusLabel("tts_fallback")).toBe("Synthetic voice");
     expect(audioStatusLabel("native_unreviewed")).toMatch(/pending/i);
   });
 });

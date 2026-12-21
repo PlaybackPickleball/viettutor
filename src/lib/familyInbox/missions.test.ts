@@ -26,9 +26,22 @@ describe("family inbox missions", () => {
     const dinner = getInboxMission("dinner-ma")!;
     expect(gradeInboxReply(dinner, ["Dạ,", "con", "ăn", "rồi."], "").kind).toBe("script");
     expect(gradeInboxReply(dinner, ["Con", "ăn", "rồi."], "").kind).toBe("meaning");
+    const notYet = gradeInboxReply(dinner, [], "Dạ, con chưa ăn.");
+    expect(notYet.ok).toBe(true);
+    expect(notYet.reactionEn).toMatch(/Nhớ ăn/);
+    const eating = gradeInboxReply(dinner, ["Con", "đang", "ăn."], "");
+    expect(eating.ok).toBe(true);
+    expect(eating.reactionEn).toMatch(/ngon miệng/);
     const miss = gradeInboxReply(dinner, [], "con an roi");
     expect(miss.ok).toBe(false);
     expect(miss.tipEn).toMatch(/ă/);
+  });
+
+  it("does not mark the correct vowel before the learner answers", () => {
+    const dinner = getInboxMission("dinner-ma")!;
+    expect(dinner.decode.choices.some((choice) => /correct here/i.test(choice.glossEn ?? ""))).toBe(
+      false,
+    );
   });
 
   it("hints vowel and tone separately for về miss", () => {
@@ -38,7 +51,7 @@ describe("family inbox missions", () => {
   });
 
   it("normalizes replies for meaning compare", () => {
-    expect(normalizeInboxReply("  Dạ,  con ăn rồi. ")).toBe("dạ, con ăn rồi");
+    expect(normalizeInboxReply("  Dạ,  con ăn rồi. ")).toBe("dạ con ăn rồi");
   });
 
   it("keeps progress additive with delayed review and no double-complete churn", () => {

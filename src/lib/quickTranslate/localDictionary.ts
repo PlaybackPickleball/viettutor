@@ -57,7 +57,7 @@ function audioLabel(status: AudioStatus): string {
     case "native_unreviewed":
       return "Native clip · pending Southern teacher review";
     case "tts_fallback":
-      return "Synthetic / fallback voice · not a verified Southern teaching take";
+      return "Synthetic voice";
     case "missing":
       return "Audio unavailable";
   }
@@ -124,7 +124,7 @@ function curatedEntries(): LexEntry[] {
       id: "curated:dinner-ask",
       kind: "sentence",
       vi: "Con ăn cơm chưa?",
-      en: "Have you eaten yet, kid?",
+      en: "Have you eaten yet?",
       audio: ttsClip("Con ăn cơm chưa?"),
       enAliases: [
         "have you eaten yet",
@@ -132,7 +132,58 @@ function curatedEntries(): LexEntry[] {
         "have you eaten",
         "did you eat yet",
         "did you eat yet?",
+        "have you eaten yet, kid?",
       ],
+      viAliases: [
+        "Má ăn cơm chưa?",
+        "Ba ăn cơm chưa?",
+        "Bạn ăn cơm chưa?",
+        "Chị ăn cơm chưa?",
+        "Anh ăn cơm chưa?",
+        "Em ăn cơm chưa?",
+      ],
+      byContext: {
+        family: {
+          vi: "Con ăn cơm chưa?",
+          en: "Have you eaten yet?",
+          note: "Family is ambiguous. This line is a parent speaking to their child. Pick who you are talking to for Má, Ba, or a friend.",
+        },
+        child: {
+          vi: "Con ăn cơm chưa?",
+          en: "Have you eaten yet?",
+          note: "Parent to child: con addresses the child, including an adult child.",
+        },
+        mother: {
+          vi: "Má ăn cơm chưa?",
+          en: "Have you eaten yet, Má?",
+          note: "Child speaking to mother.",
+        },
+        father: {
+          vi: "Ba ăn cơm chưa?",
+          en: "Have you eaten yet, Ba?",
+          note: "Child speaking to father.",
+        },
+        friend: {
+          vi: "Bạn ăn cơm chưa?",
+          en: "Have you eaten yet?",
+          note: "Peer: Bạn ăn cơm chưa? Casual speech can drop Bạn.",
+        },
+        chi: {
+          vi: "Chị ăn cơm chưa?",
+          en: "Have you eaten yet?",
+          note: "Older woman addressed as chị. Do not infer this from a name.",
+        },
+        anh: {
+          vi: "Anh ăn cơm chưa?",
+          en: "Have you eaten yet?",
+          note: "Older man addressed as anh. Do not infer this from a name.",
+        },
+        em: {
+          vi: "Em ăn cơm chưa?",
+          en: "Have you eaten yet?",
+          note: "Younger person addressed as em. Do not infer this from a name.",
+        },
+      },
     },
     {
       id: "curated:already-ate",

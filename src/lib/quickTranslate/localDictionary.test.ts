@@ -33,6 +33,27 @@ describe("quickTranslate local dictionary", () => {
     expect(hit.translation.toLowerCase()).toMatch(/eaten|eat/);
   });
 
+  it("changes Have you eaten yet? when the addressee changes", () => {
+    const child = lookupLocal({
+      text: "Have you eaten yet?",
+      direction: "en_to_vi",
+      context: "child",
+    });
+    const mother = lookupLocal({
+      text: "Have you eaten yet?",
+      direction: "en_to_vi",
+      context: "mother",
+    });
+    const friend = lookupLocal({
+      text: "Have you eaten yet?",
+      direction: "en_to_vi",
+      context: "friend",
+    });
+    expect(child.ok && child.translation).toBe("Con ăn cơm chưa?");
+    expect(mother.ok && mother.translation).toBe("Má ăn cơm chưa?");
+    expect(friend.ok && friend.translation).toBe("Bạn ăn cơm chưa?");
+  });
+
   it("applies To family context for I already ate", () => {
     const hit = lookupLocal({
       text: "I already ate",

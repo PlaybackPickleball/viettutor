@@ -102,8 +102,7 @@ export const ListenControls = forwardRef<ListenControlsHandle, Props>(
           </button>
         </div>
         <p className="text-xs text-ink/40">
-          Native Southern recording when verified; otherwise AI TTS or browser speech — never a silent
-          “verified” fake.
+          Plays a Southern recording when one is available. Otherwise it uses a synthetic voice.
         </p>
         {error ? (
           <p className="text-sm text-amber" role="alert">

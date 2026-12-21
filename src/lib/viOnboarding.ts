@@ -103,6 +103,15 @@ export function completeViOnboarding(
   });
 }
 
+/** First playable destination after Vietnamese setup. Family wins over letter drills. */
+export function viOnboardingStartHref(goals: ViGoalId[]): string {
+  if (goals.includes("songs") && !goals.includes("family")) return "/sing";
+  if (goals.includes("family")) return "/family-inbox/m/dinner-ma";
+  if (goals.includes("travel")) return "/learn/u1-l01";
+  if (goals.includes("alphabet") || goals.length === 0) return "/learn/u1-l01";
+  return "/danh-van/path/w0-l01";
+}
+
 /** Skip setup when a returning learner already has alphabet or Đánh Vần stamps. */
 export function markViOnboardingSkippedForReturner() {
   saveViOnboarding({

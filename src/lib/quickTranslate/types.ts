@@ -3,7 +3,17 @@
 export type TranslateDirection = "en_to_vi" | "vi_to_en";
 
 /** Optional register — never guess who someone is; only apply when the learner picks one. */
-export type TranslateContext = "neutral" | "family" | "friend" | "polite";
+export type TranslateContext =
+  | "neutral"
+  | "family"
+  | "friend"
+  | "polite"
+  | "child"
+  | "mother"
+  | "father"
+  | "chi"
+  | "anh"
+  | "em";
 
 export type AudioStatus =
   | "native_reviewed"
@@ -52,10 +62,15 @@ export type QuickTranslateResponse = QuickTranslateHit | QuickTranslateMiss;
 
 export const QT_MAX_CHARS = 160;
 export const QT_CONTEXT_LABELS: Record<
-  Exclude<TranslateContext, "neutral">,
+  Exclude<TranslateContext, "neutral" | "family">,
   { en: string; hint: string }
 > = {
-  family: { en: "To family", hint: "Warm family register (e.g. con / Má) when it fits." },
-  friend: { en: "To a friend", hint: "Casual with a friend — no family titles invented." },
+  child: { en: "To my child", hint: "A parent speaking to their child uses con." },
+  mother: { en: "To Má", hint: "Speaking to your mother: Má ăn cơm chưa?" },
+  father: { en: "To Ba", hint: "Speaking to your father: Ba ăn cơm chưa?" },
+  friend: { en: "To a friend", hint: "Casual with a friend — Bạn ăn cơm chưa?" },
+  chi: { en: "To chị", hint: "An older woman addressed as chị." },
+  anh: { en: "To anh", hint: "An older man addressed as anh." },
+  em: { en: "To em", hint: "A younger person addressed as em." },
   polite: { en: "Polite", hint: "Polite / soft register without guessing who they are." },
 };
