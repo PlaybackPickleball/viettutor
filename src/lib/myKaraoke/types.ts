@@ -74,6 +74,11 @@ export type MyKaraokeSongMeta = {
   lyricRevision?: string;
   /** After a successful translate, learner can hide the English layers. */
   showEnglish?: boolean;
+  /**
+   * Extra lyric shift in milliseconds.
+   * Positive = lyrics highlight earlier relative to the audio.
+   */
+  lyricOffsetMs?: number;
 };
 
 export const MY_KARAOKE_ID_PREFIX = "my-";

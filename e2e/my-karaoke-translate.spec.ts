@@ -210,18 +210,80 @@ test.describe("Imported karaoke translation", () => {
 
   test("import screen offers LRCLIB and the translation question", async ({ page }) => {
     await page.goto("/sing/my/new");
-    await expect(page.getByLabel("Search LRCLIB")).toBeVisible();
-    await page.getByLabel("Title").fill("Bài kiểm tra");
-    await page.locator("textarea").first().fill("Anh nhớ em mỗi ngày\nMở đầu");
-    await page.getByRole("button", { name: "Build editable lines" }).click();
+    await page.getByLabel("Song title").fill("Bài kiểm tra");
+    await page.locator("#mk-lyrics").fill("Anh nhớ em mỗi ngày\nMở đầu");
+    await page.getByRole("button", { name: "Use these lyrics" }).click();
+    await expect(page.getByText("Your lyrics are ready!")).toBeVisible();
     await page.getByLabel(/permission to use/i).check();
-    await page.getByRole("button", { name: "Save & open" }).click();
-    await expect(page.getByText("Would you like to translate this song?")).toBeVisible({
-      timeout: 15_000,
-    });
-    await page.getByRole("button", { name: "Continue without translation" }).click();
+    await page.getByRole("button", { name: "Preview karaoke" }).click();
     await expect(page.getByRole("button", { name: "✨ Translate this song" })).toBeVisible({
       timeout: 15_000,
     });
+  });
+
+  test("find lyrics section keeps external links and restores the draft", async ({ page }) => {
+    await page.route("https://lrclib.net/api/search**", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "access-control-allow-origin": "*" },
+        body: JSON.stringify([
+          {
+            id: 9,
+            trackName: "Ngày Mai",
+            artistName: "Tóc Tiên",
+            albumName: "Ngày Mai",
+            duration: 2,
+            plainLyrics: "Ngày mai",
+            syncedLyrics: "[00:00.00]Ngày mai\n[00:01.00]em về",
+          },
+        ]),
+      });
+    });
+
+    await page.goto("/sing/my/new");
+    const wav = Buffer.from(
+      "RIFF$\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00@\x1f\x00\x00@\x1f\x00\x00\x01\x00\x08\x00data\x00\x00\x00\x00",
+      "binary",
+    );
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: "Toc Tien - Ngay Mai.wav",
+      mimeType: "audio/wav",
+      buffer: wav,
+    });
+    await expect(page.getByRole("heading", { name: "Find your lyrics" })).toBeVisible({
+      timeout: 15_000,
+    });
+    const lrclib = page.getByRole("link", { name: /Search LRCLIB/ });
+    await expect(lrclib).toHaveAttribute("href", "https://lrclib.net/");
+    await expect(lrclib).toHaveAttribute("target", "_blank");
+    await expect(page.getByRole("link", { name: /Search Lyricsify/ })).toHaveAttribute(
+      "href",
+      "https://www.lyricsify.com/",
+    );
+    await page.getByLabel("Song title").fill("Ngày Mai");
+    await page.getByLabel("Artist").fill("Tóc Tiên");
+    await page.getByRole("button", { name: "Find lyrics" }).click();
+    await expect(page.getByText("Synced lyrics available")).toBeVisible();
+    await page.getByRole("button", { name: "Use these lyrics" }).first().click();
+    await expect(page.getByText("Your lyrics are ready!")).toBeVisible();
+    await expect(page.getByText("Ngày mai", { exact: true })).toBeVisible();
+    await expect(page.locator("#mk-lyrics")).toHaveValue(/Ngày mai/);
+
+    await page.reload();
+    await expect(page.getByLabel("Song title")).toHaveValue("Ngày Mai");
+    await expect(page.getByText("Audio: Toc Tien - Ngay Mai.wav")).toBeVisible({ timeout: 10_000 });
+  });
+
+  test("uploads an LRC file and keeps timestamps", async ({ page }) => {
+    await page.goto("/sing/my/new");
+    await page.locator('input[accept=".lrc,.txt,text/plain"]').setInputFiles({
+      name: "song.lrc",
+      mimeType: "text/plain",
+      buffer: Buffer.from("[00:01.20]Ngày mai\n[00:04.00]em về\n", "utf8"),
+    });
+    await expect(page.getByText("Your lyrics are ready!")).toBeVisible();
+    await expect(page.getByText("1.2s")).toBeVisible();
+    await expect(page.getByText("Timestamps are ready.")).toBeVisible();
   });
 });
