@@ -13,6 +13,8 @@ export async function chatJson(args: {
   user: string;
   imageDataUrl?: string;
   maxTokens?: number;
+  /** Optional JSON schema. Falls back to json_object if the model rejects it. */
+  jsonSchema?: { name: string; schema: Record<string, unknown> };
 }): Promise<{ ok: true; data: unknown } | { ok: false; message: string }> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) {
@@ -30,23 +32,43 @@ export async function chatJson(args: {
     });
   }
 
-  const res = await fetch(`${base}/chat/completions`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.2,
-      max_tokens: args.maxTokens ?? 1200,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: args.system },
-        { role: "user", content: userContent },
-      ],
-    }),
-  });
+  const messages = [
+    { role: "system", content: args.system },
+    { role: "user", content: userContent },
+  ];
+
+  async function complete(responseFormat: Record<string, unknown>) {
+    return fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.2,
+        max_tokens: args.maxTokens ?? 1200,
+        response_format: responseFormat,
+        messages,
+      }),
+    });
+  }
+
+  let res = args.jsonSchema
+    ? await complete({
+        type: "json_schema",
+        json_schema: {
+          name: args.jsonSchema.name,
+          strict: true,
+          schema: args.jsonSchema.schema,
+        },
+      })
+    : await complete({ type: "json_object" });
+
+  if (!res.ok && args.jsonSchema && (res.status === 400 || res.status === 404)) {
+    await res.text().catch(() => "");
+    res = await complete({ type: "json_object" });
+  }
 
   if (!res.ok) {
     // Do not forward provider response bodies to clients (may contain internals).

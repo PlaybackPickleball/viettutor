@@ -19,15 +19,19 @@ import {
 } from "@/lib/myKaraoke/autoTranslateClient";
 import {
   lineHasDisplayEnglish,
+  linesNeedingTranslate,
   songHasAnyEnglish,
   songHasMachineEnglish,
   stripIncompleteEnglish,
 } from "@/lib/myKaraoke/applyTranslate";
-import { linePhraseGlosses, lyricTokensForLine, phraseTextForGloss } from "@/lib/myKaraoke/glossAlign";
 import {
-  hasSeenTranslateNotice,
-  markTranslateNoticeSeen,
-} from "@/lib/myKaraoke/translateCache";
+  loadDisplayPrefs,
+  saveDisplayPrefs,
+  type MyKaraokeDisplayPrefs,
+} from "@/lib/myKaraoke/displayPrefs";
+import { takeTranslateConsent } from "@/lib/myKaraoke/translateIntent";
+import { ensureVocabSaved, findVocabByExpression } from "@/lib/vocab/store";
+import { linePhraseGlosses, lyricTokensForLine, phraseTextForGloss } from "@/lib/myKaraoke/glossAlign";
 import { myKaraokeToKaraokeSong } from "@/lib/myKaraoke/toKaraokeSong";
 import { phraseGlosses } from "@/lib/karaoke/engine";
 import type { LyricToken } from "@/lib/karaoke/types";
@@ -81,6 +85,18 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
   const [translateFailed, setTranslateFailed] = useState(false);
   const [showTranslateNotice, setShowTranslateNotice] = useState(false);
   const [showEnglish, setShowEnglish] = useState(true);
+  const [displayPrefs, setDisplayPrefs] = useState<MyKaraokeDisplayPrefs>({
+    vietnamese: true,
+    words: true,
+    sentence: true,
+  });
+  const [translateProgress, setTranslateProgress] = useState<string | null>(null);
+  const [editingTranslationId, setEditingTranslationId] = useState<string | null>(null);
+  const [editingLyricId, setEditingLyricId] = useState<string | null>(null);
+  const [saveNote, setSaveNote] = useState<string | null>(null);
+  const resumeAfterWord = useRef(false);
+  const [autoTranslate, setAutoTranslate] = useState(false);
+  const [regenerateNext, setRegenerateNext] = useState(false);
   const [selected, setSelected] = useState<{
     word: string;
     lineId: string;
@@ -121,6 +137,10 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
     }
     setSong(nextSong);
     setShowEnglish(nextSong.showEnglish !== false);
+    setDisplayPrefs(loadDisplayPrefs());
+    if (takeTranslateConsent(songId) && linesNeedingTranslate(nextSong.lines).length) {
+      setAutoTranslate(true);
+    }
     setSyncIndex(nextUnsyncedIndex(nextSong.lines));
     setMode(nextSong.hasTiming ? "sing" : "sync");
     setTranslateNote(null);
@@ -146,6 +166,14 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
       revokeLocalObjectUrl(playbackUrl);
     };
   }, [playbackUrl]);
+
+  useEffect(() => {
+    if (!autoTranslate || !song || translateBusy) return;
+    setAutoTranslate(false);
+    void runTranslate();
+    // Consent was recorded on the import screen for this song.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoTranslate, song]);
 
   const lines = song?.lines ?? [];
   const activeLine = useMemo(
@@ -278,7 +306,12 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
   }
 
   function onTapWord(word: string, line: MyKaraokeLine, glossEn?: string) {
+    if (playing) {
+      resumeAfterWord.current = true;
+      setPlaying(false);
+    }
     const meaning = meaningForTap(word, glossEn);
+    setSaveNote(null);
     setSelected({
       word,
       lineId: line.id,
@@ -293,31 +326,46 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
     );
   }
 
-  async function hearSelection(text: string) {
+  async function hearSelection(text: string, slow = false) {
     setMuted(true);
-    const result = await hearMyKaraokeText(text);
+    const result = await hearMyKaraokeText(text, { slow });
     setVoiceInfo(result);
     setMuted(false);
   }
 
-  async function runTranslate() {
+  async function runTranslate(opts?: { regenerate?: boolean }) {
     if (!song || translateBusy) return;
     setTranslateFailed(false);
     setTranslateBusy(true);
-    setTranslateNote("Translating lyrics… playback can continue.");
+    setTranslateProgress("Preparing your song…");
+    setTranslateNote("Preparing your song…");
     try {
       const tr = await requestMyKaraokeTranslate({
         songId,
-        lines,
-        onProgress: (done, total) => {
-          setTranslateNote(`Translating lyrics… ${Math.min(done, total)} / ${total}`);
+        lines: getMyKaraokeSong(songId)?.lines ?? lines,
+        consent: true,
+        regenerate: opts?.regenerate,
+        onProgress: (completed, total, phase) => {
+          const label =
+            phase === "Translating lyrics…"
+              ? `Translating lyrics… ${completed} of ${total} lines completed`
+              : phase;
+          setTranslateProgress(label);
+          setTranslateNote(label);
+        },
+        onBatch: (nextLines) => {
+          const updated = updateMyKaraokeLines(songId, nextLines);
+          if (updated) setSong(updated);
         },
       });
       if (!tr.ok) {
+        if (tr.lines.some((line) => line.textEn || line.phraseGlosses?.length)) {
+          persistLines(tr.lines);
+        }
         setTranslateFailed(true);
         setTranslateNote(
           tr.detail ||
-            "Translation isn’t available right now. Original lyrics still play — tap Retry.",
+            "Translation isn’t available right now. Finished lines stay saved — tap Retry.",
         );
         return;
       }
@@ -329,30 +377,40 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
       });
       setSong(updated);
       setShowEnglish(true);
-      setTranslateNote(
-        tr.fromCache
-          ? "Loaded the saved translation for this lyric revision."
-          : "Machine translated.",
-      );
+      setTranslateNote(tr.fromCache ? "Loaded the saved translation." : "Your song is ready!");
     } finally {
       setTranslateBusy(false);
+      setTranslateProgress(null);
     }
   }
 
   function onTranslateClick() {
     if (!song) return;
-    if (songHasMachineEnglish(lines) && !translateFailed) {
-      const next = !showEnglish;
-      setShowEnglish(next);
-      const updated = upsertMyKaraokeSong({ ...song, showEnglish: next });
-      setSong(updated);
+    setShowTranslateNotice(true);
+  }
+
+  function setPref<K extends keyof MyKaraokeDisplayPrefs>(key: K, value: boolean) {
+    const next = { ...displayPrefs, [key]: value };
+    setDisplayPrefs(next);
+    saveDisplayPrefs(next);
+  }
+
+  function removeTranslations() {
+    if (!window.confirm("Remove English translations from this song? Lyrics and timing stay.")) {
       return;
     }
-    if (!hasSeenTranslateNotice()) {
-      setShowTranslateNotice(true);
-      return;
-    }
-    void runTranslate();
+    persistLines(
+      lines.map((line) => ({
+        ...line,
+        textEn: line.translationSource === "manual" ? line.textEn : "",
+        translationSource: line.translationSource === "manual" ? "manual" : "none",
+        phraseGlosses: undefined,
+        wordGlosses: undefined,
+        wordContexts: undefined,
+        phraseMeanings: undefined,
+      })),
+    );
+    setTranslateNote("Translations removed. Original lyrics are unchanged.");
   }
 
   async function onReplaceAudio(file: File | null) {
@@ -598,20 +656,94 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
           <p className="quiet-label">
             {mode === "sing" ? "Sing along · lyrics follow audio" : "Lyrics"}
           </p>
-          <button
-            type="button"
-            className="text-xs text-coral underline-offset-2 hover:underline disabled:opacity-50"
-            disabled={translateBusy}
-            onClick={onTranslateClick}
-          >
-            {translateBusy
-              ? "Translating…"
-              : songHasMachineEnglish(lines) && !translateFailed
-                ? showEnglish
-                  ? "Hide English"
-                  : "Show English"
-                : "Translate to English"}
-          </button>
+          {!songHasAnyEnglish(lines) ? (
+            <button
+              type="button"
+              className="text-xs text-coral underline-offset-2 hover:underline disabled:opacity-50"
+              disabled={translateBusy}
+              onClick={onTranslateClick}
+            >
+              {translateBusy ? "Translating…" : "✨ Translate this song"}
+            </button>
+          ) : null}
+        </div>
+        {songHasAnyEnglish(lines) ? (
+          <fieldset className="mt-3 flex flex-col gap-1 text-sm text-ink/70">
+            <legend className="sr-only">Translation display</legend>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={displayPrefs.vietnamese}
+                onChange={(e) => setPref("vietnamese", e.target.checked)}
+              />
+              Vietnamese lyrics
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={displayPrefs.words}
+                onChange={(e) => setPref("words", e.target.checked)}
+              />
+              Word-by-word translation
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={displayPrefs.sentence}
+                onChange={(e) => setPref("sentence", e.target.checked)}
+              />
+              Full sentence translation
+            </label>
+          </fieldset>
+        ) : null}
+        <div className="mt-2 flex flex-wrap gap-2 text-xs">
+          {linesNeedingTranslate(lines).length && songHasAnyEnglish(lines) ? (
+            <button
+              type="button"
+              className="text-coral underline-offset-2 hover:underline"
+              disabled={translateBusy}
+              onClick={onTranslateClick}
+            >
+              Translate missing lines
+            </button>
+          ) : null}
+          {songHasAnyEnglish(lines) ? (
+            <>
+              <button
+                type="button"
+                className="text-coral underline-offset-2 hover:underline"
+                disabled={translateBusy}
+                onClick={() => {
+                  const manual = lines.some((line) => line.translationSource === "manual");
+                  if (
+                    manual &&
+                    !window.confirm(
+                      "Regenerate machine translations? Manually corrected lines stay unless you edit them.",
+                    )
+                  ) {
+                    return;
+                  }
+                  if (
+                    !manual &&
+                    !window.confirm("Regenerate the translation for this song?")
+                  ) {
+                    return;
+                  }
+                  setRegenerateNext(true);
+                  setShowTranslateNotice(true);
+                }}
+              >
+                Regenerate translation
+              </button>
+              <button
+                type="button"
+                className="text-coral underline-offset-2 hover:underline"
+                onClick={removeTranslations}
+              >
+                Remove translation
+              </button>
+            </>
+          ) : null}
         </div>
         <p className="mt-1 text-xs text-ink/45">
           {mode === "sing"
@@ -620,33 +752,39 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
         </p>
         {showTranslateNotice ? (
           <div className="ami-card mt-3 px-3 py-3 text-sm text-ink/70">
-            <p>
-              Lyric text, not the audio file, is sent to the translation service. Playback can
-              continue while English is prepared.
+            <p className="font-medium text-ink">Would you like to translate this song?</p>
+            <p className="mt-2">
+              Only your lyrics will be sent for translation. Your music stays on your device.
             </p>
-            <div className="mt-2 flex gap-2">
+            <div className="mt-2 flex flex-col gap-2">
               <button
                 type="button"
-                className="teacher-btn-primary flex-1 py-2 text-sm"
+                className="teacher-btn-primary w-full py-2 text-sm"
                 onClick={() => {
-                  markTranslateNoticeSeen();
                   setShowTranslateNotice(false);
-                  void runTranslate();
+                  const regenerate = regenerateNext;
+                  setRegenerateNext(false);
+                  void runTranslate({ regenerate });
                 }}
               >
-                Translate lyrics
+                ✨ Translate to English
               </button>
               <button
                 type="button"
-                className="teacher-btn-secondary flex-1 py-2 text-sm"
-                onClick={() => setShowTranslateNotice(false)}
+                className="teacher-btn-secondary w-full py-2 text-sm"
+                onClick={() => {
+                  setShowTranslateNotice(false);
+                  setRegenerateNext(false);
+                }}
               >
-                Not now
+                Continue without translation
               </button>
             </div>
           </div>
         ) : null}
-        {translateNote ? <p className="mt-2 text-xs text-ink/55">{translateNote}</p> : null}
+        {translateProgress || translateNote ? (
+          <p className="mt-2 text-xs text-ink/55">{translateProgress || translateNote}</p>
+        ) : null}
         {translateFailed ? (
           <button
             type="button"
@@ -665,7 +803,10 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
               mode="learn"
               selectedId={selectedTokenId}
               speakingId={speakingTokenId}
-              showEnglish={showEnglish && songHasAnyEnglish(lines)}
+              showEnglish={songHasAnyEnglish(lines)}
+              showVietnamese={displayPrefs.vietnamese}
+              showWordGlosses={displayPrefs.words && songHasAnyEnglish(lines)}
+              showSentenceTranslation={displayPrefs.sentence && songHasAnyEnglish(lines)}
               machineTranslated={songHasMachineEnglish(lines)}
               tapHint="Tap a word or gloss to see the meaning in this line"
               onTapToken={(tok: LyricToken) => {
@@ -696,6 +837,78 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                 if (mk) void hearSelection(mk.textVi);
               }}
             />
+            <div className="mt-3 space-y-2">
+              {lines.map((line) => (
+                <div key={`edit-${line.id}`} className="text-xs text-ink/55">
+                  <button
+                    type="button"
+                    className="text-coral underline-offset-2 hover:underline"
+                    onClick={() =>
+                      setEditingLyricId(editingLyricId === line.id ? null : line.id)
+                    }
+                  >
+                    Edit lyric
+                  </button>
+                  {" · "}
+                  <button
+                    type="button"
+                    className="text-coral underline-offset-2 hover:underline"
+                    onClick={() =>
+                      setEditingTranslationId(
+                        editingTranslationId === line.id ? null : line.id,
+                      )
+                    }
+                  >
+                    Edit translation
+                  </button>
+                  {editingLyricId === line.id ? (
+                    <input
+                      className="ami-card mt-1 w-full px-2 py-1 text-sm"
+                      lang="vi"
+                      defaultValue={line.textVi}
+                      onFocus={() => {
+                        typingRef.current = true;
+                      }}
+                      onBlur={(e) => {
+                        typingRef.current = false;
+                        const textVi = e.target.value.normalize("NFC").trim();
+                        if (!textVi || textVi === line.textVi) return;
+                        persistLines(
+                          lines.map((row) => (row.id === line.id ? { ...row, textVi } : row)),
+                        );
+                        setTranslateNote(
+                          "That lyric changed. Its translation and neighboring context were cleared.",
+                        );
+                      }}
+                    />
+                  ) : null}
+                  {editingTranslationId === line.id ? (
+                    <input
+                      className="ami-card mt-1 w-full px-2 py-1 text-sm"
+                      defaultValue={line.textEn}
+                      onFocus={() => {
+                        typingRef.current = true;
+                      }}
+                      onBlur={(e) => {
+                        typingRef.current = false;
+                        const textEn = e.target.value.trim();
+                        persistLines(
+                          lines.map((row) =>
+                            row.id === line.id
+                              ? {
+                                  ...row,
+                                  textEn,
+                                  translationSource: textEn ? "manual" : "none",
+                                }
+                              : row,
+                          ),
+                        );
+                      }}
+                    />
+                  ) : null}
+                </div>
+              ))}
+            </div>
             {activeLine && activeLine.start != null ? (
               <div className="mt-3 flex flex-wrap gap-2 text-sm">
                 <button
@@ -753,7 +966,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                       </button>
                     ))}
                   </div>
-                  {showEnglish && line.textEn ? (
+                  {displayPrefs.sentence && line.textEn ? (
                     <p className="mt-1 text-sm text-ink/55">
                       {line.textEn}
                       {line.translationSource === "machine" ? (
@@ -898,10 +1111,42 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
             <p className="mt-1 text-sm text-ink/60">
               {selected.meaning || "No meaning for this line yet — add English under the lyric."}
             </p>
-            <p className="mt-1 text-[11px] text-ink/40">
-              Meaning source: {selected.meaningSource}
-              {selected.word.includes(" ") ? "" : ""}
-            </p>
+            {(() => {
+              const line = lines.find((l) => l.id === selected.lineId);
+              const tokens = line ? lyricTokensForLine(line) : [];
+              const idx = tokens.findIndex(
+                (w) => w.normalize("NFC") === selected.word.normalize("NFC"),
+              );
+              const context = idx >= 0 ? line?.wordContexts?.[idx] : "";
+              const phrase = line?.phraseMeanings?.find(
+                (p) => idx >= p.start && idx <= p.end,
+              );
+              const tone =
+                karaokeDoc?.lines
+                  .find((l) => l.id === selected.lineId)
+                  ?.tokens.find((tok) => tok.text === selected.word || selected.word.startsWith(tok.text))
+                  ?.toneMetadata.label ?? "";
+              return (
+                <>
+                  {context ? (
+                    <p className="mt-1 text-sm text-ink/55">In this lyric: {context}</p>
+                  ) : line?.textEn ? (
+                    <p className="mt-1 text-sm text-ink/55">In this lyric: {line.textEn}</p>
+                  ) : null}
+                  {phrase ? (
+                    <p className="mt-1 text-sm text-ink/70" lang="vi">
+                      Phrase: {phrase.text} — {phrase.meaning}
+                    </p>
+                  ) : null}
+                  {tone ? (
+                    <p className="mt-1 text-sm text-ink/55" lang="vi">
+                      Tone: {tone}
+                    </p>
+                  ) : null}
+                </>
+              );
+            })()}
+            {saveNote ? <p className="mt-1 text-xs text-ink/50">{saveNote}</p> : null}
             {voiceInfo ? (
               <p className="mt-2 text-xs text-ink/55">{voiceInfo.label}</p>
             ) : null}
@@ -943,13 +1188,52 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                 </div>
               ) : null;
             })()}
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
                 className="teacher-btn-secondary flex-1"
                 onClick={() => void hearSelection(selected.word)}
               >
-                Hear it
+                Normal pronunciation
+              </button>
+              <button
+                type="button"
+                className="teacher-btn-secondary flex-1"
+                onClick={() => void hearSelection(selected.word, true)}
+              >
+                Slow pronunciation
+              </button>
+              <button
+                type="button"
+                className="teacher-btn-secondary flex-1"
+                onClick={() => {
+                  const line = lines.find((l) => l.id === selected.lineId);
+                  try {
+                    ensureVocabSaved({
+                      expression: selected.word,
+                      meaningEn: selected.meaning || selected.word,
+                      originalSentence: line?.textVi || selected.word,
+                      sourceLessonId: `karaoke:${songId}`,
+                    });
+                    setSaveNote(
+                      findVocabByExpression(selected.word) ? "Saved on this device" : "Saved",
+                    );
+                  } catch {
+                    setSaveNote("Couldn’t save. Retry.");
+                  }
+                }}
+              >
+                {findVocabByExpression(selected.word) ? "Saved" : "Save vocabulary"}
+              </button>
+              <button
+                type="button"
+                className="teacher-btn-secondary flex-1"
+                onClick={() => {
+                  const line = lines.find((l) => l.id === selected.lineId);
+                  if (line) replayLine(line);
+                }}
+              >
+                Replay current lyric
               </button>
               <button
                 type="button"
@@ -960,9 +1244,13 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                   setSelectedTokenId(null);
                   setSpeakingTokenId(null);
                   setVoiceInfo(null);
+                  if (resumeAfterWord.current) {
+                    resumeAfterWord.current = false;
+                    setPlaying(true);
+                  }
                 }}
               >
-                Back to song
+                Resume song
               </button>
             </div>
             <p className="mt-2 text-[11px] text-ink/40">

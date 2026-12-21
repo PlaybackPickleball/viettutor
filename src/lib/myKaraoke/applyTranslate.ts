@@ -8,6 +8,7 @@ import {
   phraseGlossesFromWordGlosses,
   validatePhraseGlosses,
 } from "./glossAlign";
+import { glossesCoverTokens } from "./translateCoverage";
 import type { MyKaraokeLine, MyKaraokePhraseGloss } from "./types";
 
 export type TranslatedGlossIn = {
@@ -25,6 +26,9 @@ export type TranslatedLineIn = {
   /** Preferred: glosses with start/end token indexes */
   glosses?: TranslatedGlossIn[] | string[];
   phraseGlosses?: TranslatedGlossIn[];
+  wordGlosses?: string[];
+  wordContexts?: string[];
+  phraseMeanings?: { start: number; end: number; text: string; meaning: string }[];
 };
 
 function glossesFromHit(line: MyKaraokeLine, hit: TranslatedLineIn): MyKaraokePhraseGloss[] {
@@ -70,6 +74,10 @@ export function applyTranslatedLines(
     const textEn = String(hit.translationEn || "").trim() || line.textEn;
     if (!textEn && !glosses.length) return line;
     filled += 1;
+    const wordGlosses =
+      Array.isArray(hit.wordGlosses) && hit.wordGlosses.length === lyricTokensForLine(line).length
+        ? hit.wordGlosses.map((g) => String(g || "").trim())
+        : line.wordGlosses;
     return {
       ...line,
       textEn,
@@ -79,6 +87,9 @@ export function applyTranslatedLines(
           : ("machine" as const)
         : line.translationSource,
       phraseGlosses: glosses.length ? glosses : line.phraseGlosses,
+      wordGlosses: wordGlosses?.every(Boolean) ? wordGlosses : line.wordGlosses,
+      wordContexts: Array.isArray(hit.wordContexts) ? hit.wordContexts : line.wordContexts,
+      phraseMeanings: Array.isArray(hit.phraseMeanings) ? hit.phraseMeanings : line.phraseMeanings,
     };
   });
   return { lines: next, filled };
@@ -106,7 +117,11 @@ export function linesNeedingTranslate(lines: MyKaraokeLine[]): number[] {
       const glosses = l.phraseGlosses?.length
         ? validatePhraseGlosses(tokens.length, l.phraseGlosses)
         : phraseGlossesFromWordGlosses(l.wordGlosses, tokens.length);
-      const needsGloss = tokens.length > 0 && glosses.length === 0;
+      const wordReady =
+        Array.isArray(l.wordGlosses) &&
+        l.wordGlosses.length === tokens.length &&
+        l.wordGlosses.every((g) => g.trim());
+      const needsGloss = tokens.length > 0 && !wordReady && !glossesCoverTokens(tokens.length, glosses);
       return needsEn || needsGloss ? i : -1;
     })
     .filter((i) => i >= 0);
@@ -145,6 +160,8 @@ export function stripIncompleteEnglish(lines: MyKaraokeLine[]): MyKaraokeLine[] 
       translationSource: line.translationSource === "manual" && line.textEn.trim() ? "manual" : "none",
       phraseGlosses: undefined,
       wordGlosses: undefined,
+      wordContexts: undefined,
+      phraseMeanings: undefined,
     };
   });
 }

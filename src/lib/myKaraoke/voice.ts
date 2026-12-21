@@ -81,6 +81,7 @@ export async function resolveNativePathForWord(word: string): Promise<string | n
 
 export async function hearMyKaraokeText(
   text: string,
+  opts?: { slow?: boolean },
 ): Promise<MyKaraokeVoiceResult> {
   const trimmed = text.trim();
   if (!trimmed) {
@@ -92,7 +93,7 @@ export async function hearMyKaraokeText(
   const nativePath = await resolveNativePathForWord(trimmed);
   if (nativePath) {
     try {
-      await speakVietnamese(trimmed, { nativePath, preferNative: true });
+      await speakVietnamese(trimmed, { nativePath, preferNative: true, slow: opts?.slow });
       const pack = packByVi().get(trimmed.toLocaleLowerCase("vi"));
       return {
         kind: pack ? "reviewed_vocab" : "southern_syllable",
@@ -107,7 +108,7 @@ export async function hearMyKaraokeText(
 
   // Cloud TTS (signed-in) → browser Web Speech synthetic. Headless / locked-down Safari may still fail.
   try {
-    await speakVietnamese(trimmed, { preferNative: false });
+    await speakVietnamese(trimmed, { preferNative: false, slow: opts?.slow });
     return {
       kind: "synthetic",
       label:

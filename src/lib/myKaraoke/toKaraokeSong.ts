@@ -50,14 +50,26 @@ export function myKaraokeToKaraokeSong(
     const tokensText = lyricTokensForLine(line);
     const showLineEnglish = lineHasDisplayEnglish(line);
     const glosses = showLineEnglish ? linePhraseGlosses(line) : [];
+    const wordGlosses =
+      showLineEnglish &&
+      line.wordGlosses?.length === tokensText.length &&
+      line.wordGlosses.every((g) => g.trim())
+        ? line.wordGlosses
+        : null;
     const groupSpans = glosses.length
       ? glosses.map((g) => ({ start: g.start, end: g.end }))
       : knownPhraseSpans(line.textVi, tokensText);
     const glossAt = new Map<number, { textEn: string; groupId?: string }>();
-    for (const g of glosses) {
-      const groupId = g.end > g.start ? `${line.id}-pg-${g.start}-${g.end}` : undefined;
-      for (let i = g.start; i <= g.end; i++) {
-        glossAt.set(i, { textEn: g.textEn, groupId });
+    if (wordGlosses) {
+      for (let i = 0; i < wordGlosses.length; i++) {
+        glossAt.set(i, { textEn: wordGlosses[i]!.trim() });
+      }
+    } else {
+      for (const g of glosses) {
+        const groupId = g.end > g.start ? `${line.id}-pg-${g.start}-${g.end}` : undefined;
+        for (let i = g.start; i <= g.end; i++) {
+          glossAt.set(i, { textEn: g.textEn, groupId });
+        }
       }
     }
     for (const span of groupSpans) {

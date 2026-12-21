@@ -36,6 +36,13 @@ export type MyKaraokeLine = {
    * Multi-syllable Vietnamese words share one gloss (e.g. “bây giờ” → “now”).
    */
   phraseGlosses?: MyKaraokePhraseGloss[];
+  /**
+   * Short English meaning for each original token, same order as the lyric.
+   * Shown under each Vietnamese word. Phrase meanings stay on `phraseGlosses`.
+   */
+  wordContexts?: string[];
+  /** Compound or expression meanings mapped to the original token span. */
+  phraseMeanings?: { start: number; end: number; text: string; meaning: string }[];
   /** Seconds from audio start; null until the learner marks sync. */
   start: number | null;
   end: number | null;

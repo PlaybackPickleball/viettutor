@@ -1,25 +1,19 @@
 import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getIdentity } from "../../../../../../cursor/identity";
-import {
-  lyricTokensFromText,
-  mergeGlossGaps,
-  validatePhraseGlosses,
-} from "@/lib/myKaraoke/glossAlign";
-import {
-  dictionaryLineTranslation,
-  dictionaryPhraseGlosses,
-} from "@/lib/myKaraoke/dictionaryGlosses";
-import type { MyKaraokePhraseGloss } from "@/lib/myKaraoke/types";
+import { lyricTokensFromText } from "@/lib/myKaraoke/glossAlign";
+import { validateAiLine } from "@/lib/myKaraoke/translateValidate";
 import { chatJson, isAiConfigured } from "@/lib/services/aiProvider";
 import { takeRateLimitToken } from "@/lib/services/simpleRateLimit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const MAX_LINES = 8;
+const MAX_LINES = 6;
 const MAX_LINE_CHARS = 200;
-const MAX_CONTEXT_CHARS = 200;
+const MAX_CONTEXT_CHARS = 400;
+const MAX_BODY_CHARS = 24_000;
+const MAX_SONG_CONTEXT_CHARS = 4_000;
 
 function clientIp(request: Request): string {
   const real = request.headers.get("x-real-ip")?.trim();
@@ -45,12 +39,6 @@ type InLine = {
   tokens: string[];
   contextBefore?: string;
   contextAfter?: string;
-};
-
-type OutLine = {
-  lineId: string;
-  translationEn: string;
-  glosses: MyKaraokePhraseGloss[];
 };
 
 function parseLine(row: unknown): InLine | null {
@@ -90,26 +78,65 @@ function parseLine(row: unknown): InLine | null {
   return { lineId, textVi, tokens, contextBefore, contextAfter };
 }
 
-function localFill(line: InLine): OutLine {
-  return {
-    lineId: line.lineId,
-    translationEn: dictionaryLineTranslation(line.textVi),
-    glosses: validatePhraseGlosses(line.tokens.length, dictionaryPhraseGlosses(line.textVi, line.tokens)),
-  };
+function hasAudioField(body: Record<string, unknown>): boolean {
+  return ["audio", "audioBase64", "audioUrl", "blob", "file"].some((key) => key in body);
 }
 
-function parseAiGlosses(tokenCount: number, raw: unknown): MyKaraokePhraseGloss[] {
-  return validatePhraseGlosses(tokenCount, raw);
-}
+const TRANSLATE_SCHEMA = {
+  name: "lyric_translation",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["lines"],
+    properties: {
+      lines: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["lineId", "translationEn", "words", "phrases"],
+          properties: {
+            lineId: { type: "string" },
+            translationEn: { type: "string" },
+            words: {
+              type: "array",
+              items: {
+                type: "object",
+                additionalProperties: false,
+                required: ["id", "meaning"],
+                properties: {
+                  id: { type: "integer" },
+                  meaning: { type: "string" },
+                  context: { type: "string" },
+                },
+              },
+            },
+            phrases: {
+              type: "array",
+              items: {
+                type: "object",
+                additionalProperties: false,
+                required: ["wordIds", "meaning"],
+                properties: {
+                  wordIds: { type: "array", items: { type: "integer" } },
+                  meaning: { type: "string" },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+};
 
 /**
- * POST { lines: [{ lineId, textVi, tokens, contextBefore?, contextAfter? }] }
- * → natural line EN + glosses with start/end token indexes.
- * Reuses existing OPENAI_API_KEY. Does not log lyric text. No new paid provider.
+ * POST { consent: true, lines: [{ lineId, textVi, tokens, contextBefore?, contextAfter? }], songContext? }
+ * Lyrics only. Audio is rejected. No dictionary fallback and no lyric logging.
  */
 export async function POST(req: Request) {
   const key = await rateKey(req);
-  const limited = await takeRateLimitToken(`mk-tr:${key}`, { limit: 24, windowMs: 60_000 });
+  const limited = await takeRateLimitToken(`mk-tr:${key}`, { limit: 20, windowMs: 60_000 });
   if (!limited.ok) {
     return NextResponse.json(
       { ok: false, error: "rate_limited", message: "Too many lyric translates — wait a moment." },
@@ -117,26 +144,73 @@ export async function POST(req: Request) {
     );
   }
 
-  let body: { lines?: unknown };
+  const declared = Number(req.headers.get("content-length") || "0");
+  if (declared > MAX_BODY_CHARS) {
+    return NextResponse.json(
+      { ok: false, error: "request_too_large", message: "That lyric batch is too large." },
+      { status: 413 },
+    );
+  }
+
+  let rawText = "";
   try {
-    body = (await req.json()) as { lines?: unknown };
+    rawText = await req.text();
+  } catch {
+    return NextResponse.json({ ok: false, error: "bad_json" }, { status: 400 });
+  }
+  if (rawText.length > MAX_BODY_CHARS) {
+    return NextResponse.json(
+      { ok: false, error: "request_too_large", message: "That lyric batch is too large." },
+      { status: 413 },
+    );
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = JSON.parse(rawText) as Record<string, unknown>;
   } catch {
     return NextResponse.json({ ok: false, error: "bad_json" }, { status: 400 });
   }
 
-  const raw = Array.isArray(body.lines) ? body.lines.slice(0, MAX_LINES) : [];
+  if (hasAudioField(body)) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "audio_rejected",
+        message: "Only lyrics can be sent for translation. Music stays on your device.",
+      },
+      { status: 400 },
+    );
+  }
+
+  if (body.consent !== true) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "consent_required",
+        message:
+          "Only your lyrics will be sent for translation. Your music stays on your device. Confirm before translating.",
+      },
+      { status: 403 },
+    );
+  }
+
+  const rawLines = Array.isArray(body.lines) ? body.lines : [];
+  if (rawLines.length > MAX_LINES) {
+    return NextResponse.json(
+      { ok: false, error: "request_too_large", message: "Send fewer lyric lines in each batch." },
+      { status: 413 },
+    );
+  }
+
   const lines: InLine[] = [];
-  for (const row of raw) {
+  for (const row of rawLines) {
     const parsed = parseLine(row);
     if (parsed) lines.push(parsed);
   }
   if (!lines.length) {
     return NextResponse.json({ ok: false, error: "lyrics_required" }, { status: 400 });
   }
-
-  const translated: OutLine[] = lines.map(localFill);
-  const identity = await getIdentity(req);
-  const signedIn = identity.verified;
 
   if (!isAiConfigured()) {
     return NextResponse.json(
@@ -151,95 +225,109 @@ export async function POST(req: Request) {
     );
   }
 
-  if (isAiConfigured()) {
-    const aiLimited = await takeRateLimitToken(`mk-tr-ai:${key}`, { limit: 12, windowMs: 60_000 });
-    if (!aiLimited.ok) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: "rate_limited",
-          message: "Too many automatic translates — wait a moment, then retry.",
-        },
-        { status: 429, headers: { "retry-after": String(aiLimited.retryAfterSec) } },
-      );
-    }
-
-    const userPayload = lines.map((l) => ({
-      lineId: l.lineId,
-      textVi: l.textVi,
-      tokens: l.tokens,
-      contextBefore: l.contextBefore || "",
-      contextAfter: l.contextAfter || "",
-    }));
-
-    const result = await chatJson({
-      system: `You translate Vietnamese song lyrics for ẤMi Viet karaoke (Southern learners).
-Reply JSON only:
-{"lines":[{"lineId":string,"translationEn":string,"glosses":[{"start":number,"end":number,"textEn":string}]}]}
-Rules:
-- lineId must match the request exactly.
-- translationEn = one natural English sentence for the whole line. Use contextBefore/contextAfter. Do NOT build it by joining glosses.
-- tokens are the original Vietnamese tokens (space-separated syllables). Gloss start/end are inclusive indexes into that tokens array.
-- Group multi-syllable Vietnamese words: one gloss for “bây giờ” (indexes covering both tokens), not a separate meaning per syllable.
-- Keep accents and punctuation; do not rewrite tokens.
-- Unknown or uncertain spans: omit the gloss rather than guessing indexes.
-- Glosses are short meanings in this line (a few words), not the full sentence.
-- Do not invent speaker identity. Never store or echo secrets. Concise.`,
-      user: JSON.stringify({ lines: userPayload }),
-      maxTokens: 2200,
-    });
-
-    if (!result.ok) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: "translate_failed",
-          message: "The translation service could not finish. Karaoke still works — tap Retry.",
-        },
-        { status: 502 },
-      );
-    }
-
-    const data = result.data as {
-      lines?: {
-        lineId?: unknown;
-        translationEn?: unknown;
-        glosses?: unknown;
-      }[];
-    };
-    const byId = new Map<string, { translationEn: string; glosses: MyKaraokePhraseGloss[] }>();
-    for (const row of data.lines || []) {
-      if (typeof row.lineId !== "string") continue;
-      const line = lines.find((l) => l.lineId === row.lineId);
-      if (!line) continue;
-      const translationEn = typeof row.translationEn === "string" ? row.translationEn.trim() : "";
-      const glosses = parseAiGlosses(line.tokens.length, row.glosses);
-      byId.set(row.lineId, { translationEn, glosses });
-    }
-
-    for (let idx = 0; idx < lines.length; idx++) {
-      const line = lines[idx]!;
-      const ai = byId.get(line.lineId);
-      const local = translated[idx]!;
-      const aiGlosses = ai?.glosses ?? [];
-      translated[idx] = {
-        lineId: line.lineId,
-        translationEn: ai?.translationEn || local.translationEn,
-        glosses: mergeGlossGaps(line.tokens.length, aiGlosses, local.glosses),
-      };
-    }
-  }
-
-  const missingLine = translated.some((t) => !t.translationEn.trim());
-  if (missingLine) {
+  const aiLimited = await takeRateLimitToken(`mk-tr-ai:${key}`, { limit: 10, windowMs: 60_000 });
+  if (!aiLimited.ok) {
     return NextResponse.json(
       {
         ok: false,
-        error: signedIn ? "translate_incomplete" : "translate_unavailable",
-        message: signedIn
-          ? "Some lines still have no natural English. Karaoke still works — tap Retry."
-          : "Automatic translation did not finish for every line. Karaoke still works with the original lyrics.",
-        source: "mixed",
+        error: "rate_limited",
+        message: "Too many automatic translates — wait a moment, then retry.",
+      },
+      { status: 429, headers: { "retry-after": String(aiLimited.retryAfterSec) } },
+    );
+  }
+
+  const hourly = await takeRateLimitToken(`mk-tr-hour:${key}`, { limit: 40, windowMs: 60 * 60_000 });
+  if (!hourly.ok) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "rate_limited",
+        message: "Translation limit reached for now. Finished lines stay saved — retry later.",
+      },
+      { status: 429, headers: { "retry-after": String(hourly.retryAfterSec) } },
+    );
+  }
+
+  const songContext =
+    typeof body.songContext === "string"
+      ? body.songContext.normalize("NFC").trim().slice(0, MAX_SONG_CONTEXT_CHARS)
+      : "";
+
+  const userPayload = {
+    songContext,
+    lines: lines.map((l) => ({
+      lineId: l.lineId,
+      tokens: l.tokens.map((text, id) => ({ id, text })),
+      contextBefore: l.contextBefore || "",
+      contextAfter: l.contextAfter || "",
+    })),
+  };
+
+  const result = await chatJson({
+    system: `You translate Vietnamese song lyrics for ẤMi Viet learners.
+Reply with JSON only. Do not include original lyric text, timestamps, or rewritten tokens.
+{"lines":[{"lineId":string,"translationEn":string,"words":[{"id":number,"meaning":string,"context":string}],"phrases":[{"wordIds":number[],"meaning":string}]}]}
+Rules:
+- lineId must match the request exactly.
+- words must include every token id from the request, in any order. meaning is a short English gloss for that token in this song.
+- phrases group consecutive token ids for compounds, idioms, or multi-syllable words such as "bây giờ". Omit a phrase rather than guessing ids.
+- translationEn is one natural English sentence for the whole line. Preserve meaning and emotion. Do not force Vietnamese word order.
+- Use songContext, contextBefore, and contextAfter. Vietnamese pronouns depend on who is singing and who is addressed: anh may mean I or you. Do not use a fixed pronoun dictionary.
+- Keep glosses short. Do not invent a speaker the lyrics do not support.
+- Never return the original Vietnamese as if you were allowed to change it.`,
+    user: JSON.stringify(userPayload),
+    maxTokens: 2800,
+    jsonSchema: TRANSLATE_SCHEMA,
+  });
+
+  if (!result.ok) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "translate_failed",
+        message: "The translation service could not finish. Finished lines stay saved — tap Retry.",
+      },
+      { status: 502 },
+    );
+  }
+
+  const data = result.data as { lines?: unknown };
+  const rows = Array.isArray(data.lines) ? data.lines : [];
+  const translated = [];
+  const unfinished: string[] = [];
+  for (const line of lines) {
+    const row = rows.find(
+      (item) => item && typeof item === "object" && (item as { lineId?: unknown }).lineId === line.lineId,
+    );
+    const valid = row ? validateAiLine(line, row) : null;
+    if (!valid) {
+      unfinished.push(line.lineId);
+      continue;
+    }
+    translated.push({
+      lineId: valid.lineId,
+      translationEn: valid.translationEn,
+      glosses: valid.glosses,
+      phraseGlosses: valid.glosses,
+      wordGlosses: valid.wordGlosses,
+      wordContexts: valid.wordContexts,
+      phraseMeanings: valid.phrases.map((phrase) => ({
+        start: phrase.wordIds[0]!,
+        end: phrase.wordIds[phrase.wordIds.length - 1]!,
+        text: phrase.text,
+        meaning: phrase.meaning,
+      })),
+    });
+  }
+
+  if (!translated.length) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "translate_incomplete",
+        message: "No line passed validation. Original lyrics are unchanged — tap Retry.",
+        unfinished,
       },
       { status: 502 },
     );
@@ -249,6 +337,9 @@ Rules:
     ok: true,
     source: "server",
     translated,
-    message: "Machine translated.",
+    unfinished,
+    message: unfinished.length
+      ? "Some lines still need translation."
+      : "Machine translated.",
   });
 }
