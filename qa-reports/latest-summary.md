@@ -1,4 +1,4 @@
-# QA Report — ÁMi Lingua
+# QA Report — ẤMi Viet
 
 Generated: 2026-11-21T07:52:21.015Z
 

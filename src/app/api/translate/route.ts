@@ -186,7 +186,7 @@ export async function POST(request: Request) {
   const isWord = !/\s/.test(text) && text.length <= 40;
 
   const result = await chatJson({
-    system: `You are ÁMi Lingua Quick Translate. Translate between English and Vietnamese for Southern Vietnamese learners.
+    system: `You are ẤMi Viet Quick Translate. Translate between English and Vietnamese for Southern Vietnamese learners.
 Reply JSON only:
 {"kind":"word"|"sentence","translation":string,"meaning":string|null,"exampleVi":string|null,"exampleEn":string|null,"speakVi":string,"note":string|null}
 Rules:

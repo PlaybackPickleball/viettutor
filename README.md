@@ -1,4 +1,4 @@
-# ÁMi Lingua (repo: viettutor)
+# ẤMi Viet (repo: viettutor)
 
 Vietnamese Learning Studio + **Scan & Read** companion.
 

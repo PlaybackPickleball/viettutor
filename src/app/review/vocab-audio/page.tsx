@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { VocabAudioReviewClient } from "./VocabAudioReviewClient";
 
 export const metadata = {
-  title: "Vocabulary audio review — ÁMi Lingua",
+  title: "Vocabulary audio review — ẤMi Viet",
   description:
     "Review First-100 vocabulary clips (male 10 + female 90) before enabling them for learners.",
 };

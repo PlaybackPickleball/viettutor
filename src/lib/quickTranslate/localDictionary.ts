@@ -403,7 +403,7 @@ function hitFromEntry(
     contextApplied,
     contextNote,
     audio,
-    providerNote: "From ÁMi Lingua lesson lexicon (local).",
+    providerNote: "From ẤMi Viet lesson lexicon (local).",
   };
 }
 

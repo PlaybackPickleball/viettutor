@@ -1,4 +1,4 @@
-# ÁMi Lingua — QA Testing
+# ẤMi Viet — QA Testing
 
 Automated regression for the Vietnamese/English learning app. Progress lives in **browser localStorage** (isolated per profile). Routine e2e **mocks** TTS, Azure assess, and paid AI routes so CI never spends production keys or touches production user data.
 

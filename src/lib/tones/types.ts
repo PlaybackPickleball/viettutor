@@ -53,7 +53,7 @@ export type ToneCard = {
   markStrokePath: string;
   northernNoteEn: string;
   southernNoteEn: string;
-  /** Soft row tint for overview cards (ÁMi palette). */
+  /** Soft row tint for overview cards (ẤMi Viet palette). */
   rowClass: string;
   /** Hex stroke / accent for this tone (consistent across UI). */
   accentStroke: string;

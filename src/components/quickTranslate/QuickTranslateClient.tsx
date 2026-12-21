@@ -197,7 +197,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
       </div>
 
       <header className="mt-6">
-        <p className="quiet-label">ÁMi Lingua</p>
+        <p className="quiet-label">ẤMi Viet</p>
         <h1 className="mt-1 font-display text-3xl text-ink">Quick Translate</h1>
         <p className="mt-1 text-sm text-ink/55">
           Lesson words first · short sentences · EN ↔ VI

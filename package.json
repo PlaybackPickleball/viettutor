@@ -2,7 +2,7 @@
   "name": "ami-lingua",
   "version": "0.1.0",
   "private": true,
-  "description": "ÁMi Lingua — AI Vietnamese Learning Studio (Level 1 MVP)",
+  "description": "ẤMi Viet — AI Vietnamese Learning Studio (Level 1 MVP)",
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build && node scripts/migrate.mjs",

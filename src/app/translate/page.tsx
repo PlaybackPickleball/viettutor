@@ -1,7 +1,7 @@
 import { QuickTranslateClient } from "@/components/quickTranslate/QuickTranslateClient";
 
 export const metadata = {
-  title: "Quick Translate · ÁMi Lingua",
+  title: "Quick Translate · ẤMi Viet",
   description: "EN ↔ VI quick translate — lesson lexicon first, short sentences.",
 };
 

@@ -1,4 +1,4 @@
-# ÁMi Lingua MVP status
+# ẤMi Viet MVP status
 
 Resumable checklist for the Cursor implementation brief. Status values: verified, implemented but unverified, blocked, deferred.
 

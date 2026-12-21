@@ -220,7 +220,7 @@ export function ProgressClient({ heading = "Progress" }: { heading?: string }) {
       </section>
 
       <section className="ami-card mt-4 px-4 py-4">
-        <p className="quiet-label">ÁMi Sing</p>
+        <p className="quiet-label">ẤMi Viet Sing</p>
         <p className="mt-1 font-display text-xl text-ink">
           {summary.sing.songsTouched} songs touched
         </p>

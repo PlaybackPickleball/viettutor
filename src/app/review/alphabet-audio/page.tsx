@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { AlphabetAudioReviewClient } from "./AlphabetAudioReviewClient";
 
 export const metadata = {
-  title: "Alphabet audio review — ÁMi Lingua",
+  title: "Alphabet audio review — ẤMi Viet",
   description:
     "Review ElevenLabs 29-letter alphabet splits before enabling them in the studio.",
 };

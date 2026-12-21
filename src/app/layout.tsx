@@ -25,7 +25,7 @@ const hand = Mali({
 });
 
 export const metadata: Metadata = {
-  title: "ÁMi Lingua — Level 1 Learning Studio",
+  title: "ẤMi Viet — Level 1 Learning Studio",
   description:
     "Patient AI tutor for Southern Vietnamese: hear, say, write, and link sound to meaning — mastery before advance.",
 };

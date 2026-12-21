@@ -159,7 +159,7 @@ export function SingAdminClient() {
       </div>
 
       <p className="quiet-label mt-5">Protected</p>
-      <h1 className="mt-1 font-display text-3xl text-ink">ÁMi Music Studio</h1>
+      <h1 className="mt-1 font-display text-3xl text-ink">ẤMi Viet Music Studio</h1>
       <p className="mt-2 text-sm text-ink/60">
         Admin workflow for original educational songs and rights documentation. Never upload
         unlicensed commercial masters or lyrics.

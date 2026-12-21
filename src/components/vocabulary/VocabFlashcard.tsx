@@ -13,7 +13,7 @@ type Props = {
   /** When false, skip speak panel (list preview). */
   withSpeak?: boolean;
   /**
-   * Opt-in ÁMi pronunciation coach (local pitch heuristic).
+   * Opt-in ẤMi Viet pronunciation coach (local pitch heuristic).
    * Defaults to coach flag; set false to keep record/replay only.
    */
   withCoach?: boolean;
