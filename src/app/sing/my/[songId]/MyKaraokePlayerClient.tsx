@@ -142,7 +142,9 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
       setAutoTranslate(true);
     }
     setSyncIndex(nextUnsyncedIndex(nextSong.lines));
-    setMode(nextSong.hasTiming ? "sing" : "sync");
+    const wantsTiming =
+      typeof window !== "undefined" && new URLSearchParams(window.location.search).get("timing") === "1";
+    setMode(wantsTiming || !nextSong.hasTiming ? "sync" : "sing");
     setTranslateNote(null);
     setTranslateFailed(false);
     void (async () => {
@@ -177,8 +179,11 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
 
   const lines = song?.lines ?? [];
   const activeLine = useMemo(
-    () => (song?.hasTiming ? findTimedLineAt(lines, t) : null),
-    [song?.hasTiming, lines, t],
+    () =>
+      song?.hasTiming
+        ? findTimedLineAt(lines, t + (song.lyricOffsetMs ?? 0) / 1000)
+        : null,
+    [song?.hasTiming, song?.lyricOffsetMs, lines, t],
   );
   const karaokeDoc = useMemo(() => {
     if (!song || !song.lines.length) return null;
@@ -605,6 +610,39 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
         {song.durationSec ? ` / ${formatKaraokeTime(song.durationSec)}` : ""}
         {loop ? " · looping line" : ""}
       </p>
+      {song.hasTiming ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          <button
+            type="button"
+            className="teacher-btn-secondary px-3 py-2 text-sm"
+            onClick={() => {
+              const next = upsertMyKaraokeSong({
+                ...song,
+                lyricOffsetMs: (song.lyricOffsetMs ?? 0) + 250,
+              });
+              setSong(next);
+            }}
+          >
+            Lyrics earlier
+          </button>
+          <button
+            type="button"
+            className="teacher-btn-secondary px-3 py-2 text-sm"
+            onClick={() => {
+              const next = upsertMyKaraokeSong({
+                ...song,
+                lyricOffsetMs: (song.lyricOffsetMs ?? 0) - 250,
+              });
+              setSong(next);
+            }}
+          >
+            Lyrics later
+          </button>
+          <span className="text-xs text-ink/45">
+            Timing shift {(song.lyricOffsetMs ?? 0) / 1000}s
+          </span>
+        </div>
+      ) : null}
       {loop ? (
         <button
           type="button"
@@ -799,7 +837,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
           <div className="mt-3">
             <BilingualKaraokeStage
               song={karaokeDoc}
-              currentMs={song.hasTiming ? secToMs(t) : -1}
+              currentMs={song.hasTiming ? secToMs(t) + (song.lyricOffsetMs ?? 0) : -1}
               mode="learn"
               selectedId={selectedTokenId}
               speakingId={speakingTokenId}

@@ -121,5 +121,6 @@ export function myKaraokeToKaraokeSong(
     translations: [],
     reviews: [],
     publishStatus: "approved",
+    globalOffsetMs: song.lyricOffsetMs ?? 0,
   };
 }
