@@ -72,6 +72,12 @@ body {
     @apply teacher-btn bg-amber text-paper shadow-soft hover:brightness-105 active:scale-[0.98];
   }
 
+  .teacher-btn-primary:disabled,
+  .teacher-btn-secondary:disabled,
+  .teacher-btn-amber:disabled {
+    @apply cursor-not-allowed opacity-45;
+  }
+
   .quiet-label {
     @apply text-xs uppercase tracking-[0.18em] text-ink/45;
   }

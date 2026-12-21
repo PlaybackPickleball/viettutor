@@ -20,7 +20,18 @@ export const runtime = "nodejs";
  * Anonymous callers never trigger paid OpenAI (same UX as local-only when key unset).
  */
 
-const CONTEXTS = new Set<TranslateContext>(["neutral", "family", "friend", "polite"]);
+const CONTEXTS = new Set<TranslateContext>([
+  "neutral",
+  "family",
+  "friend",
+  "polite",
+  "child",
+  "mother",
+  "father",
+  "chi",
+  "anh",
+  "em",
+]);
 
 function clientIp(request: Request): string {
   // Prefer platform-injected real IP when present; do not trust client-spoofable lists alone.
@@ -168,13 +179,9 @@ export async function POST(request: Request) {
   }
 
   const contextHint =
-    context === "family"
-      ? "Learner chose optional register: speaking to family (Southern family pronouns like con/Má when natural). Do not invent who the other person is."
-      : context === "friend"
-        ? "Learner chose optional register: speaking to a friend (casual). Do not invent names or relationships."
-        : context === "polite"
-          ? "Learner chose optional register: polite / soft. Do not invent who the listener is."
-          : "No register chosen — translate neutrally; do not guess who someone is.";
+    context === "neutral"
+      ? "No register chosen — translate neutrally; do not guess who someone is."
+      : `Learner chose addressee/register: ${context}. Use the matching Vietnamese pronoun or kinship term. Do not infer gender or age from a name.`;
 
   const isWord = !/\s/.test(text) && text.length <= 40;
 
@@ -257,7 +264,7 @@ Rules:
       speakText: speakVi,
       nativePath: null,
       status: "tts_fallback",
-      label: "Synthetic / fallback voice · accent not verified as Southern teaching take",
+      label: "Synthetic voice",
       traceNote: "Server translation · no approved native clip for this line",
     },
     providerNote:

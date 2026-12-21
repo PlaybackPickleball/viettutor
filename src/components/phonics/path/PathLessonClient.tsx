@@ -67,6 +67,11 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
   const world = getWorld(lesson.worldId);
   const next = getNextPathLesson(lesson.id);
   const exercise = lesson.exercises[exIndex];
+  const blindCheck =
+    exercise?.stepRole === "recognize" ||
+    exercise?.stepRole === "recall" ||
+    exercise?.type === "listen-choose" ||
+    exercise?.type === "listen-type";
   const unlocked = progress ? isPathLessonUnlocked(progress, lesson.id) : lesson.order <= 1;
 
   if (!progress) {
@@ -195,19 +200,25 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
         <div>
           <BrandMark />
           <p className="quiet-label mt-3">
-            {world?.titleEn} · ~{lesson.durationMin} min
+            {blindCheck
+              ? `Listening check · ${exIndex + 1} of ${lesson.exercises.length}`
+              : `${world?.titleEn} · ~${lesson.durationMin} min`}
           </p>
-          <h1 className="mt-1 font-display text-2xl text-ink">{lesson.titleEn}</h1>
-          <p className="text-sm text-ink/50" lang="vi">
-            {lesson.titleVi}
-          </p>
+          <h1 className="mt-1 font-display text-2xl text-ink">
+            {blindCheck ? "Listening check" : lesson.titleEn}
+          </h1>
+          {blindCheck ? null : (
+            <p className="text-sm text-ink/50" lang="vi">
+              {lesson.titleVi}
+            </p>
+          )}
         </div>
         <Link href="/danh-van" className="teacher-btn-secondary px-4 py-2 text-sm">
           Map
         </Link>
       </header>
 
-      <p className="mb-3 text-sm text-ink/60">{lesson.summaryEn}</p>
+      {blindCheck ? null : <p className="mb-3 text-sm text-ink/60">{lesson.summaryEn}</p>}
       <LessonLoopRail lesson={lesson} currentIndex={exIndex} />
 
       {exercise ? (

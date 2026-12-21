@@ -59,8 +59,11 @@ export function savePathProgress(state: PathProgressState) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
 }
 
-function todayKey(): string {
-  return new Date().toISOString().slice(0, 10);
+function todayKey(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 function touchStreak(state: PathProgressState): PathProgressState {
@@ -68,7 +71,7 @@ function touchStreak(state: PathProgressState): PathProgressState {
   if (state.lastPracticeDate === day) return state;
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
-  const yKey = yesterday.toISOString().slice(0, 10);
+  const yKey = todayKey(yesterday);
   const streakDays =
     state.lastPracticeDate === yKey ? state.streakDays + 1 : state.lastPracticeDate ? 1 : 1;
   return { ...state, lastPracticeDate: day, streakDays };
@@ -112,7 +115,7 @@ function nextReviewDate(level: SkillMasteryLevel, accuracy: number): string {
   const adj = accuracy < 0.6 ? Math.max(1, base - 2) : accuracy > 0.85 ? base + 2 : base;
   const d = new Date();
   d.setDate(d.getDate() + adj);
-  return d.toISOString().slice(0, 10);
+  return todayKey(d);
 }
 
 function recomputeSkillLevel(rec: SkillProgressRecord): SkillMasteryLevel {

@@ -11,8 +11,8 @@ export const FAMILY_INBOX_KEY = "ami-lingua.family-inbox.v1";
 
 export type MissionProgress = {
   completed: boolean;
-  /** hear | decode | reply | transfer | done */
-  step: "hear" | "decode" | "reply" | "transfer" | "done";
+  /** hear | understand | decode | reply | transfer | done */
+  step: "hear" | "understand" | "decode" | "reply" | "transfer" | "done";
   transferDone: boolean;
   completedAt: string | null;
   /** Delayed review due (ISO date YYYY-MM-DD) after first complete. */

@@ -96,8 +96,8 @@ export function VocabClient() {
           {visible.length === 0 ? (
             <div className="ami-card mt-6 px-4 py-6 text-sm text-ink/55">
               {filter === "songs"
-                ? "No song words yet. Open Sing → Learn the Lyrics and save a word."
-                : "No saved words yet. Scan text or save from a song lesson."}
+                ? "No song words yet. Open a song, tap a lyric, then Save."
+                : "No saved words yet. Scan text, or tap a song word and choose Save."}
             </div>
           ) : (
             <ul className="mt-6 space-y-3">

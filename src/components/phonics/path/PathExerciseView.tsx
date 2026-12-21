@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { LetterTraceCanvas } from "@/components/LetterTraceCanvas";
 import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
 import { StrokeDemo } from "@/components/StrokeDemo";
@@ -18,12 +18,31 @@ import {
   STEP_ROLE_LABEL,
   getAudioAsset,
   resolveStepRole,
+  type ExerciseOption,
   type PathExercise,
 } from "@/lib/phonics/learningPath";
 import { resolveWordArt } from "@/lib/phonics/wordArt";
 import { PRONUNCIATION_COACH_OPT_IN } from "@/lib/pronunciation/coachTypes";
 import { playAnswerCue } from "@/lib/sfx";
 import { gradeTypedVi } from "@/lib/vocabulary/mastery/typing";
+
+/** Shuffle once per exercise id so the correct choice is not always first. */
+function stableShuffle(options: ExerciseOption[], seedText: string): ExerciseOption[] {
+  const copy = [...options];
+  let seed = 2166136261;
+  for (let i = 0; i < seedText.length; i++) {
+    seed ^= seedText.charCodeAt(i);
+    seed = Math.imul(seed, 16777619);
+  }
+  for (let i = copy.length - 1; i > 0; i--) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const j = seed % (i + 1);
+    const current = copy[i]!;
+    copy[i] = copy[j]!;
+    copy[j] = current;
+  }
+  return copy;
+}
 
 type Props = {
   exercise: PathExercise;
@@ -43,6 +62,17 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
   const [heard, setHeard] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
+  const [readingPractice, setReadingPractice] = useState(false);
+  const blindCheck =
+    exercise.stepRole === "recognize" ||
+    exercise.stepRole === "recall" ||
+    exercise.type === "listen-choose" ||
+    exercise.type === "listen-type";
+  const canAnswer = heard || readingPractice || !blindCheck;
+  const choiceOptions = useMemo(
+    () => (exercise.options ? stableShuffle(exercise.options, exercise.id) : []),
+    [exercise.id, exercise.options],
+  );
 
   const stepRole = resolveStepRole(exercise);
   const asset = exercise.audioAssetId ? getAudioAsset(exercise.audioAssetId) : undefined;
@@ -71,6 +101,10 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
 
   function judgeChoice(optionId: string) {
     if (solved) return;
+    if (!canAnswer) {
+      setFeedback("Listen first, or choose reading practice.");
+      return;
+    }
     setSelectedId(optionId);
     const ok = optionId === exercise.correctOptionId;
     onResult(ok);
@@ -154,19 +188,21 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
         </div>
       </div>
 
-      <p className="font-display text-xl text-ink">{exercise.promptEn}</p>
-      {exercise.promptVi ? (
+      <p className="font-display text-xl text-ink">
+        {blindCheck && !solved && !showHint
+          ? exercise.type === "listen-type"
+            ? "Type what you hear."
+            : "Which one did you hear?"
+          : exercise.promptEn}
+      </p>
+      {exercise.promptVi && !(blindCheck && !solved && !showHint) ? (
         <p className="text-sm text-ink/50" lang="vi">
           {exercise.promptVi}
         </p>
       ) : null}
-
-      {asset ? (
-        <p className="text-[11px] text-ink/40">
-          Audio · {asset.id}
-          {asset.status === "native"
-            ? " · verified native"
-            : " · TTS placeholder (native pending — never silent fake verified)"}
+      {readingPractice ? (
+        <p className="text-sm text-ink/60" role="status">
+          Reading practice — sound was unavailable.
         </p>
       ) : null}
 
@@ -210,13 +246,21 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
       ) : null}
 
       {showListenReplay ? (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="teacher-btn-primary flex-1" onClick={() => void playAudio(false)}>
-            Play audio
-          </button>
-          <button type="button" className="teacher-btn-secondary" onClick={() => void playAudio(true)}>
-            Slow
-          </button>
+        <div className="space-y-2">
+          <ListenControls
+            text={audioText || ""}
+            nativePath={nativePath}
+            onListened={() => setHeard(true)}
+          />
+          {blindCheck && !heard && !readingPractice && !solved ? (
+            <button
+              type="button"
+              className="teacher-btn-secondary w-full"
+              onClick={() => setReadingPractice(true)}
+            >
+              Sound unavailable · reading practice
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -316,6 +360,15 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
             nativePath={nativePath}
             onListened={() => setHeard(true)}
           />
+          {!heard && !readingPractice && !solved ? (
+            <button
+              type="button"
+              className="teacher-btn-secondary w-full"
+              onClick={() => setReadingPractice(true)}
+            >
+              Sound unavailable · reading practice
+            </button>
+          ) : null}
           <p className="text-sm text-ink/55">
             Type what you heard — the answer stays hidden until you check.
           </p>
@@ -329,24 +382,24 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
               autoCorrect="off"
               spellCheck={false}
               value={typed}
-              disabled={(!heard && !revealed) || solved}
+              disabled={(!heard && !revealed && !readingPractice) || solved}
               onChange={(e) => setTyped(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") checkTypedRecall();
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) checkTypedRecall();
               }}
               placeholder={heard ? "Type with diacritics…" : "Listen first…"}
               className="mt-2 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 font-hand text-3xl text-ink outline-none ring-coral/40 focus:ring-2"
             />
           </label>
           <ViDiacriticHelper
-            disabled={(!heard && !revealed) || solved}
+            disabled={(!heard && !revealed && !readingPractice) || solved}
             onInsert={(ch) => setTyped((t) => t + ch)}
           />
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               className="teacher-btn-primary flex-1"
-              disabled={!heard || !typed.trim() || solved}
+              disabled={(!heard && !readingPractice) || !typed.trim() || solved}
               onClick={checkTypedRecall}
             >
               Check
@@ -466,9 +519,9 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
         </div>
       ) : null}
 
-      {choiceTypes.has(exercise.type) && exercise.options ? (
+      {choiceTypes.has(exercise.type) && choiceOptions.length ? (
         <div className="grid grid-cols-2 gap-2">
-          {exercise.options.map((opt) => {
+          {choiceOptions.map((opt) => {
             const art = resolveWordArt(opt.label);
             const selected = selectedId === opt.id;
             const correctPick = solved && opt.id === exercise.correctOptionId;
@@ -476,9 +529,9 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
               <button
                 key={opt.id}
                 type="button"
-                disabled={solved}
+                disabled={solved || !canAnswer}
                 aria-pressed={selected}
-                className={`ami-card flex flex-col items-center px-3 py-4 text-center transition disabled:opacity-100 ${
+                className={`ami-card flex flex-col items-center px-3 py-4 text-center transition disabled:opacity-45 ${
                   selected || correctPick
                     ? "bg-coral/15 ring-2 ring-coral border-coral shadow-[0_0_0_1px_rgba(224,122,74,0.45)]"
                     : "hover:bg-paper hover:ring-1 hover:ring-coral/30"
@@ -488,16 +541,16 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
                 <span className="font-hand text-2xl text-ink" lang="vi">
                   {opt.label}
                 </span>
-                {art ? (
+                {art && (!blindCheck || solved || showHint) ? (
                   <WordArt
                     artId={art.artId}
                     kind={art.kind}
-                    alt={art.alt}
+                    alt={blindCheck && !solved ? "" : art.alt}
                     size="sm"
                     className="mt-2"
                   />
                 ) : null}
-                {opt.glossEn ? (
+                {opt.glossEn && (!blindCheck || solved || showHint) ? (
                   <span className="mt-1 text-[11px] leading-snug text-ink/40" lang="en">
                     {opt.glossEn}
                   </span>
@@ -527,7 +580,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
         >
           Next
         </button>
-      ) : !solved ? (
+      ) : !solved && (!blindCheck || canAnswer) ? (
         <button
           type="button"
           className="text-sm text-ink/45 underline-offset-2 hover:underline"

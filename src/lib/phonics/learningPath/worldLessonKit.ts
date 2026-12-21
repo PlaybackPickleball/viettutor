@@ -72,7 +72,7 @@ function buildExercises(lessonKey: string, spec: WorldLessonSpec): PathExercise[
     audio: primary.written,
     choices: opts,
     correctId: primary.written,
-    hintEn: `Match the audio to ${primary.written}.`,
+    hintEn: "Listen again and choose the form that matches the sound.",
     skillIds: skills,
   });
   const say = speakCompare({
@@ -101,7 +101,7 @@ function buildExercises(lessonKey: string, spec: WorldLessonSpec): PathExercise[
           audio: second.written,
           choices: opts,
           correctId: second.written,
-          hintEn: `Match the audio to ${second.written}.`,
+          hintEn: "Listen again and match the sound to one choice.",
           skillIds: skills,
         }),
         soundMatch({
@@ -110,7 +110,7 @@ function buildExercises(lessonKey: string, spec: WorldLessonSpec): PathExercise[
           audio: third.written,
           choices: opts,
           correctId: third.written,
-          hintEn: `That was ${third.written}.`,
+          hintEn: "Listen again and match the sound to the writing.",
           skillIds: skills,
         }),
       ];
@@ -203,7 +203,7 @@ function buildExercises(lessonKey: string, spec: WorldLessonSpec): PathExercise[
           audio: primary.written,
           choices: opts,
           correctId: primary.written,
-          hintEn: `That was ${primary.written}.`,
+          hintEn: "Listen once more, then choose the form you practiced.",
           skillIds: skills,
         }),
       ];
@@ -216,7 +216,7 @@ function buildExercises(lessonKey: string, spec: WorldLessonSpec): PathExercise[
           audio: second.written,
           choices: opts,
           correctId: second.written,
-          hintEn: `Answer is ${second.written}.`,
+          hintEn: "Listen again and pick the form that matches the sound.",
           skillIds: skills,
         }),
         buildSyllable({
@@ -242,7 +242,7 @@ function buildExercises(lessonKey: string, spec: WorldLessonSpec): PathExercise[
           audio: second.written,
           choices: opts,
           correctId: second.written,
-          hintEn: `That was ${second.written}.`,
+          hintEn: "Listen again, then choose the form you heard.",
           skillIds: skills,
         }),
       ];

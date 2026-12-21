@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { KaraokePlayer, formatKaraokeTime } from "@/components/KaraokePlayer";
 import { BilingualKaraokeStage } from "@/components/karaoke/BilingualKaraokeStage";
@@ -71,6 +72,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
   const [loop, setLoop] = useState<{ start: number; end: number } | null>(null);
   const [selected, setSelected] = useState<LyricToken | null>(null);
   const [wordBadge, setWordBadge] = useState<string | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [saySeed, setSaySeed] = useState("");
   const [duckUntil, setDuckUntil] = useState(0);
@@ -84,37 +86,24 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
 
   useEffect(() => () => stopSpeaking(), []);
 
-  /** Tap word → meaning panel; auto-save new words for review without farming counters. */
+  /** Tap word → meaning panel. Saving is a separate explicit action. */
   useEffect(() => {
-    if (!selected || !activeLine) {
+    if (!selected) {
       setWordBadge(null);
+      setSaveFailed(false);
       return;
     }
     const path = pathStatusForWritten(loadPathProgress(), selected.text);
     const existing = findVocabByExpression(selected.text);
+    setSaveFailed(false);
     if (existing) {
       setWordBadge(
-        path.level !== "unseen"
-          ? path.labelEn
-          : `In review · ${existing.reviewStatus}`,
+        path.level !== "unseen" ? path.labelEn : "Saved on this device",
       );
       return;
     }
-    const result = ensureVocabSaved({
-      expression: selected.text,
-      meaningEn: selected.contextualEnglish || selected.text,
-      originalSentence: activeLine.textVi,
-      sourceLessonId: `karaoke:${song.id}`,
-    });
-    if (result.created) bumpSingVocab(song.id);
-    setWordBadge(
-      path.level !== "unseen"
-        ? path.labelEn
-        : result.created
-          ? "Saved for Daily Review"
-          : "In review deck",
-    );
-  }, [selected, activeLine, song.id]);
+    setWordBadge(path.level !== "unseen" ? path.labelEn : null);
+  }, [selected, song.id]);
 
   function seek(sec: number) {
     setSeekTo(sec);
@@ -215,15 +204,22 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
   }
 
   function saveSelected() {
-    if (!selected || !activeLine) return;
-    const result = ensureVocabSaved({
-      expression: selected.text,
-      meaningEn: selected.contextualEnglish || selected.text,
-      originalSentence: activeLine.textVi,
-      sourceLessonId: `karaoke:${song.id}`,
-    });
-    if (result.created) bumpSingVocab(song.id);
-    setWordBadge(result.created ? "Saved for Daily Review" : "Already in review deck");
+    const line = activeLine ?? practiceLine;
+    if (!selected || !line) return;
+    try {
+      const result = ensureVocabSaved({
+        expression: selected.text,
+        meaningEn: selected.contextualEnglish || selected.text,
+        originalSentence: line.textVi,
+        sourceLessonId: `karaoke:${song.id}`,
+      });
+      if (result.created) bumpSingVocab(song.id);
+      setSaveFailed(false);
+      setWordBadge("Saved on this device");
+    } catch {
+      setSaveFailed(true);
+      setWordBadge("Couldn’t save. Retry.");
+    }
   }
 
   const audioPlaying = playing && Date.now() > duckUntil;
@@ -571,8 +567,17 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
                   Hear slowly
                 </button>
                 <button type="button" className="teacher-btn-amber py-2 text-sm" onClick={saveSelected}>
-                  {findVocabByExpression(selected.text) ? "In review deck" : "Save word"}
+                  {saveFailed
+                    ? "Retry save"
+                    : findVocabByExpression(selected.text)
+                      ? "Saved"
+                      : "Save word"}
                 </button>
+                {findVocabByExpression(selected.text) ? (
+                  <Link href="/vocab" className="teacher-btn-secondary py-2 text-sm">
+                    View deck
+                  </Link>
+                ) : null}
               </div>
             </>
           ) : (

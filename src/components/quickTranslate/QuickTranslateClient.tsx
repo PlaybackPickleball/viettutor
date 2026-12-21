@@ -38,6 +38,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
   const [playError, setPlayError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [audioSourceNote, setAudioSourceNote] = useState<string | null>(null);
+  const requestId = useRef(0);
 
   useEffect(() => {
     if (autofocus) {
@@ -63,10 +64,13 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
       return;
     }
 
+    const id = ++requestId.current;
+    setResult(null);
+    setResultIsPrevious(false);
     startTransition(() => {
       void (async () => {
-        // Instant local path — keep prior result until a new hit replaces it.
         const local = lookupLocal({ text: query, direction, context });
+        if (id !== requestId.current) return;
         if (local.ok) {
           setResult(local);
           setResultIsPrevious(false);
@@ -85,20 +89,21 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
             message?: string;
             localOnly?: boolean;
           };
+          if (id !== requestId.current) return;
           if (data && "ok" in data && data.ok) {
             setResult(data);
             setResultIsPrevious(false);
             setAudioSourceNote(data.audio.label);
             return;
           }
-          setResultIsPrevious(true);
+          setResultIsPrevious(false);
           setError(
             (data && "message" in data && data.message) ||
               local.message ||
               "Translation unavailable.",
           );
         } catch {
-          setResultIsPrevious(true);
+          if (id !== requestId.current) return;
           setError(
             local.message ||
               "Couldn’t reach the translation service. Local dictionary only for now.",
@@ -106,6 +111,16 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
         }
       })();
     });
+  }
+
+  function chooseContext(next: TranslateContext) {
+    setContext(next);
+    requestId.current += 1;
+    setResult(null);
+    setResultIsPrevious(false);
+    setError(null);
+    setCopied(false);
+    stopSpeaking();
   }
 
   async function play(slow: boolean) {
@@ -243,14 +258,15 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
         </div>
 
         <fieldset className="mt-3">
-          <legend className="text-xs text-ink/50">
-            Optional context (we won’t guess who someone is)
-          </legend>
+          <legend className="text-xs text-ink/50">Who are you talking to?</legend>
+          <p className="mt-1 text-xs text-ink/45">
+            Family alone is ambiguous. Relationship changes the Vietnamese line.
+          </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <ContextChip
               active={context === "neutral"}
-              label="Neutral"
-              onClick={() => setContext("neutral")}
+              label="Not sure"
+              onClick={() => chooseContext("neutral")}
             />
             {(Object.keys(QT_CONTEXT_LABELS) as Array<keyof typeof QT_CONTEXT_LABELS>).map(
               (key) => (
@@ -258,11 +274,14 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
                   key={key}
                   active={context === key}
                   label={QT_CONTEXT_LABELS[key].en}
-                  onClick={() => setContext(key)}
+                  onClick={() => chooseContext(key)}
                 />
               ),
             )}
           </div>
+          {context !== "neutral" && context !== "family" ? (
+            <p className="mt-2 text-xs text-ink/50">{QT_CONTEXT_LABELS[context].hint}</p>
+          ) : null}
         </fieldset>
 
         <button

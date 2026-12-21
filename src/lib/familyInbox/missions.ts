@@ -37,7 +37,7 @@ const DINNER: InboxMission = {
   threadPreviewEn: "Asks if you’ve eaten yet",
   incoming: {
     written: "Con ăn cơm chưa?",
-    glossEn: "Have you eaten yet, kid?",
+    glossEn: "Have you eaten yet?",
     audio: ttsPhrase("Con ăn cơm chưa?"),
   },
   openActionEn: "Play voice note",
@@ -51,27 +51,77 @@ const DINNER: InboxMission = {
     ],
     contrastPromptEn: "Which vowel is in ăn?",
     choices: [
-      { id: "aw", label: "ă", glossEn: "short uh — correct here" },
-      { id: "a", label: "a", glossEn: "open ah" },
-      { id: "aa", label: "â", glossEn: "soft deeper uh" },
+      { id: "aw", label: "ă", glossEn: "short vowel" },
+      { id: "a", label: "a", glossEn: "open vowel" },
+      { id: "aa", label: "â", glossEn: "deeper vowel" },
     ],
     correctId: "aw",
     contrastHintEn: "a / ă contrast — ăn uses breve ă, not open a.",
     wrongHintEn: "The vowel is ă here: ăn (not “an” with open a).",
     wordAudio: vocabWord("ăn", 51),
   },
+  understand: {
+    promptEn: "What is Má asking?",
+    choices: [
+      { id: "eaten", labelEn: "Whether you have eaten yet" },
+      { id: "home", labelEn: "What time you are coming home" },
+      { id: "visit", labelEn: "Whether you can come over tonight" },
+    ],
+    correctId: "eaten",
+    explainEn:
+      "Má is asking if you’ve eaten. Con is how she addresses her child, including an adult child.",
+  },
   reply: {
-    promptEn: "Build a short reply to Má.",
-    tileBank: ["Dạ,", "con", "ăn", "rồi.", "chưa", "cơm", "ạ"],
+    promptEn: "Reply to Má. More than one answer can be true.",
+    tileBank: ["Dạ,", "con", "ăn", "cơm", "rồi.", "chưa", "đang", "ạ"],
     primary: {
       id: "ate",
       written: "Dạ, con ăn rồi.",
       glossEn: "Yes, I’ve eaten already.",
-      acceptMeaning: ["dạ con ăn rồi", "con ăn rồi", "dạ con ăn rồi ạ"],
+      acceptMeaning: ["dạ con ăn rồi", "con ăn rồi", "dạ con ăn rồi ạ", "con ăn cơm rồi"],
     },
-    naturalAlts: ["Dạ con ăn rồi", "Con ăn rồi.", "Dạ, con ăn rồi ạ."],
-    reactionEn: "Má: “Tốt quá!” 😊",
-    outcomeEn: "You read and replied to a dinner text.",
+    naturalAlts: ["Dạ con ăn rồi", "Con ăn rồi.", "Dạ, con ăn rồi ạ.", "Con ăn cơm rồi."],
+    branches: [
+      {
+        id: "ate",
+        written: "Dạ, con ăn rồi.",
+        glossEn: "Already ate",
+        acceptMeaning: [
+          "dạ con ăn rồi",
+          "con ăn rồi",
+          "dạ con ăn rồi ạ",
+          "con ăn cơm rồi",
+          "dạ con ăn cơm rồi",
+        ],
+        reactionEn: "Má: “Con ăn gì vậy?”",
+        followUpVi: "Con ăn gì vậy?",
+      },
+      {
+        id: "not-yet",
+        written: "Dạ, con chưa ăn.",
+        glossEn: "Hasn’t eaten yet",
+        acceptMeaning: [
+          "dạ con chưa ăn",
+          "con chưa ăn",
+          "con chưa ăn cơm",
+          "dạ con chưa ăn cơm",
+          "dạ chưa",
+          "chưa",
+        ],
+        reactionEn: "Má: “Nhớ ăn nha con.”",
+        followUpVi: "Nhớ ăn nha con.",
+      },
+      {
+        id: "eating",
+        written: "Con đang ăn.",
+        glossEn: "Eating now",
+        acceptMeaning: ["con đang ăn", "dạ con đang ăn", "dạ con đang ăn cơm", "con đang ăn cơm"],
+        reactionEn: "Má: “Ừ, con ăn ngon miệng nha.”",
+        followUpVi: "Ừ, con ăn ngon miệng nha.",
+      },
+    ],
+    reactionEn: "Má: “Con ăn gì vậy?”",
+    outcomeEn: "You understood Má’s dinner question and replied.",
   },
   // khăn transfer needs kh — not assumed known; omit for pilot.
   transfer: undefined,
@@ -115,9 +165,19 @@ const HEADING_HOME: InboxMission = {
       "If you wrote “ve”: add closed ê and the huyền mark → về. Vowel and tone are separate tips.",
     wordAudio: vocabWord("về", 58),
   },
+  understand: {
+    promptEn: "What is Má asking?",
+    choices: [
+      { id: "home", labelEn: "What time you are coming home" },
+      { id: "eaten", labelEn: "Whether you have eaten yet" },
+      { id: "visit", labelEn: "Whether you can come over tonight" },
+    ],
+    correctId: "home",
+    explainEn: "Má is asking what time you are coming home.",
+  },
   reply: {
     promptEn: "Tell Má when you’re heading home.",
-    tileBank: ["Dạ,", "con", "về", "lúc", "sáu", "giờ.", "năm", "rồi"],
+    tileBank: ["Dạ,", "con", "về", "lúc", "sáu", "bảy", "giờ.", "chưa", "biết"],
     primary: {
       id: "six",
       written: "Dạ, con về lúc sáu giờ.",
@@ -132,6 +192,32 @@ const HEADING_HOME: InboxMission = {
       "Dạ con về lúc sáu giờ",
       "Con về lúc sáu giờ.",
       "Dạ, con về sáu giờ.",
+    ],
+    branches: [
+      {
+        id: "six",
+        written: "Dạ, con về lúc sáu giờ.",
+        glossEn: "Coming home at six",
+        acceptMeaning: [
+          "dạ con về lúc sáu giờ",
+          "con về lúc sáu giờ",
+          "dạ con về sáu giờ",
+        ],
+        reactionEn: "Má: “Oke, Má chờ con.”",
+        followUpVi: "Oke, Má chờ con.",
+      },
+      {
+        id: "seven",
+        written: "Dạ, con về lúc bảy giờ.",
+        glossEn: "Coming home at seven",
+        acceptMeaning: [
+          "dạ con về lúc bảy giờ",
+          "con về lúc bảy giờ",
+          "dạ con về bảy giờ",
+        ],
+        reactionEn: "Má: “Được, Má để phần cơm cho con.”",
+        followUpVi: "Được, Má để phần cơm cho con.",
+      },
     ],
     reactionEn: "Má: “Oke, Má chờ con.”",
     outcomeEn: "You read and replied to a “when are you home?” text.",
@@ -176,9 +262,19 @@ const VISIT_GIFT: InboxMission = {
     wrongHintEn: "Here Má wrote qua (come over), not quà (gift). Tone mark = meaning.",
     wordAudio: ttsPhrase("qua"),
   },
+  understand: {
+    promptEn: "What is Má asking?",
+    choices: [
+      { id: "visit", labelEn: "You to come over tonight" },
+      { id: "gift", labelEn: "Whether she has a gift for you" },
+      { id: "eaten", labelEn: "Whether you have eaten yet" },
+    ],
+    correctId: "visit",
+    explainEn: "Má is asking you to come over. qua is the visit, not quà, a gift.",
+  },
   reply: {
-    promptEn: "Reply that you’ll come — or thank her if she said gift (this thread is visit).",
-    tileBank: ["Dạ,", "con", "qua", "tối", "nay.", "cảm", "ơn", "quà"],
+    promptEn: "Reply to Má. You can say you’ll come, or that you can’t tonight.",
+    tileBank: ["Dạ,", "con", "qua", "tối", "nay.", "chưa", "được", "ạ"],
     primary: {
       id: "come",
       written: "Dạ, con qua tối nay.",
@@ -186,7 +282,30 @@ const VISIT_GIFT: InboxMission = {
       acceptMeaning: ["dạ con qua tối nay", "con qua tối nay", "dạ con qua"],
     },
     naturalAlts: ["Dạ con qua tối nay", "Con qua tối nay.", "Dạ, con qua."],
-    reactionEn: "Má: “Má có quà cho con.” (Now she mentions a gift — quà!)",
+    branches: [
+      {
+        id: "come",
+        written: "Dạ, con qua tối nay.",
+        glossEn: "I’ll come tonight",
+        acceptMeaning: ["dạ con qua tối nay", "con qua tối nay", "dạ con qua"],
+        reactionEn: "Má: “Má có quà cho con.”",
+        followUpVi: "Má có quà cho con.",
+      },
+      {
+        id: "cannot",
+        written: "Dạ, tối nay con chưa qua được.",
+        glossEn: "I can’t come tonight",
+        acceptMeaning: [
+          "dạ tối nay con chưa qua được",
+          "tối nay con chưa qua được",
+          "con chưa qua được",
+          "dạ con chưa qua được",
+        ],
+        reactionEn: "Má: “Không sao, hôm khác con qua nha.”",
+        followUpVi: "Không sao, hôm khác con qua nha.",
+      },
+    ],
+    reactionEn: "Má: “Má có quà cho con.”",
     outcomeEn: "You read a visit text and caught qua vs quà.",
   },
   transfer: {
@@ -224,48 +343,82 @@ export function nextInboxMission(id: string): InboxMission | undefined {
   return sorted[idx + 1];
 }
 
-/** NFC + vi lower + collapse spaces for meaning compare. */
+/** NFC + vi lower + drop benign punctuation for meaning compare. Keeps tones and đ. */
 export function normalizeInboxReply(raw: string): string {
   return raw
     .normalize("NFC")
     .trim()
     .toLocaleLowerCase("vi")
-    .replace(/[.,!?…]+$/g, "")
-    .replace(/\s+/g, " ");
+    .replace(/[.,!?…]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function replyAttempts(tiles: string[], typed: string): string[] {
+  return [normalizeInboxReply(tiles.join(" ")), normalizeInboxReply(typed)].filter(Boolean);
 }
 
 export function gradeInboxReply(
   mission: InboxMission,
   tiles: string[],
   typed: string,
-): { ok: boolean; kind: "script" | "meaning" | "wrong"; tipEn: string | null } {
-  const joined = normalizeInboxReply(tiles.join(" "));
-  const typedN = normalizeInboxReply(typed);
+): {
+  ok: boolean;
+  kind: "script" | "meaning" | "wrong";
+  tipEn: string | null;
+  reactionEn: string;
+  branchId: string | null;
+} {
+  const attempts = replyAttempts(tiles, typed);
   const script = normalizeInboxReply(mission.reply.primary.written);
+  const branches = mission.reply.branches ?? [];
+
+  for (const branch of branches) {
+    const pool = [branch.written, ...branch.acceptMeaning].map(normalizeInboxReply);
+    if (attempts.some((attempt) => pool.includes(attempt))) {
+      return {
+        ok: true,
+        kind: attempts.includes(script) && branch.id === mission.reply.primary.id ? "script" : "meaning",
+        tipEn: null,
+        reactionEn: branch.reactionEn,
+        branchId: branch.id,
+      };
+    }
+  }
+
   const meaningPool = [
     script,
     ...(mission.reply.primary.acceptMeaning ?? []).map(normalizeInboxReply),
     ...mission.reply.naturalAlts.map(normalizeInboxReply),
   ];
 
-  if (joined === script || typedN === script) {
-    return { ok: true, kind: "script", tipEn: null };
+  if (attempts.includes(script)) {
+    return {
+      ok: true,
+      kind: "script",
+      tipEn: null,
+      reactionEn: mission.reply.reactionEn,
+      branchId: mission.reply.primary.id,
+    };
   }
-  if (meaningPool.includes(joined) || (typedN && meaningPool.includes(typedN))) {
+  if (attempts.some((attempt) => meaningPool.includes(attempt))) {
     return {
       ok: true,
       kind: "meaning",
-      tipEn: "Natural reply — meaning accepted (not marked wrong vs the script).",
+      tipEn: "Natural reply — meaning accepted.",
+      reactionEn: mission.reply.reactionEn,
+      branchId: mission.reply.primary.id,
     };
   }
 
-  // Accent / spelling hints for common misses on dinner mission.
-  const attempt = typedN || joined;
+  const attempt = attempts[attempts.length - 1] ?? "";
   if (mission.id === "dinner-ma" && /\ban\b/.test(attempt) && !/ă/.test(attempt)) {
     return {
       ok: false,
       kind: "wrong",
       tipEn: mission.decode.wrongHintEn,
+      reactionEn: mission.reply.reactionEn,
+      branchId: null,
     };
   }
   if (mission.id === "heading-home" && /\bve\b/.test(attempt)) {
@@ -273,11 +426,19 @@ export function gradeInboxReply(
       ok: false,
       kind: "wrong",
       tipEn: mission.decode.wrongHintEn,
+      reactionEn: mission.reply.reactionEn,
+      branchId: null,
     };
   }
+  const plausible =
+    mission.id === "dinner-ma" && /(ăn|cơm|chưa|rồi|đang)/.test(attempt);
   return {
     ok: false,
     kind: "wrong",
-    tipEn: `Target with accents: ${mission.reply.primary.written}`,
+    tipEn: plausible
+      ? "That looks close. Tell Má whether you already ate, have not eaten, or are eating now."
+      : "Try a short reply Má would understand.",
+    reactionEn: mission.reply.reactionEn,
+    branchId: null,
   };
 }

@@ -137,7 +137,7 @@ function makeRecognize(
     audioUtterance: target.written,
     options: choices,
     correctOptionId: target.written,
-    hintEn: `Listen again — look-alikes and near-sounds are distractors. Answer: ${target.written}.`,
+    hintEn: "Listen again. Look-alikes and near-sounds are the other choices.",
     skillIds: skills,
   };
 }

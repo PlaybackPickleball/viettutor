@@ -93,7 +93,7 @@ export function audioStatusLabel(
     case "native_unreviewed":
       return "Native clip · pending Southern teacher review";
     case "tts_fallback":
-      return "TTS fallback · not a verified teaching take";
+      return "Synthetic voice";
     case "missing":
       return "Audio missing · listen skipped";
   }
