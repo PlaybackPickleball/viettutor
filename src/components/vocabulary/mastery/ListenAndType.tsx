@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { speakVietnamese } from "@/lib/audio";
 import { playAnswerCue } from "@/lib/sfx";
 import { vocabNativePathForWord, type PackWord } from "@/lib/vocabulary";
+import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
 import { gradeTypedVi } from "@/lib/vocabulary/mastery";
 
 type Props = {
@@ -47,6 +48,9 @@ export function ListenAndType({ word, onResult }: Props) {
       <button type="button" className="teacher-btn-secondary mt-4" onClick={play}>
         Play audio
       </button>
+      <div className="mt-3 flex justify-end">
+        <KeyboardSetupLink />
+      </div>
       <label className="mt-4 block" htmlFor={inputId}>
         <span className="sr-only">Vietnamese spelling</span>
         <input

@@ -9,6 +9,7 @@ import { PronunciationExercise } from "@/components/pronunciation/PronunciationE
 import { SyllableBuilder } from "@/components/phonics/SyllableBuilder";
 import { WordArt } from "@/components/phonics/WordArt";
 import { WordGloss } from "@/components/phonics/WordGloss";
+import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
 import { ViDiacriticHelper } from "@/components/vi/ViDiacriticHelper";
 import { alphabetNativePathForGrapheme } from "@/lib/alphabetAudio";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
@@ -372,8 +373,12 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
           <p className="text-sm text-ink/55">
             Type what you heard — the answer stays hidden until you check.
           </p>
-          <label className="block">
+          <div className="flex items-center justify-between gap-2">
             <span className="quiet-label">Your answer</span>
+            <KeyboardSetupLink />
+          </div>
+          <label className="block">
+            <span className="sr-only">Your answer</span>
             <input
               type="text"
               inputMode="text"

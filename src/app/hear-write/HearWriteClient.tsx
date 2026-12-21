@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { BrandMark } from "@/components/BrandMark";
 import { LetterTraceCanvas } from "@/components/LetterTraceCanvas";
 import { ListenControls } from "@/components/ListenControls";
+import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
 import { ViDiacriticHelper } from "@/components/vi/ViDiacriticHelper";
 import { alphabetPlaybackPathForGrapheme } from "@/lib/alphabetAudio";
 import {
@@ -206,8 +207,12 @@ export function HearWriteClient({
             onListened={() => setHeard(true)}
           />
 
-          <label className="block">
+          <div className="flex items-center justify-between gap-2">
             <span className="quiet-label">Your writing</span>
+            <KeyboardSetupLink />
+          </div>
+          <label className="block">
+            <span className="sr-only">Your writing</span>
             <input
               type="text"
               inputMode="text"

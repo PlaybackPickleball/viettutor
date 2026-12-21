@@ -37,6 +37,8 @@ export function BottomNav() {
 
   if (
     path.startsWith("/welcome") ||
+    path.startsWith("/keyboard") ||
+    path.startsWith("/onboarding") ||
     path.startsWith("/en/onboarding") ||
     (course === null && path === "/")
   ) {

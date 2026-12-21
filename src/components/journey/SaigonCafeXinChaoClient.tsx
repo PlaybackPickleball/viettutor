@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
+import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
 import { browserStore } from "@/lib/experience/store";
 import { touchGuidedActivity } from "@/lib/experience/resume";
@@ -262,11 +263,22 @@ export function SaigonCafeXinChaoClient() {
               >
                 Prefer to type instead
               </button>
+              <Link
+                href="/keyboard?from=/learn/u1-l01"
+                data-keyboard-guide-entry=""
+                className="mt-2 inline-flex min-h-12 items-center text-base font-medium text-coral underline-offset-2 hover:underline"
+              >
+                Set up Vietnamese typing
+              </Link>
             </>
           ) : (
             <>
-              <label className="block">
+              <div className="flex items-center justify-between gap-2">
                 <span className="quiet-label">Your greeting</span>
+                <KeyboardSetupLink />
+              </div>
+              <label className="block">
+                <span className="sr-only">Your greeting</span>
                 <input
                   type="text"
                   lang="vi"
@@ -286,6 +298,13 @@ export function SaigonCafeXinChaoClient() {
                   autoFocus
                 />
               </label>
+              <Link
+                href="/keyboard?from=/learn/u1-l01"
+                data-keyboard-guide-entry=""
+                className="inline-flex min-h-12 items-center text-base font-medium text-coral underline-offset-2 hover:underline"
+              >
+                Set up Vietnamese typing
+              </Link>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"

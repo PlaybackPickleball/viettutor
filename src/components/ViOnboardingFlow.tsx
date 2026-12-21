@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { pickRecorderMime } from "@/lib/audioRecord";
 import {
@@ -27,8 +27,45 @@ export function ViOnboardingFlow() {
   const [mic, setMic] = useState<"granted" | "listening_only" | null>(null);
   const [recording, setRecording] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("ami-lingua.vi-onboarding-draft.v1");
+      if (raw) {
+        const draft = JSON.parse(raw) as {
+          step?: number;
+          goals?: ViGoalId[];
+          level?: ViLevelId;
+          minutes?: (typeof MINUTES)[number];
+          mic?: "granted" | "listening_only" | null;
+        };
+        if (typeof draft.step === "number") setStep(Math.min(4, Math.max(0, draft.step)));
+        if (Array.isArray(draft.goals)) {
+          setGoals(draft.goals.filter((goal) => VI_GOALS.some((option) => option.id === goal)));
+        }
+        if (draft.level && VI_LEVEL_OPTIONS.some((option) => option.id === draft.level)) {
+          setLevel(draft.level);
+        }
+        if (draft.minutes && MINUTES.includes(draft.minutes)) setMinutes(draft.minutes);
+        if (draft.mic) setMic(draft.mic);
+      }
+    } catch {
+      /* keep the blank setup */
+    }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    localStorage.setItem(
+      "ami-lingua.vi-onboarding-draft.v1",
+      JSON.stringify({ step, goals, level, minutes, mic }),
+    );
+  }, [hydrated, step, goals, level, minutes, mic]);
 
   function finish(micStatus: "granted" | "listening_only") {
+    localStorage.removeItem("ami-lingua.vi-onboarding-draft.v1");
     completeViOnboarding({
       dailyMinutes: minutes,
       mic: micStatus,

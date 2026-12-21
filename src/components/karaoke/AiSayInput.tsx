@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
 
 type Props = {
@@ -53,7 +54,10 @@ export function AiSayInput({ seedText, suggestions = [], onSpeakingChange }: Pro
 
   return (
     <div className="rounded-2xl bg-soft/50 px-3 py-3">
-      <p className="quiet-label">Ask AI to say a word</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="quiet-label">Ask AI to say a word</p>
+        <KeyboardSetupLink />
+      </div>
       <form
         className="mt-2 flex flex-col gap-2"
         onSubmit={(e) => {

@@ -60,9 +60,20 @@ export function ProgressClient({ heading = "Progress" }: { heading?: string }) {
           <p className="quiet-label mt-3">Your learning</p>
           <h1 className="mt-1 font-display text-3xl text-ink">{heading}</h1>
         </div>
-        <Link href="/" className="teacher-btn-secondary px-4 py-2 text-sm">
-          Home
-        </Link>
+        <div className="flex flex-col items-end gap-2">
+          <Link href="/" className="teacher-btn-secondary px-4 py-2 text-sm">
+            Home
+          </Link>
+          {heading === "Profile" ? (
+            <Link
+              href="/keyboard?from=/profile"
+              data-keyboard-guide-entry=""
+              className="teacher-btn-secondary min-h-12 px-4 py-2 text-sm"
+            >
+              Learning tools
+            </Link>
+          ) : null}
+        </div>
       </header>
 
       <section className="grid grid-cols-3 gap-3" aria-label="Streak, XP, and time">
@@ -249,6 +260,19 @@ export function ProgressClient({ heading = "Progress" }: { heading?: string }) {
         </ul>
         <p className="mt-3 text-sm text-ink/55">{summary.pronunciation.note}</p>
       </section>
+
+      {heading === "Profile" ? (
+        <section className="ami-card mt-4 px-4 py-4">
+          <p className="quiet-label">Learning tools</p>
+          <p className="mt-1 text-base text-ink">Set up Vietnamese typing</p>
+          <p className="mt-1 text-sm text-ink/60">
+            Learn how to type ă, đ and tone marks on your phone.
+          </p>
+          <Link href="/keyboard?from=/profile" className="teacher-btn-secondary mt-3 min-h-12 w-full text-center">
+            Open typing guide
+          </Link>
+        </section>
+      ) : null}
 
       <p className="mt-6 text-xs text-ink/40">
         Progress saves on this device. Tone accuracy % and AI pronunciation grades stay off until
