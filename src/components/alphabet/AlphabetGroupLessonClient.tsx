@@ -21,7 +21,8 @@ import {
 } from "@/lib/alphabetFoundations/progress";
 import { browserStore } from "@/lib/experience/store";
 import { touchAlphabetActivity } from "@/lib/experience/resume";
-import { stopSpeaking } from "@/lib/audio";
+import { speakVietnamese, stopSpeaking } from "@/lib/audio";
+import { alphabetNativePathForGrapheme } from "@/lib/alphabetAudio";
 import { playAnswerCue } from "@/lib/sfx";
 
 type Props = { group: AlphabetGroup };
@@ -358,7 +359,16 @@ export function AlphabetGroupLessonClient({ group }: Props) {
               <SpeakCompareAssess
                 itemId={`alphabet-${group.id}-${step.id}`}
                 expectedText={step.target}
-                onPlayNative={() => undefined}
+                onPlayNative={() => {
+                  const nativePath =
+                    step.nativePath?.trim() || alphabetNativePathForGrapheme(step.target) || undefined;
+                  return speakVietnamese(step.target, {
+                    nativePath,
+                    preferNative: Boolean(nativePath),
+                  }).catch(() => {
+                    stopSpeaking();
+                  });
+                }}
                 onPracticed={() => {
                   setSpoke(true);
                   recordAlphabetSpeak(browserStore(), group.id, step.id, false);
