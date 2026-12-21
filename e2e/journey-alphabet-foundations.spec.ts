@@ -37,7 +37,7 @@ test.describe("Alphabet Foundations", () => {
     await page.getByRole("button", { name: /^Continue$/i }).click();
 
     await expect(page.getByText(/Which letter did you hear/i)).toBeVisible();
-    await page.getByRole("button", { name: /^a$/i }).click();
+    await page.getByRole("button", { name: /^a\b/i }).click();
     await expect(page.getByText(/Nice/i)).toBeVisible();
     await page.getByRole("button", { name: /^Next$/i }).click();
 
@@ -47,6 +47,17 @@ test.describe("Alphabet Foundations", () => {
 
     // Say ba — skip speaking (mic denied / optional)
     await expect(page.getByText(/Say ba/i)).toBeVisible();
+    const nativeReplay = page.waitForRequest((request) =>
+      request.url().includes("/audio/vi/vocabulary/v006.mp3"),
+    );
+    await page.getByRole("button", { name: /^Play native$/i }).click();
+    await nativeReplay;
+    await expect(page.getByRole("button", { name: /^Play native$/i })).toBeEnabled();
+    const nativeReplayAgain = page.waitForRequest((request) =>
+      request.url().includes("/audio/vi/vocabulary/v006.mp3"),
+    );
+    await page.getByRole("button", { name: /^Play native$/i }).click();
+    await nativeReplayAgain;
     await page.getByRole("button", { name: /Skip speaking/i }).click();
     await expect(page.getByText(/no pronunciation claim/i)).toBeVisible();
     await page.getByRole("button", { name: /^Continue$/i }).click();

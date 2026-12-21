@@ -6,7 +6,7 @@ import { pickRecorderMime, watchVoiceActivity } from "@/lib/audioRecord";
 type Props = {
   itemId: string;
   expectedText: string;
-  onPlayNative?: () => void;
+  onPlayNative?: () => void | Promise<void>;
   /** Called once when the learner has a usable take (compare-only — no STT grade). */
   onPracticed?: () => void;
 };
@@ -25,6 +25,7 @@ export function SpeakCompareAssess({
   const [error, setError] = useState<string | null>(null);
   const [level, setLevel] = useState(0);
   const [tip, setTip] = useState<string | null>(null);
+  const [playingNative, setPlayingNative] = useState(false);
   const practicedRef = useRef(false);
 
   const mediaRef = useRef<MediaRecorder | null>(null);
@@ -162,9 +163,13 @@ export function SpeakCompareAssess({
           <button
             type="button"
             className="teacher-btn-secondary py-2 text-sm"
-            onClick={onPlayNative}
+            disabled={playingNative}
+            onClick={() => {
+              setPlayingNative(true);
+              void Promise.resolve(onPlayNative()).finally(() => setPlayingNative(false));
+            }}
           >
-            Play native
+            {playingNative ? "Playing…" : "Play native"}
           </button>
         ) : null}
         {blobUrl ? (
