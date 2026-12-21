@@ -50,7 +50,7 @@ function formatMs(ms: number): string {
 }
 
 /**
- * Reusable ÁMi Lingua pronunciation coach: Listen → Record → Results.
+ * Reusable ẤMi Viet pronunciation coach: Listen → Record → Results.
  * On-device pitch only (ngang / sắc / huyền, single syllables). No Deepgram.
  */
 export function PronunciationExercise({

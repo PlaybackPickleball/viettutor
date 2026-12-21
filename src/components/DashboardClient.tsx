@@ -134,7 +134,7 @@ export function DashboardClient() {
               </span>
             </Link>
           </div>
-          <p className="mt-6 font-display text-3xl text-ink">ÁMi Lingua</p>
+          <p className="mt-6 font-display text-3xl text-ink">ẤMi Viet</p>
           <p className="mt-1 text-ink/55">Southern Vietnamese · cream & coral</p>
         </div>
       </header>

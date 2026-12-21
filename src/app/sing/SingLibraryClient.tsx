@@ -210,7 +210,7 @@ export function SingLibraryClient() {
       </div>
 
       <h1 className="mt-6 font-display text-3xl text-ink">
-        ÁMi Karaoke | Sing Your Way Into Vietnamese
+        ẤMi Viet Karaoke | Sing Your Way Into Vietnamese
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-ink/60">
         Upload your own song and lyrics for a private sing-along, or open one of the few licensed

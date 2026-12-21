@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { mockPaidServices, seedVietnameseLearner } from "./fixtures/seed";
 
 const ROUTES: { path: string; expectText: RegExp }[] = [
-  { path: "/", expectText: /ÁMi Lingua|Continue Learning|Learn/i },
+  { path: "/", expectText: /ẤMi Viet|Continue Learning|Learn/i },
   { path: "/learn", expectText: /Learn|Unit|Continue/i },
   { path: "/learn/u1-l01", expectText: /Say hello at a Saigon café|Xin chào|Hear the greeting/i },
   { path: "/dau-thanh", expectText: /Dấu Thanh|tone|ngang|má/i },
@@ -28,7 +28,7 @@ const ROUTES: { path: string; expectText: RegExp }[] = [
   { path: "/review/alphabet-audio", expectText: /Alphabet audio review|Pending Nicola|ElevenLabs|Enabled/i },
   { path: "/review/vocab-audio", expectText: /Vocabulary audio review|Enabled for learners|First-pack|Pending Nicola/i },
   { path: "/vocab", expectText: /vocab|word|review/i },
-  { path: "/translate", expectText: /Quick Translate|ÁMi Lingua|EN ↔ VI/i },
+  { path: "/translate", expectText: /Quick Translate|ẤMi Viet|EN ↔ VI/i },
 ];
 
 test.describe("Smoke — interactive routes load", () => {

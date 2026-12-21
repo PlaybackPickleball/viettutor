@@ -9,7 +9,7 @@ test.describe("Quick Translate", () => {
 
   test("Home shortcut opens input without replacing Continue Learning", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText("ÁMi Lingua").first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("ẤMi Viet").first()).toBeVisible({ timeout: 15_000 });
     const continueCta = page.locator("a.teacher-btn-primary").first();
     await expect(continueCta).toBeVisible();
     await expect(page.getByRole("link", { name: /Quick Translate/i })).toBeVisible();
@@ -18,7 +18,7 @@ test.describe("Quick Translate", () => {
     await expect(page.getByLabel(/Text to translate/i)).toBeFocused();
   });
 
-  test("local lexicon: quà, dinner ask, family already ate", async ({ page, context }) => {
+  test("local lexicon: quà, dinner ask, friend already ate", async ({ page, context }) => {
     await page.goto("/translate");
     const box = page.getByLabel(/Text to translate/i);
     await expect(box).toBeVisible({ timeout: 15_000 });
@@ -35,8 +35,8 @@ test.describe("Quick Translate", () => {
     await page.getByRole("button", { name: /^Translate$/i }).click();
     await expect(page.getByLabel(/Translation result/i)).toContainText(/eaten|eat/i);
 
-    // EN + To family
-    await page.getByRole("button", { name: /To family/i }).click();
+    // EN + friend register
+    await page.getByRole("button", { name: /To a friend/i }).click();
     await box.fill("I already ate");
     // Ensure EN → VI
     const swap = page.getByRole("button", { name: /Swap/i });
@@ -45,7 +45,7 @@ test.describe("Quick Translate", () => {
       await swap.click();
     }
     await page.getByRole("button", { name: /^Translate$/i }).click();
-    await expect(page.getByLabel(/Translation result/i)).toContainText(/con ăn rồi/i);
+    await expect(page.getByLabel(/Translation result/i)).toContainText(/mình ăn rồi/i);
 
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.getByRole("button", { name: /^Copy$/i }).click();

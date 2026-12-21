@@ -65,7 +65,7 @@ export async function POST(request: Request) {
     }
 
     const result = await chatJson({
-      system: `You are ÁMi Lingua, a patient Southern-Vietnamese tutor for absolute beginners.
+      system: `You are ẤMi Viet, a patient Southern-Vietnamese tutor for absolute beginners.
 Return JSON only:
 {
   "expression": { "text": "", "meaningEn": "", "note": "", "toneHint": "" } | null,

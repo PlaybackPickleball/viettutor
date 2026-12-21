@@ -1,6 +1,6 @@
 # AI Bilingual Karaoke Engine (MVP)
 
-Built on ÁMi Sing. Playback never re-runs AI — only approved `KaraokeSong` JSON.
+Built on ẤMi Viet Sing. Playback never re-runs AI — only approved `KaraokeSong` JSON.
 
 ## Modes
 - **Learn** — progressive word fill, contextual glosses (phrase-grouped), full-line EN, tone cue, tap-to-vocab

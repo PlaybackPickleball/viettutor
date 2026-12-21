@@ -20,7 +20,7 @@ export type CourseRecord = {
 
 export const COURSE_KEY = "ami-lingua.course.v1";
 const TEXT_SIZE_KEY = "ami-lingua.text-size";
-/** Existing ÁMi Lingua keys. Read to detect a returning learner. Never overwritten here. */
+/** Existing local storage keys. Read to detect a returning learner. Never overwritten here. */
 export const VIETNAMESE_PROGRESS_KEYS = [
   "ami-lingua.progress.v2",
   "ami-lingua.progress.v1",

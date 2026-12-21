@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 const STORAGE_KEY = "ami-lingua.get-started.v1";
 
 /**
- * Lightweight first-run popup + reopenable tip for how to use ÁMi Lingua.
+ * Lightweight first-run popup + reopenable tip for how to use ẤMi Viet.
  */
 export function GetStartedGuide() {
   const path = usePathname();

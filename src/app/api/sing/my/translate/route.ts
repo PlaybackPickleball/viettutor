@@ -173,7 +173,7 @@ export async function POST(req: Request) {
     }));
 
     const result = await chatJson({
-      system: `You translate Vietnamese song lyrics for ÁMi Lingua karaoke (Southern learners).
+      system: `You translate Vietnamese song lyrics for ẤMi Viet karaoke (Southern learners).
 Reply JSON only:
 {"lines":[{"lineId":string,"translationEn":string,"glosses":[{"start":number,"end":number,"textEn":string}]}]}
 Rules:

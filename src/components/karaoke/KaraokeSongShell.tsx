@@ -41,7 +41,7 @@ export function KaraokeSongShell({ song }: Props) {
           Library
         </Link>
       </div>
-      <p className="quiet-label mt-5">ÁMi Sing</p>
+      <p className="quiet-label mt-5">ẤMi Viet Sing</p>
       <h1 className="mt-1 font-display text-2xl text-ink" lang="vi">
         {song.title}
       </h1>

@@ -366,7 +366,7 @@ export function SingPlayerClient({
         </Link>
       </div>
 
-      <p className="quiet-label mt-5">ÁMi Sing</p>
+      <p className="quiet-label mt-5">ẤMi Viet Sing</p>
       <h1 className="mt-1 font-display text-2xl text-ink" lang="vi">
         {song.title}
       </h1>
@@ -381,7 +381,7 @@ export function SingPlayerClient({
           <p className="quiet-label">Audio</p>
           <h2 className="mt-1 font-display text-xl text-ink">Add audio to start</h2>
           <p className="mt-2 text-sm text-ink/60">
-            This song is licensed for ÁMi Lingua. Import an MP3 on this device, or load the VM seed
+            This song is licensed for ẤMi Viet. Import an MP3 on this device, or load the VM seed
             file when developing locally.
           </p>
           {isLocalAssetSong(song.id) && process.env.NODE_ENV === "development" ? (

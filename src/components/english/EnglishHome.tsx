@@ -45,7 +45,7 @@ export function EnglishHome() {
     <div className="en-ui studio-shell">
       <header className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-base font-semibold">ÁMi Lingua · Học tiếng Anh</p>
+          <p className="text-base font-semibold">ẤMi Viet · Học tiếng Anh</p>
           <h1 className="mt-2 font-display text-4xl text-[var(--en-navy)]">{greetingVi(hour)}</h1>
         </div>
         <div className="flex flex-col items-end gap-2">

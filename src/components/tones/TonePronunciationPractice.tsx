@@ -11,7 +11,7 @@ type Props = {
 };
 
 /**
- * Exercise D — ÁMi Lingua pronunciation coach (Listen / Record / Results).
+ * Exercise D — ẤMi Viet pronunciation coach (Listen / Record / Results).
  * Local pitch heuristic for ngang / sắc / huyền; no Deepgram / no invented %.
  */
 export function TonePronunciationPractice({

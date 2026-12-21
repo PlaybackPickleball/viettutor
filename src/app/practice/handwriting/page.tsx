@@ -1,7 +1,7 @@
 import { HandwritingPracticeClient } from "./HandwritingPracticeClient";
 
 export const metadata = {
-  title: "Handwriting · Practice · ÁMi Lingua",
+  title: "Handwriting · Practice · ẤMi Viet",
   description: "Optional Mali letter tracing — shape practice, not scored.",
 };
 

@@ -1,4 +1,4 @@
-# ÁMi Sing — karaoke synchronization
+# ẤMi Viet Sing — karaoke synchronization
 
 ## Root cause (inspected)
 Playback already uses `HTMLAudioElement.currentTime` via `KaraokePlayer` rAF. Sync failures on licensed ballads were primarily **bad timestamp data** (even-split / energy-estimated windows), not clock drift. Missing pieces: global offset, server-persisted approvals, real Demucs + forced alignment.

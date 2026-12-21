@@ -12,10 +12,10 @@ describe("xin-chao hand-tuned timings", () => {
       line.tokens.map((t) => t.endMs - t.startMs),
     );
     expect(new Set(spans).size).toBeGreaterThan(1);
-    // Lingua holds longer than ÁMi
-    const ami = XIN_CHAO_BILINGUAL.lines[3]?.tokens.find((t) => t.text === "ÁMi");
-    const lingua = XIN_CHAO_BILINGUAL.lines[3]?.tokens.find((t) => t.text === "Lingua");
-    expect((lingua?.endMs ?? 0) - (lingua?.startMs ?? 0)).toBeGreaterThan(
+    // Viet holds longer than ẤMi
+    const ami = XIN_CHAO_BILINGUAL.lines[3]?.tokens.find((t) => t.text === "ẤMi");
+    const viet = XIN_CHAO_BILINGUAL.lines[3]?.tokens.find((t) => t.text === "Viet");
+    expect((viet?.endMs ?? 0) - (viet?.startMs ?? 0)).toBeGreaterThan(
       (ami?.endMs ?? 0) - (ami?.startMs ?? 0),
     );
   });

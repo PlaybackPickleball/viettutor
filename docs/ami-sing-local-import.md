@@ -1,10 +1,10 @@
-# ÁMi Sing — local audio & lyric timing
+# ẤMi Viet Sing — local audio & lyric timing
 
 Strategy: see Project store [`ami-sing-music-strategy.md`](../../cursor/stores/self/docs/ami-sing-music-strategy.md) (agent environment) / ask the team for the shared strategy doc.
 
 ## Licensed free-to-use demo tracks
 
-Nicola confirmed these are **licensed and free to use** in ÁMi Lingua:
+Nicola confirmed these are **licensed and free to use** in ẤMi Viet:
 
 1. **Ngày Mai Người Ta Lấy Chồng** — Thành Đạt / Đông Thiên Đức  
    - Catalog id: `ngay-mai-nguoi-ta-lay-chong`  
@@ -27,7 +27,7 @@ Only the two licensed demo masters under `public/sing/` are allow-listed in `.gi
 
 ## How Nicola imports on a device
 
-1. Open **ÁMi Sing** → song card.  
+1. Open **ẤMi Viet Sing** → song card.  
 2. Use **Import local MP3** (IndexedDB on that browser only — not uploaded).  
 3. Or, on the agent VM with `npm run dev`, tap **Load VM-seeded MP3** (localhost-only `/api/sing/dev-seed/...`).  
 4. Open **Timing editor**, paste lyrics you are authorized to type, play, **Mark start/end** per line, save.  

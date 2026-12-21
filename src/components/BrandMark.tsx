@@ -54,7 +54,7 @@ export function BrandMark({ href = "/", size = "sm" }: Props) {
       <Lotus className={size === "lg" ? "h-11 w-11" : "h-8 w-8"} />
       <span className="inline-flex flex-col">
         <span className={title} lang="vi">
-          ÁMi <span className="text-coral">Lingua</span>
+          ẤMi <span className="text-coral">Viet</span>
         </span>
         {size === "lg" ? (
           <span className="mt-2 max-w-xs text-sm text-ink/60">AI Vietnamese Learning</span>

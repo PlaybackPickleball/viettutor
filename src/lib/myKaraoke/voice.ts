@@ -1,5 +1,5 @@
 /**
- * Tap-to-hear for My Karaoke — prefer reviewed ÁMi vocab / Southern clips,
+ * Tap-to-hear for My Karaoke — prefer reviewed ẤMi Viet vocab / Southern clips,
  * then cloud TTS (signed-in only via /api/tts), then browser synthetic.
  * Never claims melody = spoken tones.
  */
@@ -97,7 +97,7 @@ export async function hearMyKaraokeText(
       return {
         kind: pack ? "reviewed_vocab" : "southern_syllable",
         label: pack
-          ? "Reviewed ÁMi vocabulary recording (spoken tones — not the song melody)."
+          ? "Reviewed ẤMi Viet vocabulary recording (spoken tones — not the song melody)."
           : "Southern Vietnamese syllable recording (spoken tones — not the song melody).",
       };
     } catch {

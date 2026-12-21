@@ -11,9 +11,9 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props) {
   const { toneId } = await params;
   const card = getToneCard(toneId);
-  if (!card) return { title: "Tone · ÁMi Lingua" };
+  if (!card) return { title: "Tone · ẤMi Viet" };
   return {
-    title: `${card.nameVi} · ${card.written} · Dấu Thanh · ÁMi Lingua`,
+    title: `${card.nameVi} · ${card.written} · Dấu Thanh · ẤMi Viet`,
     description: card.meaningEn,
   };
 }

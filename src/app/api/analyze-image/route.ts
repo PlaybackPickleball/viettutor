@@ -64,13 +64,13 @@ export async function POST(request: Request) {
     }
 
     const result = await chatJson({
-      system: `You are ÁMi Lingua, a patient Southern-Vietnamese tutor for beginners.
+      system: `You are ẤMi Viet, a patient Southern-Vietnamese tutor for beginners.
 Extract ONLY the Vietnamese words/phrases that are the main subject of the photo
 (signs, menus, book titles, posters). Preserve diacritics and tone marks exactly.
 
 IGNORE and never copy: browser tabs, address bars, Google Search UI, app chrome,
 English navigation, watermarks, timestamps, random Latin gibberish, or UI labels
-like "ÁMi Lingua", "Samples", "Typography", "Search".
+like "ẤMi Viet", "Samples", "Typography", "Search".
 
 Do not invent text that is not clearly visible. If the crop has no readable
 Vietnamese, return {"text":"","translation":null,"segments":[],"confidence":0}.
@@ -167,6 +167,8 @@ function looksLikeUiNoise(text: string): boolean {
   const chromeHints = [
     "ami lingua",
     "ámi lingua",
+    "ami viet",
+    "ấmi viet",
     "google search",
     "level 1 learning",
     "typography",

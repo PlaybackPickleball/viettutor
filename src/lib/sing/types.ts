@@ -1,4 +1,4 @@
-/** ÁMi Sing — shared types */
+/** ẤMi Viet Sing — shared types */
 
 /** Listen → Understand → Sing → Speak → Improve */
 export type SingMode = "listen" | "understand" | "sing" | "speak" | "improve";

@@ -76,7 +76,7 @@ export function ViOnboardingFlow() {
           <p className="quiet-label">Dialect</p>
           <p className="mt-2 font-display text-2xl text-ink">Southern Vietnamese first</p>
           <p className="mt-2 text-sm text-ink/60">
-            ÁMi Lingua starts with giọng Nam — the sounds you will hear in alphabet, Đánh Vần, and
+            ẤMi Viet starts with giọng Nam — the sounds you will hear in alphabet, Đánh Vần, and
             Sing. Northern can come later.
           </p>
           <button type="button" className="teacher-btn-primary mt-5 w-full" onClick={() => setStep(1)}>
