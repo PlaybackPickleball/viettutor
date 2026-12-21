@@ -72,7 +72,7 @@ describe("journey unlock", () => {
     const lesson = JOURNEY_UNITS.find((u) => u.id === "u7")!.lessons.find(
       (l) => l.id === "u7-l01",
     )!;
-    expect(lesson.karaokeSongId).toBe("xin-chao-moi-ngay");
+    expect(lesson.karaokeSongId).toBe("hat-mua-vuong-van");
     // Without Sing stamps, not complete
     expect(
       isJourneyLessonComplete(lesson, defaultJourneyProgress(), defaultProgress(), emptyPath()),

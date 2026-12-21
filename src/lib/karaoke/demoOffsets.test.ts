@@ -12,7 +12,6 @@ describe("licensed demo globalOffsetMs", () => {
     expect(Object.keys(LICENSED_DEMO_GLOBAL_OFFSET_MS).sort()).toEqual([
       "hat-mua-vuong-van",
       "ngay-mai-nguoi-ta-lay-chong",
-      "xin-chao-moi-ngay",
     ]);
   });
 

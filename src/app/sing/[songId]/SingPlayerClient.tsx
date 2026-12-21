@@ -184,7 +184,11 @@ export function SingPlayerClient({
   if (!song) {
     return (
       <div className="studio-shell">
-        <p className="text-ink/50">Loading song…</p>
+        <BrandMark />
+        <p className="mt-6 text-ink/60">This song is not in the karaoke library.</p>
+        <Link href="/sing" className="teacher-btn-secondary mt-4 inline-flex">
+          Back to karaoke
+        </Link>
       </div>
     );
   }

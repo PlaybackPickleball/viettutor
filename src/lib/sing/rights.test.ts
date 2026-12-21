@@ -10,16 +10,19 @@ import {
 } from "./rights";
 
 describe("sing rights", () => {
-  it("allows original demo audio + lyrics via gated stream URL", () => {
-    const song = getSong("xin-chao-moi-ngay")!;
+  it("allows licensed ballad audio via gated stream URL", () => {
+    const song = getSong("hat-mua-vuong-van")!;
     expect(canPlayAudio(song)).toBe(true);
-    expect(canShowLyrics(song)).toBe(true);
     const gate = gateSongAsset(song, "audio_original");
     expect(gate.ok).toBe(true);
     if (gate.ok) {
       expect(gate.url).toContain("/api/sing/stream?");
       expect(gate.url).not.toMatch(/^\/sing\//);
     }
+  });
+
+  it("omits the removed greeting demo from the catalog", () => {
+    expect(getSong("xin-chao-moi-ngay")).toBeUndefined();
   });
 
   it("treats licensed free-to-use ballads as Production-eligible", () => {

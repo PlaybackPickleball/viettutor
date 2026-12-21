@@ -21,7 +21,6 @@ import type {
 } from "@/lib/sing/types";
 
 const MASTER_UPLOAD_SONGS = [
-  { id: "xin-chao-moi-ngay", label: "Xin chào mỗi ngày" },
   { id: "hat-mua-vuong-van", label: "Hạt Mưa Vương Vấn" },
   { id: "ngay-mai-nguoi-ta-lay-chong", label: "Ngày Mai Người Ta Lấy Chồng" },
 ] as const;
@@ -176,14 +175,8 @@ export function SingAdminClient() {
         </p>
         <div className="mt-4 space-y-2">
           <Link
-            href="/sing/admin/align/xin-chao-moi-ngay"
-            className="teacher-btn-primary block w-full text-center"
-          >
-            Xin chào mỗi ngày
-          </Link>
-          <Link
             href="/sing/admin/align/ngay-mai-nguoi-ta-lay-chong"
-            className="teacher-btn-secondary block w-full text-center"
+            className="teacher-btn-primary block w-full text-center"
           >
             Ngày Mai Người Ta Lấy Chồng
           </Link>

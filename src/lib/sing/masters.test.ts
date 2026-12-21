@@ -16,8 +16,8 @@ describe("sing masters gating", () => {
     expect(toGatedPlaybackUrl("hat-mua-vuong-van", "/sing/hat-mua-vuong-van.mp3")).toBe(
       gatedAudioStreamUrl("hat-mua-vuong-van"),
     );
-    expect(toGatedPlaybackUrl("xin-chao-moi-ngay", "master:xin-chao-moi-ngay.wav")).toBe(
-      gatedAudioStreamUrl("xin-chao-moi-ngay"),
+    expect(toGatedPlaybackUrl("ngay-mai-nguoi-ta-lay-chong", "master:ngay-mai-nguoi-ta-lay-chong.mp3")).toBe(
+      gatedAudioStreamUrl("ngay-mai-nguoi-ta-lay-chong"),
     );
   });
 });

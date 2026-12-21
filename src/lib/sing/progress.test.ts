@@ -30,27 +30,27 @@ afterEach(() => {
 describe("karaoke-aware mode slots", () => {
   it("uses 3 slots for karaoke fixtures and 5 for legacy-only songs", () => {
     install();
-    expect(modeSlotCountForSong("xin-chao-moi-ngay")).toBe(KARAOKE_MODE_COUNT);
+    expect(modeSlotCountForSong("ngay-mai-nguoi-ta-lay-chong")).toBe(KARAOKE_MODE_COUNT);
     expect(modeSlotCountForSong("hat-mua-vuong-van")).toBe(KARAOKE_MODE_COUNT);
     expect(modeSlotCountForSong("practice_001")).toBe(MODE_COUNT);
   });
 
   it("counts only Learn/Sing/Practice stamps toward karaoke completion", () => {
     const partial: SingProgress = {
-      songId: "xin-chao-moi-ngay",
+      songId: "hat-mua-vuong-van",
       modesCompleted: ["listen", "understand", "sing"],
       vocabSaved: 0,
       updatedAt: new Date().toISOString(),
     };
     expect(karaokeModesCompletedCount(partial)).toBe(2);
-    expect(modesCompletedDisplayCount("xin-chao-moi-ngay", partial)).toBe(2);
-    expect(isSongModesComplete("xin-chao-moi-ngay", partial)).toBe(false);
+    expect(modesCompletedDisplayCount("hat-mua-vuong-van", partial)).toBe(2);
+    expect(isSongModesComplete("hat-mua-vuong-van", partial)).toBe(false);
 
     const done: SingProgress = {
       ...partial,
       modesCompleted: ["understand", "sing", "speak", "listen"],
     };
     expect(karaokeModesCompletedCount(done)).toBe(3);
-    expect(isSongModesComplete("xin-chao-moi-ngay", done)).toBe(true);
+    expect(isSongModesComplete("hat-mua-vuong-van", done)).toBe(true);
   });
 });

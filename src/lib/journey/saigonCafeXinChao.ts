@@ -6,7 +6,6 @@
 export const SAIGON_CAFE_LESSON_ID = "u1-l01";
 export const SAIGON_CAFE_NEXT_LESSON_ID = "u1-l02";
 export const SAIGON_CAFE_GREETING = "Xin chào";
-export const SAIGON_CAFE_SING_HREF = "/sing/xin-chao-moi-ngay";
 
 export type XinChaoGrade = {
   ok: boolean;

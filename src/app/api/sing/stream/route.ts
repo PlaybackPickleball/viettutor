@@ -21,8 +21,8 @@ function isAudioType(v: string): v is AudioAssetType {
 /**
  * Stream licensed masters after Production-mode rights checks.
  * Public visitors may play approved karaoke; admin upload stays identity-gated.
- * Bytes come from Postgres / gitignored private-media / optional remote origin —
- * never from a statically servable path in the publish pack.
+ * Bytes come from Postgres, private-media, or bundled masters under data/sing/bundled-masters —
+ * never from a public static URL.
  */
 export async function GET(request: Request) {
   const viewer = await requireSingPlaybackRead(request);
