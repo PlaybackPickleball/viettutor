@@ -22,14 +22,14 @@ export function reuseEquivalentChoruses(lines: MyKaraokeLine[]): {
 } {
   const donors = new Map<string, MyKaraokeLine>();
   lines.forEach((line, index) => {
-    if (!lineHasDisplayEnglish(line) || !line.phraseGlosses?.length) return;
+    if (!lineHasDisplayEnglish(line)) return;
     const key = lineContextKey(lines, index);
     if (!donors.has(key)) donors.set(key, line);
   });
 
   let reused = 0;
   const next = lines.map((line, index) => {
-    if (lineHasDisplayEnglish(line) && line.phraseGlosses?.length) return line;
+    if (lineHasDisplayEnglish(line)) return line;
     if (line.translationSource === "manual" && line.textEn.trim()) return line;
     const donor = donors.get(lineContextKey(lines, index));
     if (!donor || donor.id === line.id) return line;

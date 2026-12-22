@@ -96,7 +96,7 @@ describe("stripIncompleteEnglish", () => {
 });
 
 describe("linesNeedingTranslate", () => {
-  it("flags empty EN or missing glosses", () => {
+  it("flags empty EN and keeps a translated line even when some glosses are missing", () => {
     expect(
       linesNeedingTranslate([
         base({ id: "a", textVi: "Xin chào", textEn: "", translationSource: "none" }),
@@ -104,11 +104,8 @@ describe("linesNeedingTranslate", () => {
           id: "b",
           textVi: "Xin chào",
           textEn: "Hello",
-          translationSource: "manual",
-          phraseGlosses: [
-            { start: 0, end: 0, textEn: "hello" },
-            { start: 1, end: 1, textEn: "hi" },
-          ],
+          translationSource: "machine",
+          phraseGlosses: [{ start: 0, end: 0, textEn: "hello" }],
         }),
       ]),
     ).toEqual([0]);

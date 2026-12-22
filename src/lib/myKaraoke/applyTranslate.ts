@@ -8,7 +8,6 @@ import {
   phraseGlossesFromWordGlosses,
   validatePhraseGlosses,
 } from "./glossAlign";
-import { glossesCoverTokens } from "./translateCoverage";
 import type { MyKaraokeLine, MyKaraokePhraseGloss } from "./types";
 
 export type TranslatedGlossIn = {
@@ -108,23 +107,14 @@ export function normalizeGlosses(textVi: string, glosses: string[]): string[] {
   return cleaned.slice(0, vi.length);
 }
 
-/** Lines that still need EN and/or validated glosses. */
+/**
+ * Lines that still need a saved English translation.
+ * Missing glosses stay blank. They do not force another translation call.
+ */
 export function linesNeedingTranslate(lines: MyKaraokeLine[]): number[] {
   return lines
-    .map((l, i) => {
-      const tokens = lyricTokensForLine(l);
-      const needsEn = !l.textEn.trim();
-      const glosses = l.phraseGlosses?.length
-        ? validatePhraseGlosses(tokens.length, l.phraseGlosses)
-        : phraseGlossesFromWordGlosses(l.wordGlosses, tokens.length);
-      const wordReady =
-        Array.isArray(l.wordGlosses) &&
-        l.wordGlosses.length === tokens.length &&
-        l.wordGlosses.every((g) => g.trim());
-      const needsGloss = tokens.length > 0 && !wordReady && !glossesCoverTokens(tokens.length, glosses);
-      return needsEn || needsGloss ? i : -1;
-    })
-    .filter((i) => i >= 0);
+    .map((line, index) => (!line.textEn.trim() ? index : -1))
+    .filter((index) => index >= 0);
 }
 
 export function songHasMachineEnglish(lines: MyKaraokeLine[]): boolean {
