@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AudioStatusBadge } from "@/components/alphabet/AudioStatusBadge";
+import { LetterTeachCard } from "@/components/alphabet/LetterTeachCard";
+import { getChartLetter } from "@/lib/alphabetFoundations/chart";
 import { BrandMark } from "@/components/BrandMark";
 import { ListenControls } from "@/components/ListenControls";
 import { SpeakCompareAssess } from "@/components/phonics/path/SpeakCompareAssess";
@@ -186,6 +188,15 @@ export function AlphabetGroupLessonClient({ group }: Props) {
               Next group · {next.titleEn}
             </Link>
           ) : null}
+          <Link
+            href={`/alphabet/practice/${group.id}`}
+            className="teacher-btn-secondary w-full text-center"
+          >
+            Optional name and sound practice
+          </Link>
+          <Link href="/danh-van" className="teacher-btn-secondary w-full text-center">
+            Ready to blend? Start Đánh Vần
+          </Link>
           <Link href="/alphabet" className="teacher-btn-secondary w-full text-center">
             Back to Alphabet hub
           </Link>
@@ -247,6 +258,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
             {step.glossEn ? (
               <p className="mt-2 text-center text-sm text-ink/50">{step.glossEn}</p>
             ) : null}
+            {getChartLetter(step.target) ? <LetterTeachCard grapheme={step.target} /> : null}
             <div className="mt-6">
               <ListenControls
                 text={step.target}

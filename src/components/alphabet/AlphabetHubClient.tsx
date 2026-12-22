@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AlphabetIntro } from "@/components/alphabet/AlphabetIntro";
 import { BrandMark } from "@/components/BrandMark";
 import { listAlphabetGroups } from "@/lib/alphabetFoundations/groups";
 import {
@@ -43,6 +44,8 @@ export function AlphabetHubClient() {
           Seven short groups · Southern first · ~{groups[0]?.durationMin ?? 3} min each
         </p>
       </header>
+
+      <AlphabetIntro />
 
       <section className="ami-card px-4 py-5" aria-labelledby="alphabet-continue">
         <p className="quiet-label" id="alphabet-continue">
@@ -132,12 +135,20 @@ export function AlphabetHubClient() {
                 </span>
               </div>
               {unlocked || reviewable ? (
-                <Link
-                  href={`/alphabet/g/${g.id}`}
-                  className="teacher-btn-secondary mt-3 w-full text-center text-sm"
-                >
-                  {done ? "Review group" : g.id === cont.groupId ? "Continue" : "Open group"}
-                </Link>
+                <>
+                  <Link
+                    href={`/alphabet/g/${g.id}`}
+                    className="teacher-btn-secondary mt-3 w-full text-center text-sm"
+                  >
+                    {done ? "Review group" : g.id === cont.groupId ? "Continue" : "Open group"}
+                  </Link>
+                  <Link
+                    href={`/alphabet/practice/${g.id}`}
+                    className="mt-2 block text-center text-sm text-ink/60 underline"
+                  >
+                    Optional name and sound practice
+                  </Link>
+                </>
               ) : (
                 <p className="mt-2 text-xs text-ink/40">Finish the previous group to unlock.</p>
               )}

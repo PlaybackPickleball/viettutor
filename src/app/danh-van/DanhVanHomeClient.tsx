@@ -72,6 +72,10 @@ export function DanhVanHomeClient() {
           <p className="quiet-label mt-3">Learn · Foundations → Worlds</p>
           <h1 className="mt-1 font-display text-3xl text-ink">Đánh Vần</h1>
           <p className="mt-1 text-ink/60">Southern first · Hear → Recognize → Say → Recall</p>
+          <p className="mt-1 text-sm text-ink/55">
+            Blending uses spelling sounds such as bờ, not letter names such as bê. The same examples
+            start in Alphabet.
+          </p>
         </div>
         <Link href="/" className="teacher-btn-secondary px-4 py-2 text-sm">
           Home

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { AudioStatusBadge } from "@/components/alphabet/AudioStatusBadge";
 import { BrandMark } from "@/components/BrandMark";
-import { ListenControls } from "@/components/ListenControls";
+import { AlphabetIntro } from "@/components/alphabet/AlphabetIntro";
+import { LetterTeachCard } from "@/components/alphabet/LetterTeachCard";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
+import { letterNameCue } from "@/lib/alphabetFoundations/letterSounds";
 import {
   ALPHABET_CHART_LETTERS,
   ALPHABET_CONTEXT_DIGRAPHS,
@@ -31,8 +32,11 @@ export function AlphabetChartClient() {
     setNameError(null);
     const gen = ++speakGen.current;
     stopSpeaking();
-    // Letter name only — the native clip is the letter sound, played by Listen.
-    void speakVietnamese(next.letterNameVi).catch(() => {
+    const nameCue = letterNameCue(next.grapheme);
+    void speakVietnamese(nameCue?.text ?? next.letterNameVi, {
+      nativePath: nameCue?.nativePath ?? undefined,
+      preferNative: Boolean(nameCue?.nativePath),
+    }).catch(() => {
       if (gen !== speakGen.current) return;
       stopSpeaking();
       setNameError("Couldn’t speak the letter name. Tap the letter again, or use Listen for the sound.");
@@ -41,14 +45,16 @@ export function AlphabetChartClient() {
 
   return (
     <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
+      <AlphabetIntro />
+
       <header className="mb-4 flex items-start justify-between gap-3">
         <div>
           <BrandMark href="/alphabet" />
           <p className="quiet-label mt-3">Reference · not a lesson</p>
           <h1 className="mt-1 font-display text-3xl text-ink">29 letters</h1>
           <p className="mt-2 text-sm text-ink/60">
-            Tap a letter to hear its name · Listen plays the letter sound · ă/â are vowels, not tones ·
-            digraphs taught in context
+            Tap a letter to hear its name · each card has the letter name and the spelling sound · ă/â
+            are vowels, not tones
           </p>
         </div>
         <Link
@@ -88,51 +94,12 @@ export function AlphabetChartClient() {
         })}
       </div>
 
-      <section className="ami-card mt-6 px-4 py-5" aria-live="polite">
-        <p className="text-center font-display text-6xl text-ink" lang="vi">
-          {letter.upper}{" "}
-          <span className="text-ink/40">{letter.lower}</span>
+      <LetterTeachCard grapheme={letter.grapheme} />
+      {nameError ? (
+        <p className="mt-3 text-sm text-amber" role="alert">
+          {nameError}
         </p>
-        <dl className="mt-5 space-y-2 text-sm">
-          <div className="flex justify-between gap-3">
-            <dt className="text-ink/50">Letter name</dt>
-            <dd className="text-right text-ink" lang="vi">
-              {letter.letterNameVi}
-              <span className="mt-0.5 block text-xs text-ink/45">{letter.letterNameEn}</span>
-            </dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-ink/50">Đánh vần sound</dt>
-            <dd className="text-right text-ink" lang="vi">
-              {letter.danhVanSound ?? "— (use qu + vowel)"}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-ink/50">Kind</dt>
-            <dd className="text-right capitalize text-ink">{letter.kind}</dd>
-          </div>
-          <div>
-            <dt className="text-ink/50">Cue</dt>
-            <dd className="mt-1 text-ink/70">{letter.soundHintEn}</dd>
-          </div>
-        </dl>
-        <p className="mt-4 text-xs text-ink/45">
-          Naming (what you call the letter) is different from syllable use (how it sounds inside
-          words).
-        </p>
-        {nameError ? (
-          <p className="mt-4 text-sm text-amber" role="alert">
-            {nameError}
-          </p>
-        ) : null}
-        <div className="mt-5">
-          <p className="quiet-label mb-2">Letter sound</p>
-          <ListenControls text={letter.grapheme} nativePath={letter.nativeAudioPath} />
-          <AudioStatusBadge
-            status={letter.nativeAudioPath ? "native_unreviewed" : "tts_fallback"}
-          />
-        </div>
-      </section>
+      ) : null}
 
       <section className="mt-6 text-sm text-ink/55">
         <p className="quiet-label">Not among the 29</p>
