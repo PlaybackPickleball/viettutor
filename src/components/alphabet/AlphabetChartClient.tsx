@@ -51,7 +51,7 @@ export function AlphabetChartClient() {
           <p className="quiet-label mt-3">Reference · not a lesson</p>
           <h1 className="mt-1 font-display text-3xl text-ink">29 letters</h1>
           <p className="mt-2 text-sm text-ink/60">
-            Tap a letter to hear its name · each card has the letter name and the spelling sound · ă/â
+            Each letter shows its name and its đánh vần sound · tap a letter to hear the name · ă/â
             are vowels, not tones
           </p>
         </div>
@@ -63,33 +63,42 @@ export function AlphabetChartClient() {
         </Link>
       </header>
 
-      <div
-        className="grid grid-cols-5 gap-2 sm:grid-cols-6"
-        role="listbox"
-        aria-label="Vietnamese alphabet"
-      >
-        {ALPHABET_CHART_LETTERS.map((l) => {
-          const selected = l.grapheme === active;
-          return (
-            <button
-              key={l.grapheme}
-              type="button"
-              role="option"
-              aria-selected={selected}
-              className={`rounded-2xl px-1 py-3 text-center transition ${
-                selected ? "bg-coral/15 ring-2 ring-coral/40" : "bg-soft ring-1 ring-transparent"
-              }`}
-              onClick={() => selectLetter(l.grapheme)}
-            >
-              <span className="block font-display text-xl text-ink" lang="vi">
-                {l.upper}
-              </span>
-              <span className="block text-xs text-ink/50" lang="vi">
-                {l.lower}
-              </span>
-            </button>
-          );
-        })}
+      <div className="overflow-hidden rounded-2xl ring-1 ring-[#e8d9c8]">
+        <div className="grid grid-cols-[3.25rem_1fr_1fr] gap-2 bg-soft px-3 py-2 text-[11px] font-medium uppercase tracking-wide text-ink/45">
+          <span>Letter</span>
+          <span>Letter name</span>
+          <span>Đánh vần</span>
+        </div>
+        <div role="listbox" aria-label="Vietnamese alphabet" className="divide-y divide-[#efe3d4] bg-paper">
+          {ALPHABET_CHART_LETTERS.map((l) => {
+            const selected = l.grapheme === active;
+            const sound = l.danhVanSound ?? "quờ";
+            return (
+              <button
+                key={l.grapheme}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                aria-label={`${l.upper} ${l.lower}, letter name ${l.letterNameVi}, đánh vần ${sound}`}
+                className={`grid w-full grid-cols-[3.25rem_1fr_1fr] items-center gap-2 px-3 py-2.5 text-left transition ${
+                  selected ? "bg-coral/15" : "bg-paper"
+                }`}
+                onClick={() => selectLetter(l.grapheme)}
+              >
+                <span className="font-display text-xl leading-none text-ink" lang="vi">
+                  {l.upper}
+                  <span className="ml-1 text-sm text-ink/45">{l.lower}</span>
+                </span>
+                <span className="text-sm text-ink" lang="vi">
+                  {l.letterNameVi}
+                </span>
+                <span className="text-sm text-ink" lang="vi">
+                  {sound}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <LetterTeachCard grapheme={letter.grapheme} />

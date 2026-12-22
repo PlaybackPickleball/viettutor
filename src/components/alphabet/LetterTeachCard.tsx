@@ -86,7 +86,7 @@ export function LetterTeachCard({ grapheme }: { grapheme: string }) {
         />
         <AudioStatusBadge status={teach.nameCue.status} />
         <CueRow
-          label="Letter sound · Âm chữ"
+          label="Đánh vần sound · Âm chữ"
           value={teach.soundCue.text}
           active={soundActive}
           disabled={busy}
