@@ -146,8 +146,18 @@ test.describe("Imported karaoke translation", () => {
     await expect(
       page.getByText("Only your lyrics will be sent for translation. Your music stays on your device."),
     ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Machine translated, so it is not 100% accurate. Some translated words might not make sense.",
+      ),
+    ).toBeVisible();
     await page.getByRole("button", { name: "✨ Translate to English" }).click();
     await expect(page.getByText("I miss you every day.").first()).toBeVisible({ timeout: 20_000 });
+    await expect(
+      page.getByText(
+        "Machine translated, so it is not 100% accurate. Some translated words might not make sense.",
+      ),
+    ).toBeVisible();
     await expect(page.getByText("I", { exact: true }).first()).toBeVisible();
     expect(translateCalls).toBe(2);
     expect(bodies[0]).toContain("Anh nhớ em mỗi ngày");
@@ -157,6 +167,13 @@ test.describe("Imported karaoke translation", () => {
 
     await page.getByRole("button", { name: "Hear mỗi" }).first().click();
     await expect(page.getByText("Phrase: mỗi ngày — every day")).toBeVisible();
+    await expect(
+      page
+        .getByText(
+          "Machine translated, so it is not 100% accurate. Some translated words might not make sense.",
+        )
+        .first(),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: "Save vocabulary" })).toBeVisible();
     await page.getByRole("button", { name: "Save vocabulary" }).click();
     await expect(page.getByText("Saved on this device")).toBeVisible();
@@ -214,6 +231,11 @@ test.describe("Imported karaoke translation", () => {
     await page.locator("#mk-lyrics").fill("Anh nhớ em mỗi ngày\nMở đầu");
     await page.getByRole("button", { name: "Use these lyrics" }).click();
     await expect(page.getByText("Your lyrics are ready!")).toBeVisible();
+    await expect(
+      page.getByText(
+        "Machine translated, so it is not 100% accurate. Some translated words might not make sense.",
+      ),
+    ).toBeVisible();
     await page.getByLabel(/purchased or already own/i).check();
     await page.getByRole("button", { name: "Preview karaoke" }).click();
     await expect(page.getByRole("button", { name: "✨ Translate this song" })).toBeVisible({
