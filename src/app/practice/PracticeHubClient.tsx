@@ -43,18 +43,13 @@ export function PracticeHubClient() {
         <PracticeLink
           href={writeHref}
           title="Hear & Write"
-          blurb="Dictation recall — type what you hear (optional handwriting practice)."
+          blurb="Dictation recall — type what you hear."
           onOpen={() => markJourneyLessonComplete("u1-l06")}
         />
         <PracticeLink
           href="/dau-thanh"
           title="Dấu Thanh · Tones"
           blurb="Six tones before Đánh Vần — listen, trace marks, quiz ≥80%."
-        />
-        <PracticeLink
-          href="/practice/handwriting"
-          title="Handwriting practice"
-          blurb="Optional Mali letter tracing — shape practice, not scored."
         />
         <PracticeLink
           href={speakHref}
