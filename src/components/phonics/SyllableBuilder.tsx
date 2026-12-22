@@ -8,7 +8,7 @@ import { LocalMicRecorder } from "@/components/LocalMicRecorder";
 import { WordGloss } from "@/components/phonics/WordGloss";
 import { resolveWordArt } from "@/lib/phonics/wordArt";
 
-type Speed = "normal" | "slow" | "step";
+type Speed = "normal" | "step";
 
 type Props = {
   steps: PhonicsStep[];
@@ -33,13 +33,13 @@ export function SyllableBuilder({ steps, target, meaningEn, onComplete, onAttemp
     stopSpeaking();
   }, [steps]);
 
-  async function playStep(i: number, slow: boolean) {
+  async function playStep(i: number) {
     const step = steps[i];
     if (!step) return;
     setBusy(true);
     onAttempt?.();
     try {
-      await speakVietnamese(step.utterance, { slow });
+      await speakVietnamese(step.utterance);
       if (i === steps.length - 1) {
         setHeardFinal(true);
         onComplete?.();
@@ -57,15 +57,14 @@ export function SyllableBuilder({ steps, target, meaningEn, onComplete, onAttemp
   async function playAll() {
     setBusy(true);
     onAttempt?.();
-    const slow = speed === "slow";
     try {
       for (let i = 0; i < steps.length; i += 1) {
         setIndex(i);
-        await speakVietnamese(steps[i].utterance, { slow });
+        await speakVietnamese(steps[i].utterance);
         if (speed === "step") {
           await new Promise((r) => setTimeout(r, 380));
         } else {
-          await new Promise((r) => setTimeout(r, slow ? 220 : 120));
+          await new Promise((r) => setTimeout(r, 120));
         }
       }
       setHeardFinal(true);
@@ -126,7 +125,7 @@ export function SyllableBuilder({ steps, target, meaningEn, onComplete, onAttemp
               disabled={busy}
               onClick={() => {
                 setIndex(i);
-                void playStep(i, speed !== "normal");
+                void playStep(i);
               }}
               className={`flex min-w-[3.5rem] max-w-[5.5rem] flex-col items-center rounded-2xl px-2.5 py-3 transition ${
                 active
@@ -175,7 +174,7 @@ export function SyllableBuilder({ steps, target, meaningEn, onComplete, onAttemp
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        {(["step", "slow", "normal"] as Speed[]).map((s) => (
+        {(["step", "normal"] as Speed[]).map((s) => (
           <button
             key={s}
             type="button"
@@ -212,7 +211,7 @@ export function SyllableBuilder({ steps, target, meaningEn, onComplete, onAttemp
           disabled={busy || index >= steps.length - 1}
           onClick={() => {
             go(1);
-            void playStep(Math.min(steps.length - 1, index + 1), speed !== "normal");
+            void playStep(Math.min(steps.length - 1, index + 1));
           }}
         >
           Next part

@@ -25,7 +25,7 @@ export function AiSayInput({ seedText, suggestions = [], onSpeakingChange }: Pro
     if (seedText?.trim()) setText(seedText.trim());
   }, [seedText]);
 
-  async function say(opts?: { slow?: boolean; repeat?: boolean }) {
+  async function say(opts?: { repeat?: boolean }) {
     const phrase = (opts?.repeat ? lastSpoken : text)?.trim();
     if (!phrase) {
       setError("Type a word or phrase first.");
@@ -36,7 +36,7 @@ export function AiSayInput({ seedText, suggestions = [], onSpeakingChange }: Pro
     onSpeakingChange?.(true);
     stopSpeaking();
     try {
-      await speakVietnamese(phrase, { slow: opts?.slow });
+      await speakVietnamese(phrase);
       setLastSpoken(phrase);
       if (!opts?.repeat) setText(phrase);
     } catch {
@@ -117,14 +117,6 @@ export function AiSayInput({ seedText, suggestions = [], onSpeakingChange }: Pro
             disabled={busy || !text.trim()}
           >
             {busy ? "Speaking…" : "Say word (AI)"}
-          </button>
-          <button
-            type="button"
-            className="teacher-btn-secondary flex-1 py-2 text-sm"
-            disabled={busy || !text.trim()}
-            onClick={() => void say({ slow: true })}
-          >
-            Say slowly
           </button>
           <button
             type="button"

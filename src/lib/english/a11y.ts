@@ -1,7 +1,6 @@
 import type { StageKind } from "./lessonTypes";
 
 export const REPLAY_LABEL = "Nghe lại";
-export const SLOW_LABEL = "Nghe chậm";
 export const CONTINUE_LABEL = "Tiếp tục";
 export const RETRY_LABEL = "Thử lại";
 export const RECORD_LABEL = "Ghi âm";

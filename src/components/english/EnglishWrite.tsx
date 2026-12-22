@@ -33,10 +33,10 @@ export function EnglishWrite() {
           Ví dụ: <span lang="en">{letter.exampleEn}</span> — {letter.exampleVi}
         </p>
         <div className="flex flex-wrap gap-3">
-          <button type="button" className={secondaryBtn} onClick={() => void speakEnglish(letter.nameEn, true)}>
+          <button type="button" className={secondaryBtn} onClick={() => void speakEnglish(letter.nameEn, false)}>
             Nghe tên chữ
           </button>
-          <button type="button" className={secondaryBtn} onClick={() => void speakEnglish(letter.exampleEn, true)}>
+          <button type="button" className={secondaryBtn} onClick={() => void speakEnglish(letter.exampleEn, false)}>
             Nghe từ ví dụ
           </button>
         </div>

@@ -186,9 +186,6 @@ export function EnglishScan() {
             <button type="button" className={primaryBtn} onClick={() => void speakEnglish(teach.text, false)}>
               Nghe lại
             </button>
-            <button type="button" className={secondaryBtn} onClick={() => void speakEnglish(teach.text, true)}>
-              Nghe chậm
-            </button>
             {aiReady ? (
               <button type="button" className={secondaryBtn} onClick={() => void translate()}>
                 Xin bản dịch câu
@@ -207,7 +204,7 @@ export function EnglishScan() {
                   <button
                     type="button"
                     className={`${secondaryBtn} w-full justify-between`}
-                    onClick={() => void speakEnglish(word, true)}
+                    onClick={() => void speakEnglish(word, false)}
                   >
                     <span lang="en">{word}</span>
                     <span>{gloss ?? "Chưa có trong bài học"}</span>

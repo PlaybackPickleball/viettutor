@@ -99,11 +99,11 @@ function makeHear(lesson: LearningLesson, target: ReturnType<typeof primaryWritt
     id: `${lesson.id}-loop-hear`,
     type: "hear-sound",
     stepRole: "hear",
-    promptEn: `Hear ${target.written} — play, then Slow if you need another pass.`,
+    promptEn: `Hear ${target.written} — play, then listen again if you need another pass.`,
     audioUtterance: target.written,
     targetWritten: target.written,
     targetGlossEn: target.glossEn,
-    hintEn: "Listen at normal speed, then Slow if you need another pass.",
+    hintEn: "Listen, then listen again if you need another pass.",
     skillIds: skills.length ? skills : ["listen-discriminate"],
   };
 }

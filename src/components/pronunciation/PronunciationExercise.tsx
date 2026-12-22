@@ -366,7 +366,7 @@ export function PronunciationExercise({
             onClick={() => {
               if (!listened) {
                 // Wide coral pill must play the same audio as Listen — not a dead unlock gate.
-                void listenRef.current?.play(false);
+                void listenRef.current?.play();
                 return;
               }
               setError(null);

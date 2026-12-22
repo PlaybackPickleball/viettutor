@@ -79,7 +79,7 @@ export function ScenarioRunner({ scenarioId, lessonId, onDone }: Props) {
       </p>
       {showVi ? <p className="text-lg">{current.vi}</p> : null}
       <div className="flex flex-wrap gap-3">
-        <button type="button" className={secondaryBtn} onClick={() => void speakEnglish(current.en, true)}>
+        <button type="button" className={secondaryBtn} onClick={() => void speakEnglish(current.en, false)}>
           {REPLAY_LABEL}
         </button>
         <button type="button" className={secondaryBtn} onClick={() => setShowVi((value) => !value)}>

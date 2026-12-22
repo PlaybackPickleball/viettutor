@@ -46,10 +46,10 @@ export function WordLessonPanel({ token, line, songId, onSavedVocab, onClose }: 
     setSaveNote(existing ? "Saved on this device" : null);
   }, [token.id, token.text, songId, line.textVi]);
 
-  async function speak(slow = false) {
+  async function speak() {
     setBusy(true);
     try {
-      await speakVietnamese(token.text, { slow });
+      await speakVietnamese(token.text);
     } catch {
       /* */
     } finally {
@@ -63,7 +63,7 @@ export function WordLessonPanel({ token, line, songId, onSavedVocab, onClose }: 
     setShowBreak(true);
     try {
       for (const step of steps) {
-        await speakVietnamese(step.utterance, { slow: true });
+        await speakVietnamese(step.utterance);
         await new Promise((r) => setTimeout(r, 220));
       }
     } catch {
@@ -140,17 +140,9 @@ export function WordLessonPanel({ token, line, songId, onSavedVocab, onClose }: 
           type="button"
           className="teacher-btn-primary py-2 text-sm"
           disabled={busy}
-          onClick={() => void speak(false)}
+          onClick={() => void speak()}
         >
           Pronounce
-        </button>
-        <button
-          type="button"
-          className="teacher-btn-secondary py-2 text-sm"
-          disabled={busy}
-          onClick={() => void speak(true)}
-        >
-          Slow
         </button>
         <button type="button" className="teacher-btn-secondary py-2 text-sm" onClick={() => stopSpeaking()}>
           Stop

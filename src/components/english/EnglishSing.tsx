@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BEGINNER_SONG } from "@/lib/english/song";
 import { speakEnglish } from "@/lib/english/speakClient";
-import { REPLAY_LABEL, SLOW_LABEL } from "@/lib/english/a11y";
+import { REPLAY_LABEL } from "@/lib/english/a11y";
 import { EnShell, primaryBtn, secondaryBtn } from "./EnShell";
 
 export function EnglishSing() {
@@ -11,10 +11,10 @@ export function EnglishSing() {
   const [error, setError] = useState<string | null>(null);
   const line = BEGINNER_SONG.lines[index];
 
-  async function play(slow: boolean) {
+  async function play() {
     setError(null);
     try {
-      await speakEnglish(line.en, slow);
+      await speakEnglish(line.en);
     } catch {
       setError("Máy này chưa đọc được câu hát. Bạn vẫn xem lời được.");
     }
@@ -34,11 +34,8 @@ export function EnglishSing() {
       </p>
       {error ? <p className="mt-2">{error}</p> : null}
       <div className="mt-5 flex flex-wrap gap-3">
-        <button type="button" className={primaryBtn} onClick={() => void play(false)}>
+        <button type="button" className={primaryBtn} onClick={() => void play()}>
           {REPLAY_LABEL}
-        </button>
-        <button type="button" className={secondaryBtn} onClick={() => void play(true)}>
-          {SLOW_LABEL}
         </button>
         <button type="button" className={secondaryBtn} disabled={index === 0} onClick={() => setIndex(index - 1)}>
           Câu trước

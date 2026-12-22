@@ -17,7 +17,7 @@ type Props = {
 
 export type ListenControlsHandle = {
   /** Same path as the Listen button (native → TTS → Web Speech). */
-  play: (slow?: boolean) => Promise<void>;
+  play: () => Promise<void>;
 };
 
 export const ListenControls = forwardRef<ListenControlsHandle, Props>(
@@ -29,16 +29,15 @@ export const ListenControls = forwardRef<ListenControlsHandle, Props>(
     const [error, setError] = useState<string | null>(null);
     const resolvedNative =
       nativePath?.trim() || alphabetNativePathForGrapheme(text) || null;
-    const playLatest = useRef<(slow?: boolean) => Promise<void>>(async () => undefined);
+    const playLatest = useRef<() => Promise<void>>(async () => undefined);
 
-    async function play(slow = false) {
+    async function play() {
       setError(null);
       setBusy(true);
       try {
         // Do not race the full playback against a short timeout — that used to
-        // call stopSpeaking() mid-utterance for 2-letter syllables / slower TTS.
+        // call stopSpeaking() mid-utterance for 2-letter syllables.
         await speakVietnamese(text, {
-          slow,
           phoneticHint,
           nativePath: resolvedNative ?? undefined,
           preferNative: Boolean(resolvedNative),
@@ -55,7 +54,7 @@ export const ListenControls = forwardRef<ListenControlsHandle, Props>(
 
     playLatest.current = play;
     useImperativeHandle(ref, () => ({
-      play: (slow = false) => playLatest.current(slow),
+      play: () => playLatest.current(),
     }));
 
     if (compact) {
@@ -68,7 +67,7 @@ export const ListenControls = forwardRef<ListenControlsHandle, Props>(
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            void play(false);
+            void play();
           }}
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
@@ -85,17 +84,9 @@ export const ListenControls = forwardRef<ListenControlsHandle, Props>(
             type="button"
             className="teacher-btn-primary min-w-[9rem]"
             disabled={busy}
-            onClick={() => play(false)}
+            onClick={() => play()}
           >
             {busy ? "Playing…" : error ? "Retry" : "Listen"}
-          </button>
-          <button
-            type="button"
-            className="teacher-btn-secondary"
-            disabled={busy}
-            onClick={() => play(true)}
-          >
-            Slow
           </button>
           <button type="button" className="teacher-btn-secondary" onClick={() => stopSpeaking()}>
             Stop

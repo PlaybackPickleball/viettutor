@@ -366,17 +366,6 @@ export function ReadClient() {
             <button
               type="button"
               className="teacher-btn-secondary py-2 text-sm"
-              onClick={() =>
-                void speakVietnamese(explanation?.expression ?? selected.expression, {
-                  slow: true,
-                })
-              }
-            >
-              Hear slow
-            </button>
-            <button
-              type="button"
-              className="teacher-btn-secondary py-2 text-sm"
               onClick={() => setShowPractice((v) => !v)}
             >
               {showPractice ? "Hide practice" : "Practice saying it"}
