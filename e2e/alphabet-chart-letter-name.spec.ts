@@ -56,7 +56,9 @@ test.describe("Alphabet chart letter names", () => {
     });
 
     await page.goto("/alphabet/chart");
-    await expect(page.getByRole("heading", { name: "One Letter, Two Ways to Read It" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "29 letters" })).toBeVisible();
+    await expect(page.getByRole("listbox", { name: "Vietnamese alphabet" })).toBeVisible();
+    await expect(page.getByRole("option")).toHaveCount(29);
 
     for (const letter of LETTERS) {
       const upper = letter.toLocaleUpperCase("vi");
@@ -107,6 +109,7 @@ test.describe("Alphabet chart letter names", () => {
     });
 
     await page.goto("/alphabet");
+    await expect(page.getByRole("link", { name: "Open full chart" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Ready to blend? Start Đánh Vần" })).toBeVisible();
     await page.goto("/alphabet/practice/g1");
     await expect(page.getByRole("heading", { name: "Name or sound?" })).toBeVisible();
