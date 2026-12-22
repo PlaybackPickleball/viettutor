@@ -2,9 +2,17 @@ import { NextResponse } from "next/server";
 import { promises as fs } from "fs";
 import { beginAlignJob, endAlignJob, MAX_ALIGN_UPLOAD_BYTES } from "@/lib/karaoke/alignGuard";
 import { requireSingPlaybackRead } from "@/lib/karaoke/adminAuth";
+import {
+  MY_KARAOKE_ALIGN_DAY_MS,
+  MY_KARAOKE_ALIGN_GLOBAL_PER_DAY,
+  MY_KARAOKE_ALIGN_PER_VIEWER_PER_DAY,
+  myKaraokeAlignSettings,
+  uploadExceedsLimit,
+} from "@/lib/karaoke/myKaraokeAlignPolicy";
 import { runForcedAlignmentJob } from "@/lib/karaoke/pipelineServer";
 import { parseSafeSongId } from "@/lib/karaoke/safeId";
 import { ensureKaraokeDirs, uploadPath } from "@/lib/karaoke/store";
+import { takeRateLimitToken } from "@/lib/services/simpleRateLimit";
 import { alignSongToMyKaraokeLines } from "@/lib/myKaraoke/fromAlign";
 import type { MyKaraokeLine } from "@/lib/myKaraoke/types";
 import { isMyKaraokeId } from "@/lib/myKaraoke/types";
@@ -14,19 +22,19 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 /**
- * Learner My Karaoke auto-time — same Demucs + stable-whisper path as catalog admin align.
+ * Learner My Karaoke auto-time. Uses the tiny aligner only, with Demucs off.
  * Temporary audio upload only; not retained as a catalog master. No Deepgram.
  */
 export async function POST(req: Request) {
   const viewer = await requireSingPlaybackRead(req);
   if (viewer instanceof Response) return viewer;
 
-  const gate = beginAlignJob(`my:${viewer.viewerKey}`);
-  if (!gate.ok) {
-    return NextResponse.json({ error: gate.error }, { status: 429 });
+  if (uploadExceedsLimit(req.headers.get("content-length"), MAX_ALIGN_UPLOAD_BYTES + 512_000)) {
+    return NextResponse.json({ error: "upload_too_large" }, { status: 413 });
   }
 
   let audioPath: string | null = null;
+  let gateHeld = false;
   try {
     await ensureKaraokeDirs();
     const form = await req.formData();
@@ -36,8 +44,7 @@ export async function POST(req: Request) {
       .slice(0, 200);
     const lyricsViRaw = String(form.get("lyricsVi") || "").slice(0, 200_000);
     const lyricsEnRaw = String(form.get("lyricsEn") || "").slice(0, 200_000);
-    const isolateVocals = String(form.get("isolateVocals") ?? "0") === "1";
-    const model = String(form.get("model") || "tiny").slice(0, 32);
+    const align = myKaraokeAlignSettings();
 
     if (!songId || !isMyKaraokeId(songId)) {
       return NextResponse.json({ error: "my_karaoke_songId_required" }, { status: 400 });
@@ -75,6 +82,33 @@ export async function POST(req: Request) {
     } catch {
       return NextResponse.json({ error: "unsupported_audio" }, { status: 400 });
     }
+    const viewerDaily = await takeRateLimitToken(`my-align:${viewer.viewerKey}`, {
+      limit: MY_KARAOKE_ALIGN_PER_VIEWER_PER_DAY,
+      windowMs: MY_KARAOKE_ALIGN_DAY_MS,
+    });
+    if (!viewerDaily.ok) {
+      return NextResponse.json(
+        { error: "align_rate_limited" },
+        { status: 429, headers: { "retry-after": String(viewerDaily.retryAfterSec) } },
+      );
+    }
+    const globalDaily = await takeRateLimitToken("my-align:global", {
+      limit: MY_KARAOKE_ALIGN_GLOBAL_PER_DAY,
+      windowMs: MY_KARAOKE_ALIGN_DAY_MS,
+    });
+    if (!globalDaily.ok) {
+      return NextResponse.json(
+        { error: "align_rate_limited" },
+        { status: 429, headers: { "retry-after": String(globalDaily.retryAfterSec) } },
+      );
+    }
+
+    const gate = beginAlignJob(`my:${viewer.viewerKey}`);
+    if (!gate.ok) {
+      return NextResponse.json({ error: gate.error }, { status: 429 });
+    }
+    gateHeld = true;
+
     await fs.writeFile(audioPath, buf);
 
     const job = await runForcedAlignmentJob({
@@ -84,8 +118,8 @@ export async function POST(req: Request) {
       audioPath,
       audioUrl: "",
       verifiedLyricsVi,
-      isolateVocals,
-      model,
+      isolateVocals: align.isolateVocals,
+      model: align.model,
       previous: null,
     });
 
@@ -106,7 +140,7 @@ export async function POST(req: Request) {
       lines,
       durationSec: Math.max(0, (job.output.durationMs || 0) / 1000),
       pipelineVersion: job.output.pipelineVersion,
-      demucsUsed: isolateVocals,
+      demucsUsed: false,
       logTail: job.log?.slice(-1500),
     });
   } catch (e) {
@@ -118,7 +152,7 @@ export async function POST(req: Request) {
       { status: 500 },
     );
   } finally {
-    endAlignJob();
+    if (gateHeld) endAlignJob();
     if (audioPath) {
       await fs.unlink(audioPath).catch(() => undefined);
     }

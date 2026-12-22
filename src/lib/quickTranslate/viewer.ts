@@ -3,12 +3,17 @@ import { getIdentity, type VerifiedIdentity } from "../../../cursor/identity";
 
 export const TRANSLATE_VIEWER_COOKIE = "ami_qt_viewer";
 
-function clientIp(request: Request): string {
+export function translateClientIp(request: Request): string {
   const real = request.headers.get("x-real-ip")?.trim();
   if (real) return real;
   const xf = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   if (xf) return xf;
   return "unknown";
+}
+
+/** Daily Google budget key that a new device cookie cannot reset. */
+export function translateIpKey(request: Request): string {
+  return createHash("sha256").update(`qt-ip:${translateClientIp(request)}`).digest("hex").slice(0, 24);
 }
 
 export function readCookie(request: Request, name: string): string | null {
@@ -46,7 +51,7 @@ export function translateViewerKey(
     return `k:${identity.idp.sub}`;
   }
   if (cookieId && /^[a-f0-9]{32}$/.test(cookieId)) return `d:${cookieId}`;
-  const hash = createHash("sha256").update(`qt:${clientIp(request)}`).digest("hex").slice(0, 24);
+  const hash = createHash("sha256").update(`qt:${translateClientIp(request)}`).digest("hex").slice(0, 24);
   return `anon:${hash}`;
 }
 

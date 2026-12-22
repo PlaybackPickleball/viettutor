@@ -62,3 +62,35 @@ export function audioByteResponse(
   headers.set("Content-Length", String(size));
   return new Response(new Uint8Array(bytes), { status: 200, headers });
 }
+
+/** Serve one already-sliced range without loading the rest of the file again. */
+export function audioSliceResponse(
+  slice: Buffer,
+  contentType: string,
+  range: ByteRange,
+  size: number,
+  extraHeaders: Record<string, string> = {},
+): Response {
+  const headers = new Headers({
+    "Content-Type": contentType,
+    "Cache-Control": "private, max-age=300",
+    "X-Content-Type-Options": "nosniff",
+    "Accept-Ranges": "bytes",
+    "Content-Length": String(slice.length),
+    "Content-Range": `bytes ${range.start}-${range.end}/${size}`,
+    ...extraHeaders,
+  });
+  return new Response(new Uint8Array(slice), { status: 206, headers });
+}
+
+export function audioUnsatisfiableResponse(size: number): Response {
+  return new Response(null, {
+    status: 416,
+    headers: {
+      "Content-Range": `bytes */${size}`,
+      "Content-Length": "0",
+      "Accept-Ranges": "bytes",
+      "Cache-Control": "private, max-age=300",
+    },
+  });
+}

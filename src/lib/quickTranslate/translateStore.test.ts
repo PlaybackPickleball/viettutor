@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   readTranslationCache,
   releaseGoogleChars,
+  reserveDailyChars,
   reserveGoogleChars,
   writeTranslationCache,
 } from "./translateStore";
@@ -49,5 +50,13 @@ describe("quick translator cache and limits", () => {
     const tooMuch = await reserveGoogleChars(viewer, 1001);
     expect(tooMuch.ok).toBe(false);
     if (!tooMuch.ok) expect(tooMuch.reason).toBe("daily");
+  });
+
+  it("keeps a separate daily budget for the network address", async () => {
+    const ip = `ip:daily-${Date.now()}`;
+    const first = await reserveDailyChars(ip, 1000);
+    expect(first.ok).toBe(true);
+    const second = await reserveDailyChars(ip, 1);
+    expect(second.ok).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { audioByteResponse, parseByteRange } from "./audioRange";
+import { audioByteResponse, audioSliceResponse, parseByteRange } from "./audioRange";
 
 describe("karaoke audio byte ranges", () => {
   it("parses open-ended and suffix ranges", () => {
@@ -20,6 +20,13 @@ describe("karaoke audio byte ranges", () => {
     expect(res.headers.get("accept-ranges")).toBe("bytes");
     expect(res.headers.get("content-range")).toBe("bytes 2-5/10");
     expect(res.headers.get("content-length")).toBe("4");
+    expect(Buffer.from(await res.arrayBuffer()).toString()).toBe("cdef");
+  });
+
+  it("returns a pre-sliced range without re-reading the whole file", async () => {
+    const res = audioSliceResponse(Buffer.from("cdef"), "audio/mpeg", { start: 2, end: 5 }, 10);
+    expect(res.status).toBe(206);
+    expect(res.headers.get("content-range")).toBe("bytes 2-5/10");
     expect(Buffer.from(await res.arrayBuffer()).toString()).toBe("cdef");
   });
 });
