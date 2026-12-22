@@ -7,15 +7,19 @@ test.describe("Quick Translate", () => {
     await seedVietnameseLearner(page);
   });
 
-  test("Home shortcut opens input without replacing Continue Learning", async ({ page }) => {
+  test("Bottom nav opens Quick Translate without replacing Continue Learning", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByText("ẤMi Viet").first()).toBeVisible({ timeout: 15_000 });
     const continueCta = page.locator("a.teacher-btn-primary").first();
     await expect(continueCta).toBeVisible();
-    await expect(page.getByRole("link", { name: /Quick Translate/i })).toBeVisible();
-    await page.getByRole("link", { name: /Quick Translate/i }).click();
+    await expect(page.getByText("EN ↔ VI · type or paste")).toHaveCount(0);
+    const nav = page.getByRole("navigation", { name: /Primary/i });
+    const translate = nav.getByRole("link", { name: /Quick Translate/i });
+    await expect(translate).toBeVisible();
+    await translate.click();
     await expect(page.getByRole("heading", { name: /Quick Translate/i })).toBeVisible();
     await expect(page.getByLabel(/Text to translate/i)).toBeFocused();
+    await expect(translate).toHaveAttribute("aria-current", "page");
   });
 
   test("local lexicon: quà, dinner ask, friend already ate", async ({ page, context }) => {
