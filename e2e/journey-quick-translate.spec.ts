@@ -74,6 +74,25 @@ test.describe("Quick Translator", () => {
     await expect(page.getByLabel(/Translation result/i)).toHaveCount(0);
   });
 
+  test("English to Vietnamese uses the chosen listener for pronouns", async ({ page }) => {
+    await page.goto("/translate");
+    const box = page.getByLabel(/Text to translate/i);
+    await expect(box).toBeVisible({ timeout: 15_000 });
+    await page.getByLabel("Source language").selectOption("en");
+    await expect(page.getByLabel("Who are you speaking to?")).toBeVisible();
+
+    await box.fill("Have you eaten yet?");
+    await page.getByLabel("Who are you speaking to?").selectOption("mother");
+    await page.getByRole("button", { name: /^Translate$/i }).click();
+    await expect(page.getByLabel(/Translation result/i)).toContainText("Má ăn cơm chưa?");
+
+    await page.getByLabel("Who are you speaking to?").selectOption("child");
+    await expect(page.getByLabel(/Translation result/i)).toContainText("Con ăn cơm chưa?");
+
+    await page.getByLabel("Who are you speaking to?").selectOption("chi");
+    await expect(page.getByLabel(/Translation result/i)).toContainText("Chị ăn cơm chưa?");
+  });
+
   test("character counter and empty input", async ({ page }) => {
     await page.goto("/translate");
     await expect(page.getByText("0/500")).toBeVisible({ timeout: 15_000 });
