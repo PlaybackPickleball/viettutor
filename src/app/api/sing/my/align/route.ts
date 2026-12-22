@@ -6,9 +6,11 @@ import {
   MY_KARAOKE_ALIGN_DAY_MS,
   MY_KARAOKE_ALIGN_GLOBAL_PER_DAY,
   MY_KARAOKE_ALIGN_PER_VIEWER_PER_DAY,
+  MY_KARAOKE_ALIGN_UNBOUND_PER_DAY,
   myKaraokeAlignSettings,
   uploadExceedsLimit,
 } from "@/lib/karaoke/myKaraokeAlignPolicy";
+import { resolveMyKaraokeViewer, withMyKaraokeCookie } from "@/lib/myKaraoke/viewer";
 import { runForcedAlignmentJob } from "@/lib/karaoke/pipelineServer";
 import { parseSafeSongId } from "@/lib/karaoke/safeId";
 import { ensureKaraokeDirs, uploadPath } from "@/lib/karaoke/store";
@@ -26,11 +28,14 @@ export const maxDuration = 300;
  * Temporary audio upload only; not retained as a catalog master. No Deepgram.
  */
 export async function POST(req: Request) {
-  const viewer = await requireSingPlaybackRead(req);
-  if (viewer instanceof Response) return viewer;
+  const playback = await requireSingPlaybackRead(req);
+  if (playback instanceof Response) return playback;
+  const viewer = await resolveMyKaraokeViewer(req);
+  const reply = (body: unknown, init?: { status?: number; headers?: HeadersInit }) =>
+    withMyKaraokeCookie(NextResponse.json(body, init), viewer);
 
   if (uploadExceedsLimit(req.headers.get("content-length"), MAX_ALIGN_UPLOAD_BYTES + 512_000)) {
-    return NextResponse.json({ error: "upload_too_large" }, { status: 413 });
+    return reply({ error: "upload_too_large" }, { status: 413 });
   }
 
   let audioPath: string | null = null;
@@ -47,7 +52,7 @@ export async function POST(req: Request) {
     const align = myKaraokeAlignSettings();
 
     if (!songId || !isMyKaraokeId(songId)) {
-      return NextResponse.json({ error: "my_karaoke_songId_required" }, { status: 400 });
+      return reply({ error: "my_karaoke_songId_required" }, { status: 400 });
     }
 
     const verifiedLyricsVi = lyricsViRaw
@@ -56,16 +61,16 @@ export async function POST(req: Request) {
       .filter(Boolean)
       .slice(0, 200);
     if (!verifiedLyricsVi.length) {
-      return NextResponse.json({ error: "lyrics_required" }, { status: 400 });
+      return reply({ error: "lyrics_required" }, { status: 400 });
     }
 
     const file = form.get("audio");
     if (!file || typeof file === "string" || !("arrayBuffer" in file)) {
-      return NextResponse.json({ error: "audio_required" }, { status: 400 });
+      return reply({ error: "audio_required" }, { status: 400 });
     }
     const size = typeof file.size === "number" ? file.size : 0;
     if (size <= 0 || size > MAX_ALIGN_UPLOAD_BYTES) {
-      return NextResponse.json(
+      return reply(
         { error: size > MAX_ALIGN_UPLOAD_BYTES ? "upload_too_large" : "audio_required" },
         { status: size > MAX_ALIGN_UPLOAD_BYTES ? 413 : 400 },
       );
@@ -73,21 +78,33 @@ export async function POST(req: Request) {
 
     const buf = Buffer.from(await file.arrayBuffer());
     if (buf.byteLength > MAX_ALIGN_UPLOAD_BYTES) {
-      return NextResponse.json({ error: "upload_too_large" }, { status: 413 });
+      return reply({ error: "upload_too_large" }, { status: 413 });
     }
 
     const ext = (file.name?.split(".").pop() || "wav").toLowerCase();
     try {
       audioPath = uploadPath(songId, ext);
     } catch {
-      return NextResponse.json({ error: "unsupported_audio" }, { status: 400 });
+      return reply({ error: "unsupported_audio" }, { status: 400 });
+    }
+    if (viewer.unbound) {
+      const unboundDaily = await takeRateLimitToken("my-align:unbound", {
+        limit: MY_KARAOKE_ALIGN_UNBOUND_PER_DAY,
+        windowMs: MY_KARAOKE_ALIGN_DAY_MS,
+      });
+      if (!unboundDaily.ok) {
+        return reply(
+          { error: "align_rate_limited" },
+          { status: 429, headers: { "retry-after": String(unboundDaily.retryAfterSec) } },
+        );
+      }
     }
     const viewerDaily = await takeRateLimitToken(`my-align:${viewer.viewerKey}`, {
       limit: MY_KARAOKE_ALIGN_PER_VIEWER_PER_DAY,
       windowMs: MY_KARAOKE_ALIGN_DAY_MS,
     });
     if (!viewerDaily.ok) {
-      return NextResponse.json(
+      return reply(
         { error: "align_rate_limited" },
         { status: 429, headers: { "retry-after": String(viewerDaily.retryAfterSec) } },
       );
@@ -97,7 +114,7 @@ export async function POST(req: Request) {
       windowMs: MY_KARAOKE_ALIGN_DAY_MS,
     });
     if (!globalDaily.ok) {
-      return NextResponse.json(
+      return reply(
         { error: "align_rate_limited" },
         { status: 429, headers: { "retry-after": String(globalDaily.retryAfterSec) } },
       );
@@ -105,7 +122,7 @@ export async function POST(req: Request) {
 
     const gate = beginAlignJob(`my:${viewer.viewerKey}`);
     if (!gate.ok) {
-      return NextResponse.json({ error: gate.error }, { status: 429 });
+      return reply({ error: gate.error }, { status: 429 });
     }
     gateHeld = true;
 
@@ -124,7 +141,7 @@ export async function POST(req: Request) {
     });
 
     if (!job.output) {
-      return NextResponse.json(
+      return reply(
         { error: "align_failed", log: job.log?.slice(-2000) },
         { status: 500 },
       );
@@ -134,7 +151,7 @@ export async function POST(req: Request) {
       parsePlainLyrics(lyricsViRaw, lyricsEnRaw),
     );
     const lines = alignSongToMyKaraokeLines(job.output, previous);
-    return NextResponse.json({
+    return reply({
       ok: true,
       jobId: job.id,
       lines,
@@ -144,7 +161,7 @@ export async function POST(req: Request) {
       logTail: job.log?.slice(-1500),
     });
   } catch (e) {
-    return NextResponse.json(
+    return reply(
       {
         error: "align_exception",
         message: e instanceof Error ? e.message : String(e),

@@ -46,6 +46,34 @@ describe("POST /api/sing/my/translate", () => {
     expect(data.translated).toBeUndefined();
   });
 
+  it("refuses a lyric batch that would pass the daily translation budget", async () => {
+    vi.stubEnv("GOOGLE_TRANSLATE_API_KEY", "test-key");
+    vi.stubEnv("CURSOR_APP_ID", "app_public_karaoke_translate_test");
+    const cookie = "b".repeat(32);
+    const { reserveKaraokeTranslateChars, MY_KARAOKE_TRANSLATE_VIEWER_CHARS_PER_DAY } = await import(
+      "@/lib/myKaraoke/translateBudget"
+    );
+    const reserved = await reserveKaraokeTranslateChars({
+      viewerKey: `d:${cookie}`,
+      chars: MY_KARAOKE_TRANSLATE_VIEWER_CHARS_PER_DAY,
+      unbound: false,
+    });
+    expect(reserved.ok).toBe(true);
+    const res = await POST(
+      request(
+        { consent: true, lines: [line] },
+        { cookie: `ami_mk_viewer=${cookie}`, "x-forwarded-for": "203.0.113.77" },
+      ),
+    );
+    expect(res.status).toBe(429);
+    const data = (await res.json()) as { error?: string };
+    expect(data.error).toBe("usage_limit");
+    if (reserved.ok) {
+      const { releaseKaraokeTranslateChars } = await import("@/lib/myKaraoke/translateBudget");
+      await releaseKaraokeTranslateChars(reserved.reservation);
+    }
+  });
+
   it("translates imported lines with Google and does not call OpenAI", async () => {
     vi.stubEnv("GOOGLE_TRANSLATE_API_KEY", "test-key");
     vi.stubEnv("OPENAI_API_KEY", "unused-openai");

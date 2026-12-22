@@ -31,7 +31,7 @@ function scopeId(scope: CacheScope): string {
 let schemaReady: Promise<void> | undefined;
 
 /** PGlite loads migrations at process start; apply this file if the process started earlier. */
-async function ensureTranslateSchema(): Promise<void> {
+export async function ensureTranslateSchema(): Promise<void> {
   schemaReady ??= (async () => {
     const sqlText = await readFile("migrations/004_quick_translate.sql", "utf8");
     for (const statement of sqlText.split(";").map((part) => part.trim()).filter(Boolean)) {

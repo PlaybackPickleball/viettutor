@@ -1,11 +1,15 @@
-import { createHash } from "crypto";
 import { NextResponse } from "next/server";
-import { getIdentity } from "../../../../../../cursor/identity";
 import { lyricTokensFromText } from "@/lib/myKaraoke/glossAlign";
 import {
   importedTranslateConfigured,
   translateImportedLines,
 } from "@/lib/myKaraoke/importedLineTranslate";
+import {
+  importedTranslateBillableChars,
+  releaseKaraokeTranslateChars,
+  reserveKaraokeTranslateChars,
+} from "@/lib/myKaraoke/translateBudget";
+import { resolveMyKaraokeViewer, withMyKaraokeCookie } from "@/lib/myKaraoke/viewer";
 import { takeRateLimitToken } from "@/lib/services/simpleRateLimit";
 
 export const runtime = "nodejs";
@@ -15,24 +19,6 @@ const MAX_LINES = 6;
 const MAX_LINE_CHARS = 200;
 const MAX_CONTEXT_CHARS = 400;
 const MAX_BODY_CHARS = 24_000;
-
-function clientIp(request: Request): string {
-  const real = request.headers.get("x-real-ip")?.trim();
-  if (real) return real;
-  const xf = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (xf) return xf;
-  return "unknown";
-}
-
-async function rateKey(request: Request): Promise<string> {
-  const identity = await getIdentity(request);
-  if (identity.verified) {
-    if (identity.kind === "person" && identity.userId) return `u:${identity.userId}`;
-    return `k:${identity.idp.sub}`;
-  }
-  const hash = createHash("sha256").update(`mk-tr:${clientIp(request)}`).digest("hex").slice(0, 24);
-  return `anon:${hash}`;
-}
 
 type InLine = {
   lineId: string;
@@ -95,18 +81,28 @@ function translateFailureStatus(code: string): number {
  * Lyrics only. Audio is rejected. Line English uses Google Translate. No lyric logging.
  */
 export async function POST(req: Request) {
-  const key = await rateKey(req);
-  const limited = await takeRateLimitToken(`mk-tr:${key}`, { limit: 20, windowMs: 60_000 });
+  const viewer = await resolveMyKaraokeViewer(req);
+  const reply = (body: unknown, init?: { status?: number; headers?: HeadersInit }) =>
+    withMyKaraokeCookie(NextResponse.json(body, init), viewer);
+
+  const limited = await takeRateLimitToken(`mk-tr:${viewer.viewerKey}`, { limit: 20, windowMs: 60_000 });
   if (!limited.ok) {
-    return NextResponse.json(
+    return reply(
       { ok: false, error: "rate_limited", message: "Too many lyric translates — wait a moment." },
       { status: 429, headers: { "retry-after": String(limited.retryAfterSec) } },
+    );
+  }
+  const globalMinute = await takeRateLimitToken("mk-tr:global-minute", { limit: 60, windowMs: 60_000 });
+  if (!globalMinute.ok) {
+    return reply(
+      { ok: false, error: "rate_limited", message: "Too many lyric translates — wait a moment." },
+      { status: 429, headers: { "retry-after": String(globalMinute.retryAfterSec) } },
     );
   }
 
   const declared = Number(req.headers.get("content-length") || "0");
   if (declared > MAX_BODY_CHARS) {
-    return NextResponse.json(
+    return reply(
       { ok: false, error: "request_too_large", message: "That lyric batch is too large." },
       { status: 413 },
     );
@@ -116,10 +112,10 @@ export async function POST(req: Request) {
   try {
     rawText = await req.text();
   } catch {
-    return NextResponse.json({ ok: false, error: "bad_json" }, { status: 400 });
+    return reply({ ok: false, error: "bad_json" }, { status: 400 });
   }
   if (rawText.length > MAX_BODY_CHARS) {
-    return NextResponse.json(
+    return reply(
       { ok: false, error: "request_too_large", message: "That lyric batch is too large." },
       { status: 413 },
     );
@@ -129,11 +125,11 @@ export async function POST(req: Request) {
   try {
     body = JSON.parse(rawText) as Record<string, unknown>;
   } catch {
-    return NextResponse.json({ ok: false, error: "bad_json" }, { status: 400 });
+    return reply({ ok: false, error: "bad_json" }, { status: 400 });
   }
 
   if (hasAudioField(body)) {
-    return NextResponse.json(
+    return reply(
       {
         ok: false,
         error: "audio_rejected",
@@ -144,7 +140,7 @@ export async function POST(req: Request) {
   }
 
   if (body.consent !== true) {
-    return NextResponse.json(
+    return reply(
       {
         ok: false,
         error: "consent_required",
@@ -157,7 +153,7 @@ export async function POST(req: Request) {
 
   const rawLines = Array.isArray(body.lines) ? body.lines : [];
   if (rawLines.length > MAX_LINES) {
-    return NextResponse.json(
+    return reply(
       { ok: false, error: "request_too_large", message: "Send fewer lyric lines in each batch." },
       { status: 413 },
     );
@@ -169,11 +165,11 @@ export async function POST(req: Request) {
     if (parsed) lines.push(parsed);
   }
   if (!lines.length) {
-    return NextResponse.json({ ok: false, error: "lyrics_required" }, { status: 400 });
+    return reply({ ok: false, error: "lyrics_required" }, { status: 400 });
   }
 
   if (!importedTranslateConfigured()) {
-    return NextResponse.json(
+    return reply(
       {
         ok: false,
         error: "translate_unavailable",
@@ -186,9 +182,9 @@ export async function POST(req: Request) {
   }
 
   // A 45-line song is about 12 batches of 4. Keep a cap, but leave room to finish one song.
-  const aiLimited = await takeRateLimitToken(`mk-tr-ai:${key}`, { limit: 30, windowMs: 60_000 });
+  const aiLimited = await takeRateLimitToken(`mk-tr-ai:${viewer.viewerKey}`, { limit: 30, windowMs: 60_000 });
   if (!aiLimited.ok) {
-    return NextResponse.json(
+    return reply(
       {
         ok: false,
         error: "rate_limited",
@@ -198,9 +194,12 @@ export async function POST(req: Request) {
     );
   }
 
-  const hourly = await takeRateLimitToken(`mk-tr-hour:${key}`, { limit: 120, windowMs: 60 * 60_000 });
+  const hourly = await takeRateLimitToken(`mk-tr-hour:${viewer.viewerKey}`, {
+    limit: 120,
+    windowMs: 60 * 60_000,
+  });
   if (!hourly.ok) {
-    return NextResponse.json(
+    return reply(
       {
         ok: false,
         error: "rate_limited",
@@ -210,10 +209,27 @@ export async function POST(req: Request) {
     );
   }
 
+  const reserved = await reserveKaraokeTranslateChars({
+    viewerKey: viewer.viewerKey,
+    chars: importedTranslateBillableChars(lines),
+    unbound: viewer.unbound,
+  });
+  if (!reserved.ok) {
+    return reply(
+      {
+        ok: false,
+        error: "usage_limit",
+        message: "Translation limit reached for now. Finished lines stay saved — retry later.",
+      },
+      { status: 429 },
+    );
+  }
+
   const result = await translateImportedLines(lines);
   if (!result.ok) {
+    await releaseKaraokeTranslateChars(reserved.reservation).catch(() => undefined);
     const status = translateFailureStatus(result.code);
-    return NextResponse.json(
+    return reply(
       {
         ok: false,
         error: result.code === "missing_key" || result.code === "invalid_key" ? "translate_unavailable" : "translate_failed",
@@ -226,7 +242,7 @@ export async function POST(req: Request) {
     );
   }
 
-  return NextResponse.json({
+  return reply({
     ok: true,
     source: "server",
     provider: "google",
