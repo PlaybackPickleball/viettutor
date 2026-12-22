@@ -404,10 +404,22 @@ export function MyKaraokeCreateClient() {
             </span>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-ink/70">
-            Search using the song title and artist. Copy the lyrics or download a synchronized .LRC
-            file when available, then return here to import it.
+            Lyricsify is recommended because you can download the synchronized .LRC file. Uploading
+            that file works better than copying lyrics. Search with the song title and artist,
+            download the .LRC, then return here and upload it.
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <a
+              href="https://www.lyricsify.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="teacher-btn-primary flex min-h-14 flex-col items-start px-4 py-3 text-left"
+            >
+              <span className="font-medium">Search Lyricsify ↗</span>
+              <span className="mt-1 text-xs text-paper/80">
+                Recommended. Download the .LRC file, then upload it here.
+              </span>
+            </a>
             <a
               href="https://lrclib.net/"
               target="_blank"
@@ -415,16 +427,7 @@ export function MyKaraokeCreateClient() {
               className="teacher-btn-secondary flex min-h-14 flex-col items-start px-4 py-3 text-left"
             >
               <span className="font-medium text-ink">Search LRCLIB ↗</span>
-              <span className="mt-1 text-xs text-ink/55">Find synchronized lyrics for your song.</span>
-            </a>
-            <a
-              href="https://www.lyricsify.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="teacher-btn-secondary flex min-h-14 flex-col items-start px-4 py-3 text-left"
-            >
-              <span className="font-medium text-ink">Search Lyricsify ↗</span>
-              <span className="mt-1 text-xs text-ink/55">Explore another lyrics library.</span>
+              <span className="mt-1 text-xs text-ink/55">Another lyrics library if you need it.</span>
             </a>
           </div>
           <details className="mt-4 rounded-2xl bg-soft/70 px-3 py-3 text-sm text-ink/70">
