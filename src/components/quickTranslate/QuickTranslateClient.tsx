@@ -5,6 +5,12 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { lookupLocal, QT_MAX_CHARS } from "@/lib/quickTranslate";
 import {
+  loadTranslateAddressee,
+  QT_ADDRESSEE_OPTIONS,
+  saveTranslateAddressee,
+} from "@/lib/quickTranslate/addressee";
+import type { TranslateContext } from "@/lib/quickTranslate/types";
+import {
   clearTranslateHistory,
   deleteTranslateHistoryItem,
   loadTranslateHistory,
@@ -38,6 +44,7 @@ type TranslateOk = {
   speakText?: string;
   nativePath?: string | null;
   audioLabel?: string;
+  contextNote?: string;
 };
 
 type TranslateErr = {
@@ -68,6 +75,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
   const [copied, setCopied] = useState(false);
   const [savedNote, setSavedNote] = useState<string | null>(null);
   const [history, setHistory] = useState<TranslateHistoryItem[]>([]);
+  const [addressee, setAddressee] = useState<TranslateContext>("neutral");
   const requestId = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const lastSent = useRef("");
@@ -78,6 +86,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
 
   useEffect(() => {
     setHistory(loadTranslateHistory());
+    setAddressee(loadTranslateAddressee());
     if (autofocus) inputRef.current?.focus();
     return () => {
       stopTranslatorSpeech();
@@ -87,7 +96,13 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
   }, [autofocus]);
 
   const runTranslate = useCallback(
-    async (raw: string, from: TranslateLang, to: TranslateLang, mode: "auto" | "manual") => {
+    async (
+      raw: string,
+      from: TranslateLang,
+      to: TranslateLang,
+      mode: "auto" | "manual",
+      listener: TranslateContext,
+    ) => {
       const query = normalizeTranslateText(raw);
       if (!query) {
         if (mode === "manual") setError("Type or paste a word or sentence to translate.");
@@ -98,7 +113,8 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
         setRetryable(false);
         return;
       }
-      const stamp = `${from}|${to}|${query}`;
+      const context = to === "vi" ? listener : "neutral";
+      const stamp = `${from}|${to}|${context}|${query}`;
       if (mode === "auto" && stamp === lastSent.current && result?.translation) return;
 
       const id = ++requestId.current;
@@ -115,7 +131,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
 
       const direction = from === "vi" ? "vi_to_en" : "en_to_vi";
       if (query.length <= QT_MAX_CHARS) {
-        const local = lookupLocal({ text: query, direction, context: "neutral" });
+        const local = lookupLocal({ text: query, direction, context });
         if (local.ok) {
           if (id !== requestId.current) return;
           const hit: TranslateOk = {
@@ -129,6 +145,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
             speakText: local.audio.speakText,
             nativePath: local.audio.nativePath,
             audioLabel: local.audio.label,
+            contextNote: local.contextNote,
           };
           setResult(hit);
           setHistory(
@@ -157,7 +174,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
         const res = await fetch("/api/translate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: query, source: from, target: to }),
+          body: JSON.stringify({ text: query, source: from, target: to, context }),
           signal: controller.signal,
         });
         window.clearTimeout(timer);
@@ -195,20 +212,27 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
     [result?.translation],
   );
 
+  function changeAddressee(next: TranslateContext) {
+    setAddressee(next);
+    saveTranslateAddressee(next);
+    lastSent.current = "";
+  }
+
   useEffect(() => {
     if (debounceRef.current) window.clearTimeout(debounceRef.current);
     const query = normalizeTranslateText(text);
     if (!query) return;
-    const stamp = `${source}|${target}|${query}`;
+    const context = target === "vi" ? addressee : "neutral";
+    const stamp = `${source}|${target}|${context}|${query}`;
     if (holdAutoFor.current === stamp) return;
     holdAutoFor.current = null;
     debounceRef.current = window.setTimeout(() => {
-      void runTranslate(query, source, target, "auto");
+      void runTranslate(query, source, target, "auto", addressee);
     }, AUTO_MS);
     return () => {
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
     };
-  }, [text, source, target, runTranslate]);
+  }, [text, source, target, addressee, runTranslate]);
 
   function swapLanguages() {
     const nextSource = target;
@@ -225,7 +249,8 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
     setCopied(false);
     setSavedNote(null);
     if (moved) {
-      holdAutoFor.current = `${nextSource}|${nextTarget}|${normalizeTranslateText(moved)}`;
+      const context = nextTarget === "vi" ? addressee : "neutral";
+      holdAutoFor.current = `${nextSource}|${nextTarget}|${context}|${normalizeTranslateText(moved)}`;
       setText(moved);
     }
     stopTranslatorSpeech();
@@ -304,7 +329,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
     const next = heard.text.slice(0, MAX_CHARS);
     setText(next);
     lastSent.current = "";
-    void runTranslate(next, source, target, "manual");
+    void runTranslate(next, source, target, "manual", addressee);
   }
 
   async function playResult(item?: { translation: string; target: TranslateLang; nativePath?: string | null; speakText?: string }) {
@@ -430,6 +455,27 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
           </label>
         </div>
 
+        {target === "vi" ? (
+          <label className="mt-3 block text-xs font-medium text-ink/60">
+            Who are you speaking to?
+            <select
+              className="mt-1 w-full rounded-2xl border border-[#e0d0bc] bg-soft/80 px-3 py-3 text-base text-ink"
+              value={addressee}
+              onChange={(event) => changeAddressee(event.target.value as TranslateContext)}
+              aria-label="Who are you speaking to?"
+            >
+              {QT_ADDRESSEE_OPTIONS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block font-normal text-ink/45">
+              {QT_ADDRESSEE_OPTIONS.find((option) => option.id === addressee)?.hint}
+            </span>
+          </label>
+        ) : null}
+
         <label className="sr-only" htmlFor={`${inputId}-box`}>
           Text to translate
         </label>
@@ -490,7 +536,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
           type="button"
           className="teacher-btn-primary mt-3 w-full !min-h-12"
           disabled={busy}
-          onClick={() => void runTranslate(text, source, target, "manual")}
+          onClick={() => void runTranslate(text, source, target, "manual", addressee)}
         >
           {busy ? "Translating…" : "Translate"}
         </button>
@@ -514,7 +560,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
             <button
               type="button"
               className="mt-2 text-sm font-medium text-coral underline"
-              onClick={() => void runTranslate(text, source, target, "manual")}
+              onClick={() => void runTranslate(text, source, target, "manual", addressee)}
             >
               Retry
             </button>
@@ -564,6 +610,9 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
               Save word
             </button>
           </div>
+          {result.contextNote ? (
+            <p className="mt-3 text-xs text-ink/55">{result.contextNote}</p>
+          ) : null}
           {result.audioLabel && result.provider === "local" ? (
             <p className="mt-3 text-xs text-ink/50">{result.audioLabel}</p>
           ) : null}

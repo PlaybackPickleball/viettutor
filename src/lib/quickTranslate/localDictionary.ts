@@ -10,6 +10,7 @@ import {
   vocabAudioPathForPackId,
 } from "@/lib/vocabulary/audio";
 import { listPackWords } from "@/lib/vocabulary/catalog";
+import { applyAddresseePronouns } from "./addressee";
 import { normalizeQtText, qtLookupKey } from "./normalize";
 import type {
   AudioStatus,
@@ -208,6 +209,26 @@ function curatedEntries(): LexEntry[] {
           en: "I’ve already eaten. (polite)",
           note: "Polite softeners — optional; you chose “Polite”.",
         },
+        mother: {
+          vi: "Dạ, con ăn rồi.",
+          en: "I’ve already eaten. (to Mom)",
+          note: "Speaking to Mom: you say con.",
+        },
+        father: {
+          vi: "Dạ, con ăn rồi.",
+          en: "I’ve already eaten. (to Dad)",
+          note: "Speaking to Dad: you say con.",
+        },
+        chi: {
+          vi: "Em ăn rồi.",
+          en: "I already ate. (to an older woman)",
+          note: "Speaking to chị: you say em.",
+        },
+        anh: {
+          vi: "Em ăn rồi.",
+          en: "I already ate. (to an older man)",
+          note: "Speaking to anh: you say em.",
+        },
       },
     },
     {
@@ -361,6 +382,17 @@ function hitFromEntry(
     en = v.en;
     contextNote = v.note;
     contextApplied = context;
+  }
+
+  if (direction === "en_to_vi" && contextApplied === "neutral" && context !== "neutral") {
+    const adjusted = applyAddresseePronouns(query, vi, context);
+    if (adjusted.changed) {
+      vi = adjusted.text;
+      contextNote = adjusted.note;
+      contextApplied = context;
+    } else if (adjusted.note) {
+      contextNote = adjusted.note;
+    }
   }
 
   const translation = direction === "en_to_vi" ? vi : en;

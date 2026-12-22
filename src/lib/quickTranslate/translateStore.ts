@@ -15,8 +15,10 @@ function translationCacheKey(args: {
   text: string;
   source: TranslateLang;
   target: TranslateLang;
+  context?: string;
 }): string {
-  const material = `${args.scope}\n${args.source}\n${args.target}\n${args.text}`;
+  const context = args.context && args.context !== "neutral" ? args.context : "";
+  const material = `${args.scope}\n${args.source}\n${args.target}\n${context}\n${args.text}`;
   return createHash("sha256").update(material, "utf8").digest("hex");
 }
 
@@ -47,6 +49,7 @@ export async function readTranslationCache(args: {
   text: string;
   source: TranslateLang;
   target: TranslateLang;
+  context?: string;
 }): Promise<string | null> {
   await ensureTranslateSchema();
   const cacheKey = translationCacheKey({
@@ -54,6 +57,7 @@ export async function readTranslationCache(args: {
     text: args.text,
     source: args.source,
     target: args.target,
+    context: args.context,
   });
   const rows = await sql<{ translation: string }>(
     `select translation from translation_cache where cache_key = $1`,
@@ -69,6 +73,7 @@ export async function writeTranslationCache(args: {
   source: TranslateLang;
   target: TranslateLang;
   translation: string;
+  context?: string;
 }): Promise<void> {
   await ensureTranslateSchema();
   const cacheKey = translationCacheKey({
@@ -76,6 +81,7 @@ export async function writeTranslationCache(args: {
     text: args.text,
     source: args.source,
     target: args.target,
+    context: args.context,
   });
   await sql(
     `insert into translation_cache

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
+import { applyAddresseePronouns, parseTranslateContext } from "@/lib/quickTranslate/addressee";
 import { lookupLocal, QT_MAX_CHARS } from "@/lib/quickTranslate";
+import type { TranslateContext } from "@/lib/quickTranslate/types";
 import { googleTranslateConfigured, translateWithGoogle } from "@/lib/quickTranslate/googleTranslate";
 import {
   translationMaxInputLength,
@@ -121,15 +123,18 @@ export async function POST(request: Request) {
   let text = "";
   let source: TranslateLang | null = null;
   let target: TranslateLang | null = null;
+  let context: TranslateContext = "neutral";
   try {
     const body = (await request.json()) as {
       text?: unknown;
       source?: unknown;
       target?: unknown;
+      context?: unknown;
     };
     text = typeof body.text === "string" ? normalizeTranslateText(body.text) : "";
     source = parseTranslateLang(body.source);
     target = parseTranslateLang(body.target);
+    context = parseTranslateContext(body.context);
   } catch {
     return withViewerCookie(
       jsonError({ ok: false, code: "invalid", message: "Couldn’t read that request." }, 400),
@@ -182,7 +187,7 @@ export async function POST(request: Request) {
 
   const direction = source === "vi" ? "vi_to_en" : "en_to_vi";
   if (text.length <= QT_MAX_CHARS) {
-    const local = lookupLocal({ text, direction, context: "neutral" });
+    const local = lookupLocal({ text, direction, context });
     if (local.ok) {
       await recordTranslateOutcome("local").catch(() => undefined);
       return withViewerCookie(
@@ -198,6 +203,7 @@ export async function POST(request: Request) {
             speakText: local.audio.speakText,
             nativePath: local.audio.nativePath,
             audioLabel: local.audio.label,
+            contextNote: local.contextNote,
           },
           { headers: NO_STORE },
         ),
@@ -211,7 +217,7 @@ export async function POST(request: Request) {
   const scope = { kind: "viewer", viewerKey } as const;
 
   try {
-    const cached = await readTranslationCache({ scope, text, source, target });
+    const cached = await readTranslationCache({ scope, text, source, target, context });
     if (cached) {
       await recordTranslateOutcome("cache").catch(() => undefined);
       return withViewerCookie(
@@ -279,13 +285,20 @@ export async function POST(request: Request) {
     );
   }
 
+  const adjusted =
+    source === "en" && target === "vi"
+      ? applyAddresseePronouns(text, google.translation, context)
+      : { text: google.translation, changed: false, note: undefined };
+  const translation = adjusted.text;
+
   try {
     await writeTranslationCache({
       scope,
       text,
       source,
       target,
-      translation: google.translation,
+      translation,
+      context,
     });
   } catch {
     // A successful translation still returns if the cache write fails.
@@ -297,11 +310,12 @@ export async function POST(request: Request) {
       {
         ok: true,
         original: text,
-        translation: google.translation,
+        translation,
         source,
         target,
         cached: false,
         provider: "google",
+        contextNote: adjusted.changed ? adjusted.note : undefined,
       },
       { headers: NO_STORE },
     ),
