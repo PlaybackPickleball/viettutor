@@ -35,6 +35,11 @@ export type ImportedTranslateFailure = {
   retryable: boolean;
 };
 
+export type TranslateCharBudget = {
+  reserve: (chars: number) => Promise<boolean>;
+  release: (chars: number) => Promise<void>;
+};
+
 function normalizeKey(text: string): string {
   return text.normalize("NFC").replace(/\s+/g, " ").trim();
 }
@@ -95,9 +100,29 @@ export function importedTranslateConfigured(): boolean {
   return googleTranslateConfigured();
 }
 
+async function translateWithinBudget(
+  text: string,
+  fetchImpl: typeof fetch | undefined,
+  budget: TranslateCharBudget | undefined,
+) {
+  const chars = Math.max(1, text.length);
+  if (budget && !(await budget.reserve(chars))) {
+    return { ok: false as const, code: "quota" as const, retryable: true };
+  }
+  const result = await translateWithGoogle({
+    text,
+    source: "vi",
+    target: "en",
+    fetchImpl,
+  });
+  if (!result.ok && budget) await budget.release(chars).catch(() => undefined);
+  return result;
+}
+
 export async function translateImportedLines(
   lines: ImportedTranslateLine[],
   fetchImpl?: typeof fetch,
+  budget?: TranslateCharBudget,
 ): Promise<
   | { ok: true; translated: ImportedTranslatedLine[]; unfinished: string[] }
   | ImportedTranslateFailure
@@ -112,12 +137,7 @@ export async function translateImportedLines(
 
   const uniqueLines = [...new Set(lines.map((line) => normalizeKey(line.textVi)))];
   const lineResults = await mapPool(uniqueLines, GLOSS_CONCURRENCY, async (text) => {
-    const result = await translateWithGoogle({
-      text,
-      source: "vi",
-      target: "en",
-      fetchImpl,
-    });
+    const result = await translateWithinBudget(text, fetchImpl, budget);
     return { text, result };
   });
 
@@ -129,7 +149,7 @@ export async function translateImportedLines(
     if (!row.result.retryable || !hardFailure) {
       hardFailure = {
         ok: false,
-        code: row.result.code,
+        code: row.result.code === "quota" ? "quota" : row.result.code,
         retryable: row.result.retryable,
       };
     }
@@ -161,12 +181,7 @@ export async function translateImportedLines(
   });
 
   const glossResults = await mapPool([...glossJobs.values()], GLOSS_CONCURRENCY, async (query) => {
-    const result = await translateWithGoogle({
-      text: query,
-      source: "vi",
-      target: "en",
-      fetchImpl,
-    });
+    const result = await translateWithinBudget(query, fetchImpl, budget);
     return { query, result };
   });
   for (const row of glossResults) {

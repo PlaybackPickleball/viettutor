@@ -3,6 +3,8 @@
 export const TRANSLATION_MAX_INPUT_LENGTH_DEFAULT = 500;
 export const TRANSLATION_MONTHLY_CHAR_LIMIT_DEFAULT = 450_000;
 export const TRANSLATION_DAILY_USER_CHAR_LIMIT_DEFAULT = 1_000;
+/** A full imported song needs more than one Quick Translate sentence. */
+export const KARAOKE_TRANSLATE_DAILY_CHAR_LIMIT_DEFAULT = 40_000;
 
 /** Google Cloud Translation list price used only for the admin estimate. */
 export const GOOGLE_TRANSLATE_USD_PER_MILLION = 20;
@@ -39,6 +41,13 @@ export function translationDailyUserCharLimit(): number {
   return positiveInt(
     process.env.TRANSLATION_DAILY_USER_CHAR_LIMIT,
     TRANSLATION_DAILY_USER_CHAR_LIMIT_DEFAULT,
+  );
+}
+
+export function karaokeTranslateDailyCharLimit(): number {
+  return positiveInt(
+    process.env.KARAOKE_TRANSLATE_DAILY_CHAR_LIMIT,
+    KARAOKE_TRANSLATE_DAILY_CHAR_LIMIT_DEFAULT,
   );
 }
 
