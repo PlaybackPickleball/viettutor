@@ -45,8 +45,6 @@ export function AlphabetChartClient() {
 
   return (
     <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
-      <AlphabetIntro />
-
       <header className="mb-4 flex items-start justify-between gap-3">
         <div>
           <BrandMark href="/alphabet" />
@@ -108,6 +106,10 @@ export function AlphabetChartClient() {
           <span lang="vi">{ALPHABET_CONTEXT_DIGRAPHS.join(" · ")}</span>
         </p>
       </section>
+
+      <div className="mt-6">
+        <AlphabetIntro />
+      </div>
     </div>
   );
 }

@@ -45,8 +45,6 @@ export function AlphabetHubClient() {
         </p>
       </header>
 
-      <AlphabetIntro />
-
       <section className="ami-card px-4 py-5" aria-labelledby="alphabet-continue">
         <p className="quiet-label" id="alphabet-continue">
           Your place
@@ -81,6 +79,10 @@ export function AlphabetHubClient() {
           Open full chart
         </Link>
       </section>
+
+      <div className="mt-4">
+        <AlphabetIntro />
+      </div>
 
       {!state.placement ? (
         <section className="mt-4 px-1">
