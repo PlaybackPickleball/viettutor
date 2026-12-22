@@ -1,10 +1,5 @@
-import { HandwritingPracticeClient } from "./HandwritingPracticeClient";
-
-export const metadata = {
-  title: "Handwriting · Practice · ẤMi Viet",
-  description: "Optional Mali letter tracing — shape practice, not scored.",
-};
+import { redirect } from "next/navigation";
 
 export default function HandwritingPracticePage() {
-  return <HandwritingPracticeClient />;
+  redirect("/hear-write");
 }

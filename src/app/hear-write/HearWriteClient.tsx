@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { BrandMark } from "@/components/BrandMark";
-import { LetterTraceCanvas } from "@/components/LetterTraceCanvas";
 import { ListenControls } from "@/components/ListenControls";
 import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
 import { ViDiacriticHelper } from "@/components/vi/ViDiacriticHelper";
@@ -23,7 +22,6 @@ import {
   type HearWriteLevelId,
   type HearWriteProgressState,
 } from "@/lib/hearWrite";
-import { getLetter } from "@/lib/letters";
 
 export function HearWriteClient({
   initialLevel,
@@ -42,7 +40,6 @@ export function HearWriteClient({
   const [heard, setHeard] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
-  const [showPad, setShowPad] = useState(false);
 
   useEffect(() => {
     const p = loadHearWriteProgress();
@@ -74,7 +71,6 @@ export function HearWriteClient({
     setHeard(false);
     setFeedback(null);
     setRevealed(false);
-    setShowPad(false);
   }, [level, pool, writtenParam]);
 
   if (!progress) {
@@ -89,10 +85,6 @@ export function HearWriteClient({
   const item: HearWriteItem | undefined = pool[index];
   const counts = levelMasteryCounts(progress, level);
   const levelMeta = getHearWriteLevel(level);
-  const letterStrokes =
-    item && graphemeIsSingleLetter(item.written)
-      ? getLetter(letterIdForGrapheme(item.written))?.strokes
-      : undefined;
 
   function check() {
     if (!item || !progress) return;
@@ -113,7 +105,6 @@ export function HearWriteClient({
     setHeard(false);
     setFeedback(null);
     setRevealed(false);
-    setShowPad(false);
     if (index + 1 >= pool.length) {
       setIndex(0);
       return;
@@ -245,13 +236,6 @@ export function HearWriteClient({
             >
               Check
             </button>
-            <button
-              type="button"
-              className="teacher-btn-secondary"
-              onClick={() => setShowPad((v) => !v)}
-            >
-              {showPad ? "Hide handwriting" : "Handwriting practice"}
-            </button>
             {revealed || feedback?.startsWith("Correct") ? (
               <button type="button" className="teacher-btn-secondary flex-1" onClick={nextItem}>
                 Next
@@ -269,21 +253,6 @@ export function HearWriteClient({
               </button>
             )}
           </div>
-
-          {showPad ? (
-            <div className="border-t border-[#e8d9c8] pt-4">
-              <p className="text-xs text-ink/45">
-                Optional Mali practice pad — shape practice only, not graded. Check uses the typed
-                answer.
-              </p>
-              <LetterTraceCanvas
-                strokes={letterStrokes ?? []}
-                grapheme={revealed ? item.written : "·"}
-                praiseMode="unrecognized"
-                idleHint="Write freely after listening — we do not score handwriting."
-              />
-            </div>
-          ) : null}
 
           {feedback ? <p className="text-sm text-ink/70">{feedback}</p> : null}
           {revealed ? (
@@ -305,38 +274,4 @@ export function HearWriteClient({
       </Link>
     </div>
   );
-}
-
-function graphemeIsSingleLetter(written: string): boolean {
-  return [...written.normalize("NFC")].length === 1;
-}
-
-function letterIdForGrapheme(g: string): string {
-  const map: Record<string, string> = {
-    a: "a",
-    ă: "a-breve",
-    â: "a-circumflex",
-    e: "e",
-    ê: "e-circumflex",
-    i: "i",
-    o: "o",
-    ô: "o-circumflex",
-    ơ: "o-horn",
-    u: "u",
-    ư: "u-horn",
-    b: "b",
-    m: "m",
-    n: "n",
-    t: "t",
-    h: "h",
-    l: "l",
-    c: "c",
-    k: "k",
-    v: "v",
-    g: "g",
-    p: "p",
-    q: "qu",
-    r: "r",
-  };
-  return map[g] ?? g;
 }
