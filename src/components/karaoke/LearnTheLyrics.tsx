@@ -5,6 +5,8 @@ import { LocalMicRecorder } from "@/components/LocalMicRecorder";
 import { WordLessonPanel } from "@/components/karaoke/WordLessonPanel";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
 import { learnLineNativePath } from "@/lib/karaoke/learnLineAudio";
+import { applyKaraokeLineSync } from "@/lib/karaoke/lyricSync";
+import { loadCatalogLyricSync } from "@/lib/karaoke/lyricSyncStore";
 import { msToSec } from "@/lib/karaoke/types";
 import type { KaraokeSong, LyricLine, LyricToken } from "@/lib/karaoke/types";
 import {
@@ -24,7 +26,14 @@ type Props = {
 };
 
 export function LearnTheLyrics({ song, onReturnToSing }: Props) {
-  const lines = song.lines;
+  const [sync, setSync] = useState(() => loadCatalogLyricSync(song.id));
+  useEffect(() => {
+    setSync(loadCatalogLyricSync(song.id));
+  }, [song.id]);
+  const lines = useMemo(
+    () => applyKaraokeLineSync(song, sync.lineSyncMs).lines,
+    [song, sync.lineSyncMs],
+  );
   const [progress, setProgress] = useState<LearnLyricsSongProgress | null>(null);
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<LyricToken | null>(null);
@@ -98,7 +107,7 @@ export function LearnTheLyrics({ song, onReturnToSing }: Props) {
 
   function returnToSing() {
     if (!line || !onReturnToSing) return;
-    const offsetSec = msToSec(song.globalOffsetMs ?? 0);
+    const offsetSec = msToSec((song.globalOffsetMs ?? 0) + sync.adjustMs);
     const audioSec = Math.max(0, msToSec(line.startMs) + offsetSec);
     onReturnToSing(audioSec, line.id);
   }
