@@ -11,8 +11,8 @@ function request(body: unknown, headers?: Record<string, string>) {
 
 const line = {
   lineId: "l1",
-  textVi: "Anh nhớ em",
-  tokens: ["Anh", "nhớ", "em"],
+  textVi: "Bây giờ mình về nha.",
+  tokens: ["Bây", "giờ", "mình", "về", "nha."],
 };
 
 describe("POST /api/sing/my/translate", () => {
@@ -37,11 +37,54 @@ describe("POST /api/sing/my/translate", () => {
   });
 
   it("reports missing credentials without inventing translations", async () => {
-    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("GOOGLE_TRANSLATE_API_KEY", "");
+    vi.stubEnv("OPENAI_API_KEY", "unused-openai");
     const res = await POST(request({ consent: true, lines: [line] }));
     expect(res.status).toBe(503);
     const data = (await res.json()) as { error?: string; translated?: unknown };
     expect(data.error).toBe("translate_unavailable");
     expect(data.translated).toBeUndefined();
+  });
+
+  it("translates imported lines with Google and does not call OpenAI", async () => {
+    vi.stubEnv("GOOGLE_TRANSLATE_API_KEY", "test-key");
+    vi.stubEnv("OPENAI_API_KEY", "unused-openai");
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      expect(String(url)).toContain("translation.googleapis.com");
+      expect(String(url)).not.toContain("openai.com");
+      const body = JSON.parse(String(init?.body || "{}")) as { q?: string };
+      const translatedText =
+        body.q === line.textVi ? "I'm going home now." : body.q === "mình" ? "I" : "okay";
+      return new Response(JSON.stringify({ data: { translations: [{ translatedText }] } }), {
+        status: 200,
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await POST(
+      request({
+        consent: true,
+        lines: [
+          line,
+          { lineId: "l2", textVi: line.textVi, tokens: line.tokens },
+        ],
+      }),
+    );
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as {
+      ok?: boolean;
+      provider?: string;
+      translated?: Array<{ lineId: string; translationEn: string; phraseGlosses: { textEn: string }[] }>;
+    };
+    expect(data.ok).toBe(true);
+    expect(data.provider).toBe("google");
+    expect(data.translated).toHaveLength(2);
+    expect(data.translated?.[0]?.translationEn).toBe("I'm going home now.");
+    expect(data.translated?.[0]?.phraseGlosses.some((g) => g.textEn === "now")).toBe(true);
+    const lineCalls = fetchMock.mock.calls.filter((call) => {
+      const body = JSON.parse(String(call[1]?.body || "{}")) as { q?: string };
+      return body.q === line.textVi;
+    });
+    expect(lineCalls).toHaveLength(1);
   });
 });

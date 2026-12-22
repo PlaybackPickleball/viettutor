@@ -2,8 +2,10 @@ import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getIdentity } from "../../../../../../cursor/identity";
 import { lyricTokensFromText } from "@/lib/myKaraoke/glossAlign";
-import { validateAiLine } from "@/lib/myKaraoke/translateValidate";
-import { chatJson, isAiConfigured } from "@/lib/services/aiProvider";
+import {
+  importedTranslateConfigured,
+  translateImportedLines,
+} from "@/lib/myKaraoke/importedLineTranslate";
 import { takeRateLimitToken } from "@/lib/services/simpleRateLimit";
 
 export const runtime = "nodejs";
@@ -13,7 +15,6 @@ const MAX_LINES = 6;
 const MAX_LINE_CHARS = 200;
 const MAX_CONTEXT_CHARS = 400;
 const MAX_BODY_CHARS = 24_000;
-const MAX_SONG_CONTEXT_CHARS = 4_000;
 
 function clientIp(request: Request): string {
   const real = request.headers.get("x-real-ip")?.trim();
@@ -82,57 +83,16 @@ function hasAudioField(body: Record<string, unknown>): boolean {
   return ["audio", "audioBase64", "audioUrl", "blob", "file"].some((key) => key in body);
 }
 
-const TRANSLATE_SCHEMA = {
-  name: "lyric_translation",
-  schema: {
-    type: "object",
-    additionalProperties: false,
-    required: ["lines"],
-    properties: {
-      lines: {
-        type: "array",
-        items: {
-          type: "object",
-          additionalProperties: false,
-          required: ["lineId", "translationEn", "words", "phrases"],
-          properties: {
-            lineId: { type: "string" },
-            translationEn: { type: "string" },
-            words: {
-              type: "array",
-              items: {
-                type: "object",
-                additionalProperties: false,
-                required: ["id", "meaning"],
-                properties: {
-                  id: { type: "integer" },
-                  meaning: { type: "string" },
-                  context: { type: "string" },
-                },
-              },
-            },
-            phrases: {
-              type: "array",
-              items: {
-                type: "object",
-                additionalProperties: false,
-                required: ["wordIds", "meaning"],
-                properties: {
-                  wordIds: { type: "array", items: { type: "integer" } },
-                  meaning: { type: "string" },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  },
-};
+function translateFailureStatus(code: string): number {
+  if (code === "missing_key" || code === "invalid_key") return 503;
+  if (code === "quota") return 429;
+  if (code === "timeout") return 504;
+  return 502;
+}
 
 /**
  * POST { consent: true, lines: [{ lineId, textVi, tokens, contextBefore?, contextAfter? }], songContext? }
- * Lyrics only. Audio is rejected. No dictionary fallback and no lyric logging.
+ * Lyrics only. Audio is rejected. Line English uses Google Translate. No lyric logging.
  */
 export async function POST(req: Request) {
   const key = await rateKey(req);
@@ -212,7 +172,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "lyrics_required" }, { status: 400 });
   }
 
-  if (!isAiConfigured()) {
+  if (!importedTranslateConfigured()) {
     return NextResponse.json(
       {
         ok: false,
@@ -225,7 +185,8 @@ export async function POST(req: Request) {
     );
   }
 
-  const aiLimited = await takeRateLimitToken(`mk-tr-ai:${key}`, { limit: 10, windowMs: 60_000 });
+  // A 45-line song is about 12 batches of 4. Keep a cap, but leave room to finish one song.
+  const aiLimited = await takeRateLimitToken(`mk-tr-ai:${key}`, { limit: 30, windowMs: 60_000 });
   if (!aiLimited.ok) {
     return NextResponse.json(
       {
@@ -237,7 +198,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const hourly = await takeRateLimitToken(`mk-tr-hour:${key}`, { limit: 40, windowMs: 60 * 60_000 });
+  const hourly = await takeRateLimitToken(`mk-tr-hour:${key}`, { limit: 120, windowMs: 60 * 60_000 });
   if (!hourly.ok) {
     return NextResponse.json(
       {
@@ -249,96 +210,29 @@ export async function POST(req: Request) {
     );
   }
 
-  const songContext =
-    typeof body.songContext === "string"
-      ? body.songContext.normalize("NFC").trim().slice(0, MAX_SONG_CONTEXT_CHARS)
-      : "";
-
-  const userPayload = {
-    songContext,
-    lines: lines.map((l) => ({
-      lineId: l.lineId,
-      tokens: l.tokens.map((text, id) => ({ id, text })),
-      contextBefore: l.contextBefore || "",
-      contextAfter: l.contextAfter || "",
-    })),
-  };
-
-  const result = await chatJson({
-    system: `You translate Vietnamese song lyrics for ẤMi Viet learners.
-Reply with JSON only. Do not include original lyric text, timestamps, or rewritten tokens.
-{"lines":[{"lineId":string,"translationEn":string,"words":[{"id":number,"meaning":string,"context":string}],"phrases":[{"wordIds":number[],"meaning":string}]}]}
-Rules:
-- lineId must match the request exactly.
-- words must include every token id from the request, in any order. meaning is a short English gloss for that token in this song.
-- phrases group consecutive token ids for compounds, idioms, or multi-syllable words such as "bây giờ". Omit a phrase rather than guessing ids.
-- translationEn is one natural English sentence for the whole line. Preserve meaning and emotion. Do not force Vietnamese word order.
-- Use songContext, contextBefore, and contextAfter. Vietnamese pronouns depend on who is singing and who is addressed: anh may mean I or you. Do not use a fixed pronoun dictionary.
-- Keep glosses short. Do not invent a speaker the lyrics do not support.
-- Never return the original Vietnamese as if you were allowed to change it.`,
-    user: JSON.stringify(userPayload),
-    maxTokens: 2800,
-    jsonSchema: TRANSLATE_SCHEMA,
-  });
-
+  const result = await translateImportedLines(lines);
   if (!result.ok) {
+    const status = translateFailureStatus(result.code);
     return NextResponse.json(
       {
         ok: false,
-        error: "translate_failed",
-        message: "The translation service could not finish. Finished lines stay saved — tap Retry.",
+        error: result.code === "missing_key" || result.code === "invalid_key" ? "translate_unavailable" : "translate_failed",
+        message:
+          result.code === "missing_key" || result.code === "invalid_key"
+            ? "Automatic lyric translation isn’t configured on this server. Karaoke still works with the original lyrics."
+            : "The translation service could not finish. Finished lines stay saved — tap Retry.",
       },
-      { status: 502 },
-    );
-  }
-
-  const data = result.data as { lines?: unknown };
-  const rows = Array.isArray(data.lines) ? data.lines : [];
-  const translated = [];
-  const unfinished: string[] = [];
-  for (const line of lines) {
-    const row = rows.find(
-      (item) => item && typeof item === "object" && (item as { lineId?: unknown }).lineId === line.lineId,
-    );
-    const valid = row ? validateAiLine(line, row) : null;
-    if (!valid) {
-      unfinished.push(line.lineId);
-      continue;
-    }
-    translated.push({
-      lineId: valid.lineId,
-      translationEn: valid.translationEn,
-      glosses: valid.glosses,
-      phraseGlosses: valid.glosses,
-      wordGlosses: valid.wordGlosses,
-      wordContexts: valid.wordContexts,
-      phraseMeanings: valid.phrases.map((phrase) => ({
-        start: phrase.wordIds[0]!,
-        end: phrase.wordIds[phrase.wordIds.length - 1]!,
-        text: phrase.text,
-        meaning: phrase.meaning,
-      })),
-    });
-  }
-
-  if (!translated.length) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error: "translate_incomplete",
-        message: "No line passed validation. Original lyrics are unchanged — tap Retry.",
-        unfinished,
-      },
-      { status: 502 },
+      { status },
     );
   }
 
   return NextResponse.json({
     ok: true,
     source: "server",
-    translated,
-    unfinished,
-    message: unfinished.length
+    provider: "google",
+    translated: result.translated,
+    unfinished: result.unfinished,
+    message: result.unfinished.length
       ? "Some lines still need translation."
       : "Machine translated.",
   });
