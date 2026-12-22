@@ -15,7 +15,9 @@ import {
 import {
   readTranslationCache,
   recordTranslateOutcome,
+  releaseDailyChars,
   releaseGoogleChars,
+  reserveDailyChars,
   reserveGoogleChars,
   writeTranslationCache,
 } from "@/lib/quickTranslate/translateStore";
@@ -24,6 +26,7 @@ import {
   optionalTranslateIdentity,
   readCookie,
   TRANSLATE_VIEWER_COOKIE,
+  translateIpKey,
   translateViewerKey,
   viewerCookieHeader,
 } from "@/lib/quickTranslate/viewer";
@@ -101,9 +104,14 @@ export async function POST(request: Request) {
   const issuedCookie = existingCookie ? null : newViewerId();
   const cookieId = existingCookie ?? issuedCookie;
   const viewerKey = translateViewerKey(request, identity, cookieId);
+  const ipKey = `ip:${translateIpKey(request)}`;
 
   const limited = await takeRateLimitToken(`qt:${viewerKey}`, { limit: 30, windowMs: 60_000 });
-  if (!limited.ok) {
+  const ipLimited = limited.ok
+    ? await takeRateLimitToken(`qt:${ipKey}`, { limit: 40, windowMs: 60_000 })
+    : limited;
+  if (!limited.ok || !ipLimited.ok) {
+    const retryAfterSec = !limited.ok ? limited.retryAfterSec : ipLimited.ok ? 1 : ipLimited.retryAfterSec;
     return withViewerCookie(
       jsonError(
         {
@@ -113,7 +121,7 @@ export async function POST(request: Request) {
           retryable: true,
         },
         429,
-        { "retry-after": String(limited.retryAfterSec) },
+        { "retry-after": String(retryAfterSec) },
       ),
       existingCookie,
       issuedCookie,
@@ -266,9 +274,24 @@ export async function POST(request: Request) {
     );
   }
 
+  const ipReservation = await reserveDailyChars(ipKey, text.length);
+  if (!ipReservation.ok) {
+    await releaseGoogleChars(viewerKey, reservation).catch(() => undefined);
+    const mapped = publicMessage("usage_limit");
+    return withViewerCookie(
+      jsonError(
+        { ok: false, code: "usage_limit", message: mapped.message, retryable: true },
+        mapped.status,
+      ),
+      existingCookie,
+      issuedCookie,
+    );
+  }
+
   const google = await translateWithGoogle({ text, source, target });
   if (!google.ok) {
     await releaseGoogleChars(viewerKey, reservation).catch(() => undefined);
+    await releaseDailyChars(ipKey, ipReservation).catch(() => undefined);
     const mapped = publicMessage(google.code);
     return withViewerCookie(
       jsonError(

@@ -2,8 +2,13 @@ import { promises as fs } from "fs";
 import { NextResponse } from "next/server";
 import { requireSingPlaybackRead } from "@/lib/karaoke/adminAuth";
 import { getSong } from "@/lib/sing/catalog";
-import { audioByteResponse } from "@/lib/sing/audioRange";
-import { resolveMasterAudio } from "@/lib/sing/masters.server";
+import {
+  audioByteResponse,
+  audioSliceResponse,
+  audioUnsatisfiableResponse,
+  parseByteRange,
+} from "@/lib/sing/audioRange";
+import { masterByteLength, resolveMasterAudio, resolveMasterSlice } from "@/lib/sing/masters.server";
 import { gateSongAsset } from "@/lib/sing/rights";
 import { resolveUnderRoot, UPLOAD_DIR } from "@/lib/karaoke/store";
 import { parseSafeSongId } from "@/lib/karaoke/safeId";
@@ -63,6 +68,22 @@ export async function GET(request: Request) {
   }
 
   if (song && typeRaw === "audio_original") {
+    const rangeHeader = request.headers.get("range");
+    if (rangeHeader) {
+      const size = await masterByteLength(song);
+      if (size != null) {
+        const parsed = parseByteRange(rangeHeader, size);
+        if (parsed === "unsatisfiable") return audioUnsatisfiableResponse(size);
+        if (parsed) {
+          const slice = await resolveMasterSlice(song, parsed.start, parsed.end);
+          if (slice && !("unsatisfiable" in slice)) {
+            return audioSliceResponse(slice.bytes, slice.contentType, parsed, slice.size, {
+              "X-Ami-Master-Source": slice.source,
+            });
+          }
+        }
+      }
+    }
     const master = await resolveMasterAudio(song);
     if (master) {
       return audioByteResponse(master.bytes, master.contentType, request, {
@@ -80,7 +101,6 @@ export async function GET(request: Request) {
     });
     if (match) {
       const file = resolveUnderRoot(UPLOAD_DIR, match);
-      const buf = await fs.readFile(file);
       const ext = match.split(".").pop()?.toLowerCase() ?? "mp3";
       const type =
         ext === "wav"
@@ -90,6 +110,21 @@ export async function GET(request: Request) {
             : ext === "ogg"
               ? "audio/ogg"
               : "audio/mpeg";
+      const stat = await fs.stat(file);
+      const parsed = parseByteRange(request.headers.get("range"), stat.size);
+      if (parsed === "unsatisfiable") return audioUnsatisfiableResponse(stat.size);
+      if (parsed) {
+        const handle = await fs.open(file, "r");
+        try {
+          const length = parsed.end - parsed.start + 1;
+          const buf = Buffer.alloc(length);
+          const { bytesRead } = await handle.read(buf, 0, length, parsed.start);
+          return audioSliceResponse(buf.subarray(0, bytesRead), type, parsed, stat.size);
+        } finally {
+          await handle.close();
+        }
+      }
+      const buf = await fs.readFile(file);
       return audioByteResponse(buf, type, request);
     }
   } catch {

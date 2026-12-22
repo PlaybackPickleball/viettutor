@@ -1,5 +1,5 @@
 /**
- * Client helper: temporary upload → same Demucs/stable-whisper path as catalog admin align.
+ * Client helper: temporary upload → tiny forced align. The server ignores Demucs and larger models.
  * Audio stays in IndexedDB; server copies are discarded after the job.
  */
 

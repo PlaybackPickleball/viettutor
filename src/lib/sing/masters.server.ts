@@ -6,7 +6,10 @@
 export {
   MASTERS_DIR,
   resolveMasterAudio,
+  masterByteLength,
   resolveMasterFile,
+  resolveMasterSlice,
   upsertMasterAudio,
   type MasterAudio,
+  type MasterSlice,
 } from "./mastersStore.server";

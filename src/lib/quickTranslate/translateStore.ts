@@ -200,6 +200,41 @@ export async function reserveGoogleChars(
   return { ok: true, period, day, chars };
 }
 
+/** Daily character budget only. Used for the network address so a new cookie cannot reset it. */
+export async function reserveDailyChars(
+  viewerKey: string,
+  chars: number,
+): Promise<{ ok: true; day: string; chars: number } | { ok: false }> {
+  await ensureTranslateSchema();
+  const day = billingDayUtc();
+  const dailyLimit = translationDailyUserCharLimit();
+  await ensureDaily(day, viewerKey);
+  const daily = await sql<{ google_chars: number }>(
+    `update translation_usage_daily
+     set google_chars = google_chars + $3,
+         updated_at = now()
+     where day = $1 and viewer_key = $2 and google_chars + $3 <= $4
+     returning google_chars`,
+    [day, viewerKey, chars, dailyLimit],
+  );
+  if (!daily[0]) return { ok: false };
+  return { ok: true, day, chars };
+}
+
+export async function releaseDailyChars(
+  viewerKey: string,
+  reservation: { day: string; chars: number },
+): Promise<void> {
+  await ensureTranslateSchema();
+  await sql(
+    `update translation_usage_daily
+     set google_chars = greatest(google_chars - $3, 0),
+         updated_at = now()
+     where day = $1 and viewer_key = $2`,
+    [reservation.day, viewerKey, reservation.chars],
+  );
+}
+
 export async function releaseGoogleChars(
   viewerKey: string,
   reservation: { period: string; day: string; chars: number },
