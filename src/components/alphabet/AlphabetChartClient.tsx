@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AudioStatusBadge } from "@/components/alphabet/AudioStatusBadge";
 import { BrandMark } from "@/components/BrandMark";
 import { ListenControls } from "@/components/ListenControls";
+import { speakVietnamese, stopSpeaking } from "@/lib/audio";
 import {
   ALPHABET_CHART_LETTERS,
   ALPHABET_CONTEXT_DIGRAPHS,
@@ -14,12 +15,29 @@ import { browserStore } from "@/lib/experience/store";
 
 export function AlphabetChartClient() {
   const [active, setActive] = useState(ALPHABET_CHART_LETTERS[0]?.grapheme ?? "a");
+  const [nameError, setNameError] = useState<string | null>(null);
+  const speakGen = useRef(0);
 
   useEffect(() => {
     markChartOpened(browserStore());
   }, []);
 
   const letter = ALPHABET_CHART_LETTERS.find((l) => l.grapheme === active) ?? ALPHABET_CHART_LETTERS[0]!;
+
+  function selectLetter(grapheme: string) {
+    const next = ALPHABET_CHART_LETTERS.find((l) => l.grapheme === grapheme);
+    if (!next) return;
+    setActive(grapheme);
+    setNameError(null);
+    const gen = ++speakGen.current;
+    stopSpeaking();
+    // Letter name only — the native clip is the letter sound, played by Listen.
+    void speakVietnamese(next.letterNameVi).catch(() => {
+      if (gen !== speakGen.current) return;
+      stopSpeaking();
+      setNameError("Couldn’t speak the letter name. Tap the letter again, or use Listen for the sound.");
+    });
+  }
 
   return (
     <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
@@ -29,7 +47,8 @@ export function AlphabetChartClient() {
           <p className="quiet-label mt-3">Reference · not a lesson</p>
           <h1 className="mt-1 font-display text-3xl text-ink">29 letters</h1>
           <p className="mt-2 text-sm text-ink/60">
-            Letter name vs đánh vần sound · ă/â are vowels, not tones · digraphs taught in context
+            Tap a letter to hear its name · Listen plays the letter sound · ă/â are vowels, not tones ·
+            digraphs taught in context
           </p>
         </div>
         <Link
@@ -56,7 +75,7 @@ export function AlphabetChartClient() {
               className={`rounded-2xl px-1 py-3 text-center transition ${
                 selected ? "bg-coral/15 ring-2 ring-coral/40" : "bg-soft ring-1 ring-transparent"
               }`}
-              onClick={() => setActive(l.grapheme)}
+              onClick={() => selectLetter(l.grapheme)}
             >
               <span className="block font-display text-xl text-ink" lang="vi">
                 {l.upper}
@@ -101,7 +120,13 @@ export function AlphabetChartClient() {
           Naming (what you call the letter) is different from syllable use (how it sounds inside
           words).
         </p>
+        {nameError ? (
+          <p className="mt-4 text-sm text-amber" role="alert">
+            {nameError}
+          </p>
+        ) : null}
         <div className="mt-5">
+          <p className="quiet-label mb-2">Letter sound</p>
           <ListenControls text={letter.grapheme} nativePath={letter.nativeAudioPath} />
           <AudioStatusBadge
             status={letter.nativeAudioPath ? "native_unreviewed" : "tts_fallback"}
