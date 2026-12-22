@@ -97,8 +97,14 @@ export function BottomNav() {
           match: (p: string) =>
             p.startsWith("/practice") ||
             p.startsWith("/hear-write") ||
-            p.startsWith("/scan") ||
-            p.startsWith("/translate"),
+            p.startsWith("/scan"),
+        },
+        {
+          href: "/translate",
+          label: "Translate",
+          ariaLabel: "Quick Translate",
+          icon: TranslateIcon,
+          match: (p: string) => p.startsWith("/translate"),
         },
         {
           href: "/sing",
@@ -119,17 +125,18 @@ export function BottomNav() {
       aria-label="Primary"
       className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#e8d9c8] bg-paper/95 backdrop-blur-md"
     >
-      <div className="mx-auto flex max-w-lg items-stretch justify-around px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
+      <div className="mx-auto flex max-w-lg items-stretch justify-around px-0.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
         {items.map((item) => {
           const active = item.match(path);
           const Icon = item.icon;
+          const ariaLabel = "ariaLabel" in item && item.ariaLabel ? item.ariaLabel : item.label;
           return (
             <Link
               key={item.label}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              aria-label={item.label}
-              className={`flex min-w-[3.5rem] flex-col items-center gap-1 rounded-xl px-1.5 py-1.5 text-[10px] sm:min-w-[4.25rem] sm:px-2 sm:text-[11px] ${
+              aria-label={ariaLabel}
+              className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-0.5 py-1.5 text-[10px] sm:px-1.5 sm:text-[11px] ${
                 active ? "text-coral" : "text-ink/45 hover:text-ink/70"
               }`}
             >
@@ -166,6 +173,33 @@ function LearnIcon({ active }: { active?: boolean }) {
         strokeLinejoin="round"
       />
       <path d="M12 5v12" stroke={active ? "#e07a4a" : "currentColor"} strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+function TranslateIcon({ active }: { active?: boolean }) {
+  const stroke = active ? "#e07a4a" : "currentColor";
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M4 6h9M8.5 6c0 4.5-2 7.5-5 9"
+        stroke={stroke}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M6 11.5c1.6 1.8 3.6 3 6 3.5"
+        stroke={stroke}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M13 18.5 16.2 11h1.1L20.5 18.5M14.2 16h5.1"
+        stroke={stroke}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
