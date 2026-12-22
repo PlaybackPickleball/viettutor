@@ -152,12 +152,12 @@ export type ReserveResult =
 export async function reserveGoogleChars(
   viewerKey: string,
   chars: number,
+  dailyLimit = translationDailyUserCharLimit(),
 ): Promise<ReserveResult> {
   await ensureTranslateSchema();
   const period = billingPeriodUtc();
   const day = billingDayUtc();
   const monthlyLimit = translationMonthlyCharLimit();
-  const dailyLimit = translationDailyUserCharLimit();
   await ensureMonthly(period);
   await ensureDaily(day, viewerKey);
 

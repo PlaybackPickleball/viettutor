@@ -1,11 +1,23 @@
-import { createHash } from "crypto";
 import { NextResponse } from "next/server";
-import { getIdentity } from "../../../../../../cursor/identity";
 import { lyricTokensFromText } from "@/lib/myKaraoke/glossAlign";
 import {
   importedTranslateConfigured,
   translateImportedLines,
 } from "@/lib/myKaraoke/importedLineTranslate";
+import { karaokeTranslateDailyCharLimit } from "@/lib/quickTranslate/limits";
+import {
+  releaseGoogleChars,
+  reserveGoogleChars,
+  type ReserveResult,
+} from "@/lib/quickTranslate/translateStore";
+import {
+  newViewerId,
+  optionalTranslateIdentity,
+  readCookie,
+  TRANSLATE_VIEWER_COOKIE,
+  translateViewerKey,
+  viewerCookieHeader,
+} from "@/lib/quickTranslate/viewer";
 import { takeRateLimitToken } from "@/lib/services/simpleRateLimit";
 
 export const runtime = "nodejs";
@@ -16,23 +28,6 @@ const MAX_LINE_CHARS = 200;
 const MAX_CONTEXT_CHARS = 400;
 const MAX_BODY_CHARS = 24_000;
 
-function clientIp(request: Request): string {
-  const real = request.headers.get("x-real-ip")?.trim();
-  if (real) return real;
-  const xf = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (xf) return xf;
-  return "unknown";
-}
-
-async function rateKey(request: Request): Promise<string> {
-  const identity = await getIdentity(request);
-  if (identity.verified) {
-    if (identity.kind === "person" && identity.userId) return `u:${identity.userId}`;
-    return `k:${identity.idp.sub}`;
-  }
-  const hash = createHash("sha256").update(`mk-tr:${clientIp(request)}`).digest("hex").slice(0, 24);
-  return `anon:${hash}`;
-}
 
 type InLine = {
   lineId: string;
@@ -95,20 +90,33 @@ function translateFailureStatus(code: string): number {
  * Lyrics only. Audio is rejected. Line English uses Google Translate. No lyric logging.
  */
 export async function POST(req: Request) {
-  const key = await rateKey(req);
+  const identity = await optionalTranslateIdentity(req);
+  const existingCookie = readCookie(req, TRANSLATE_VIEWER_COOKIE);
+  const issuedCookie = existingCookie ? null : newViewerId();
+  const cookieId = existingCookie ?? issuedCookie;
+  const key = translateViewerKey(req, identity, cookieId);
+  const reply = (body: unknown, status = 200, extra?: HeadersInit) => {
+    const response = NextResponse.json(body, { status, headers: extra });
+    if (!existingCookie && issuedCookie) {
+      response.headers.append("set-cookie", viewerCookieHeader(issuedCookie));
+    }
+    return response;
+  };
+
   const limited = await takeRateLimitToken(`mk-tr:${key}`, { limit: 20, windowMs: 60_000 });
   if (!limited.ok) {
-    return NextResponse.json(
+    return reply(
       { ok: false, error: "rate_limited", message: "Too many lyric translates — wait a moment." },
-      { status: 429, headers: { "retry-after": String(limited.retryAfterSec) } },
+      429,
+      { "retry-after": String(limited.retryAfterSec) },
     );
   }
 
   const declared = Number(req.headers.get("content-length") || "0");
   if (declared > MAX_BODY_CHARS) {
-    return NextResponse.json(
+    return reply(
       { ok: false, error: "request_too_large", message: "That lyric batch is too large." },
-      { status: 413 },
+      413,
     );
   }
 
@@ -116,12 +124,12 @@ export async function POST(req: Request) {
   try {
     rawText = await req.text();
   } catch {
-    return NextResponse.json({ ok: false, error: "bad_json" }, { status: 400 });
+    return reply({ ok: false, error: "bad_json" }, 400);
   }
   if (rawText.length > MAX_BODY_CHARS) {
-    return NextResponse.json(
+    return reply(
       { ok: false, error: "request_too_large", message: "That lyric batch is too large." },
-      { status: 413 },
+      413,
     );
   }
 
@@ -129,37 +137,37 @@ export async function POST(req: Request) {
   try {
     body = JSON.parse(rawText) as Record<string, unknown>;
   } catch {
-    return NextResponse.json({ ok: false, error: "bad_json" }, { status: 400 });
+    return reply({ ok: false, error: "bad_json" }, 400);
   }
 
   if (hasAudioField(body)) {
-    return NextResponse.json(
+    return reply(
       {
         ok: false,
         error: "audio_rejected",
         message: "Only lyrics can be sent for translation. Music stays on your device.",
       },
-      { status: 400 },
+      400,
     );
   }
 
   if (body.consent !== true) {
-    return NextResponse.json(
+    return reply(
       {
         ok: false,
         error: "consent_required",
         message:
           "Only your lyrics will be sent for translation. Your music stays on your device. Confirm before translating.",
       },
-      { status: 403 },
+      403,
     );
   }
 
   const rawLines = Array.isArray(body.lines) ? body.lines : [];
   if (rawLines.length > MAX_LINES) {
-    return NextResponse.json(
+    return reply(
       { ok: false, error: "request_too_large", message: "Send fewer lyric lines in each batch." },
-      { status: 413 },
+      413,
     );
   }
 
@@ -169,11 +177,11 @@ export async function POST(req: Request) {
     if (parsed) lines.push(parsed);
   }
   if (!lines.length) {
-    return NextResponse.json({ ok: false, error: "lyrics_required" }, { status: 400 });
+    return reply({ ok: false, error: "lyrics_required" }, 400);
   }
 
   if (!importedTranslateConfigured()) {
-    return NextResponse.json(
+    return reply(
       {
         ok: false,
         error: "translate_unavailable",
@@ -181,52 +189,87 @@ export async function POST(req: Request) {
           "Automatic lyric translation isn’t configured on this server. Karaoke still works with the original lyrics.",
         source: "none",
       },
-      { status: 503 },
+      503,
     );
   }
 
   // A 45-line song is about 12 batches of 4. Keep a cap, but leave room to finish one song.
   const aiLimited = await takeRateLimitToken(`mk-tr-ai:${key}`, { limit: 30, windowMs: 60_000 });
   if (!aiLimited.ok) {
-    return NextResponse.json(
+    return reply(
       {
         ok: false,
         error: "rate_limited",
         message: "Too many automatic translates — wait a moment, then retry.",
       },
-      { status: 429, headers: { "retry-after": String(aiLimited.retryAfterSec) } },
+      429,
+      { "retry-after": String(aiLimited.retryAfterSec) },
     );
   }
 
   const hourly = await takeRateLimitToken(`mk-tr-hour:${key}`, { limit: 120, windowMs: 60 * 60_000 });
   if (!hourly.ok) {
-    return NextResponse.json(
+    return reply(
       {
         ok: false,
         error: "rate_limited",
         message: "Translation limit reached for now. Finished lines stay saved — retry later.",
       },
-      { status: 429, headers: { "retry-after": String(hourly.retryAfterSec) } },
+      429,
+      { "retry-after": String(hourly.retryAfterSec) },
     );
   }
 
-  const result = await translateImportedLines(lines);
-  if (!result.ok) {
-    const status = translateFailureStatus(result.code);
-    return NextResponse.json(
+  const globalHourly = await takeRateLimitToken("mk-tr:global", { limit: 240, windowMs: 60 * 60_000 });
+  if (!globalHourly.ok) {
+    return reply(
       {
         ok: false,
-        error: result.code === "missing_key" || result.code === "invalid_key" ? "translate_unavailable" : "translate_failed",
+        error: "rate_limited",
+        message: "Translation is busy right now. Finished lines stay saved — retry later.",
+      },
+      429,
+      { "retry-after": String(globalHourly.retryAfterSec) },
+    );
+  }
+
+  const budgetKey = `mk:${key}`;
+  const dailyLimit = karaokeTranslateDailyCharLimit();
+  const held: Array<Extract<ReserveResult, { ok: true }>> = [];
+  const result = await translateImportedLines(lines, undefined, {
+    reserve: async (chars) => {
+      const reserved = await reserveGoogleChars(budgetKey, chars, dailyLimit);
+      if (!reserved.ok) return false;
+      held.push(reserved);
+      return true;
+    },
+    release: async (chars) => {
+      const index = held.findIndex((item) => item.chars === chars);
+      const reserved = index >= 0 ? held.splice(index, 1)[0] : undefined;
+      if (reserved) await releaseGoogleChars(budgetKey, reserved);
+    },
+  });
+  if (!result.ok) {
+    const status = translateFailureStatus(result.code);
+    return reply(
+      {
+        ok: false,
+        error:
+          result.code === "missing_key" || result.code === "invalid_key"
+            ? "translate_unavailable"
+            : "translate_failed",
         message:
           result.code === "missing_key" || result.code === "invalid_key"
             ? "Automatic lyric translation isn’t configured on this server. Karaoke still works with the original lyrics."
-            : "The translation service could not finish. Finished lines stay saved — tap Retry.",
+            : result.code === "quota"
+              ? "Translation limit reached for now. Finished lines stay saved — retry later."
+              : "The translation service could not finish. Finished lines stay saved — tap Retry.",
       },
-      { status },
+      status,
     );
   }
 
-  return NextResponse.json({
+  return reply({
     ok: true,
     source: "server",
     provider: "google",

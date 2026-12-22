@@ -25,6 +25,17 @@ import subprocess
 import sys
 from pathlib import Path
 
+ALLOWED_MODELS = {
+    "tiny",
+    "base",
+    "small",
+    "medium",
+    "large",
+    "large-v2",
+    "large-v3",
+    "turbo",
+}
+
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Demucs + stable-whisper forced align")
@@ -297,6 +308,8 @@ def segs_to_out_lines(audio: Path, segs: list[dict]) -> list[dict]:
 def align_song(audio: Path, lines: list[str], model_name: str, language: str) -> list[dict]:
     import stable_whisper
 
+    if model_name not in ALLOWED_MODELS or Path(model_name).exists():
+        raise SystemExit("unsupported whisper model")
     print(f"loading whisper model {model_name}…", flush=True)
     model = stable_whisper.load_model(model_name)
     print("forced aligning…", flush=True)

@@ -5,6 +5,7 @@ import { requireSingAdmin } from "@/lib/karaoke/adminAuth";
 import { getFixtureKaraokeSong } from "@/lib/karaoke/catalog.server";
 import { runForcedAlignmentJob } from "@/lib/karaoke/pipelineServer";
 import { parseSafeSongId } from "@/lib/karaoke/safeId";
+import { parseWhisperModel } from "@/lib/karaoke/whisperModels";
 import {
   ensureKaraokeDirs,
   readApprovedSong,
@@ -39,7 +40,10 @@ export async function POST(req: Request) {
     const artist = String(form.get("artist") || "Unknown").trim().slice(0, 200);
     const lyricsViRaw = String(form.get("lyricsVi") || "").slice(0, 200_000);
     const isolateVocals = String(form.get("isolateVocals") ?? "1") !== "0";
-    const model = String(form.get("model") || "base").slice(0, 32);
+    const model = parseWhisperModel(String(form.get("model") || "base"), "base");
+    if (!model) {
+      return NextResponse.json({ error: "unsupported_model" }, { status: 400 });
+    }
 
     if (!songId) {
       return NextResponse.json({ error: "songId_required" }, { status: 400 });

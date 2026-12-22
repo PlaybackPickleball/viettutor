@@ -11,6 +11,7 @@ import {
 } from "./pipeline";
 import { assertSafeSongId } from "./safeId";
 import { alignArtifactPath, ensureKaraokeDirs } from "./store";
+import { parseWhisperModel } from "./whisperModels";
 
 function runPython(args: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((resolve) => {
@@ -33,6 +34,16 @@ function runPython(args: string[]): Promise<{ code: number; stdout: string; stde
 /** Execute Demucs + stable-whisper forced alignment (CPU; may take minutes). Server-only. */
 export async function runForcedAlignmentJob(input: PipelineInput): Promise<PipelineJob> {
   const songId = assertSafeSongId(input.songId);
+  const model = parseWhisperModel(input.model ?? "base", "base");
+  if (!model) {
+    return {
+      id: `job-${Date.now()}`,
+      input,
+      createdAt: new Date().toISOString(),
+      steps: [],
+      log: "unsupported whisper model",
+    };
+  }
   await ensureKaraokeDirs();
   const jobId = `job-${Date.now()}`;
   const lyricsPath = alignArtifactPath(songId, `${jobId}.lyrics.txt`);
@@ -51,7 +62,7 @@ export async function runForcedAlignmentJob(input: PipelineInput): Promise<Pipel
     "--song-id",
     songId,
     "--model",
-    input.model ?? "base",
+    model,
     "--language",
     "vi",
   ];
