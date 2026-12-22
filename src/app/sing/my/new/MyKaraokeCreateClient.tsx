@@ -21,6 +21,7 @@ import {
   searchLrclib,
   type LrclibHit,
 } from "@/lib/myKaraoke/lrclib";
+import { MACHINE_TRANSLATION_NOTICE } from "@/lib/myKaraoke/applyTranslate";
 import { rememberTranslateConsent } from "@/lib/myKaraoke/translateIntent";
 import { probeAudioDuration } from "@/lib/sing/localMedia";
 import {
@@ -338,7 +339,7 @@ export function MyKaraokeCreateClient() {
     : "";
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn pb-16">
+    <div className="studio-shell scene-wash animate-riseIn pb-28">
       <div className="flex items-start justify-between gap-3">
         <BrandMark />
         <Link href="/sing/my" className="text-sm text-ink/45 underline-offset-2 hover:underline">
@@ -604,6 +605,7 @@ export function MyKaraokeCreateClient() {
           <p className="mt-1 text-sm text-ink/60">
             Translate to English sends only the lyrics. Your music stays on your device.
           </p>
+          <p className="mt-1 text-sm text-ink/60">{MACHINE_TRANSLATION_NOTICE}</p>
           <p className="mt-1 text-sm text-ink/60">
             {hasTiming
               ? "Timestamps are ready. You can still adjust timing after opening the song."

@@ -121,6 +121,10 @@ export function songHasMachineEnglish(lines: MyKaraokeLine[]): boolean {
   return lines.some((l) => l.translationSource === "machine" && Boolean(l.textEn.trim()));
 }
 
+/** Shown wherever imported karaoke displays machine English. */
+export const MACHINE_TRANSLATION_NOTICE =
+  "Machine translated, so it is not 100% accurate. Some translated words might not make sense.";
+
 export function lineHasDisplayEnglish(line: MyKaraokeLine): boolean {
   return (
     Boolean(line.textEn.trim()) &&

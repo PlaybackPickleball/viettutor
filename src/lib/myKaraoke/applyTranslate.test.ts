@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyTranslatedLines,
   linesNeedingTranslate,
+  MACHINE_TRANSLATION_NOTICE,
   normalizeGlosses,
   stripIncompleteEnglish,
 } from "./applyTranslate";
@@ -13,6 +14,13 @@ const base = (partial: Partial<MyKaraokeLine> & Pick<MyKaraokeLine, "id" | "text
   start: null,
   end: null,
   ...partial,
+});
+
+describe("MACHINE_TRANSLATION_NOTICE", () => {
+  it("says machine English is not fully accurate", () => {
+    expect(MACHINE_TRANSLATION_NOTICE).toMatch(/not 100% accurate/i);
+    expect(MACHINE_TRANSLATION_NOTICE).toMatch(/might not make sense/i);
+  });
 });
 
 describe("normalizeGlosses", () => {

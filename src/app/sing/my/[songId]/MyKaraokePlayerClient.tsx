@@ -20,6 +20,7 @@ import {
 import {
   lineHasDisplayEnglish,
   linesNeedingTranslate,
+  MACHINE_TRANSLATION_NOTICE,
   songHasAnyEnglish,
   songHasMachineEnglish,
   stripIncompleteEnglish,
@@ -786,12 +787,18 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
             ? "Same lyric view as catalog karaoke — word fill, gloss under each word or phrase, line translation. Enhanced .lrc word stamps used when present; otherwise words are paced evenly across the timed line (display only)."
             : "Original Vietnamese stays playable. Translate to English when you want glosses and a natural line translation."}
         </p>
+        {songHasMachineEnglish(lines) &&
+        songHasAnyEnglish(lines) &&
+        (displayPrefs.words || displayPrefs.sentence) ? (
+          <p className="mt-2 text-xs text-ink/60">{MACHINE_TRANSLATION_NOTICE}</p>
+        ) : null}
         {showTranslateNotice ? (
           <div className="ami-card mt-3 px-3 py-3 text-sm text-ink/70">
             <p className="font-medium text-ink">Would you like to translate this song?</p>
             <p className="mt-2">
               Only your lyrics will be sent for translation. Your music stays on your device.
             </p>
+            <p className="mt-2">{MACHINE_TRANSLATION_NOTICE}</p>
             <div className="mt-2 flex flex-col gap-2">
               <button
                 type="button"
@@ -1075,6 +1082,9 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
             <p className="mt-1 text-sm text-ink/60">
               {selected.meaning || "No meaning for this line yet — add English under the lyric."}
             </p>
+            {lines.find((line) => line.id === selected.lineId)?.translationSource === "machine" ? (
+              <p className="mt-1 text-xs text-ink/50">{MACHINE_TRANSLATION_NOTICE}</p>
+            ) : null}
             {(() => {
               const line = lines.find((l) => l.id === selected.lineId);
               const tokens = line ? lyricTokensForLine(line) : [];
