@@ -276,17 +276,21 @@ export async function mockPaidServices(page: Page) {
       body: JSON.stringify({ ok: true, mocked: true }),
     });
   });
-  // Quick Translate server assist — local lexicon still runs in the client first.
-  await page.route("**/api/translate**", async (route) => {
+  // Quick Translator — lesson dictionary still runs in the client first.
+  // CI does not call Google. Unknown phrases get an honest unavailable response.
+  await page.route("**/api/translate", async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.continue();
+      return;
+    }
     await route.fulfill({
       status: 503,
       contentType: "application/json",
       body: JSON.stringify({
         ok: false,
-        code: "local_only",
-        localOnly: true,
+        code: "missing_key",
         message:
-          "Not in the local lesson dictionary, and automatic translation isn’t configured. We won’t invent a translation.",
+          "Translation isn’t configured yet. You can still use lesson dictionary phrases.",
       }),
     });
   });

@@ -83,7 +83,7 @@ export function PracticeHubClient() {
         <PracticeLink
           href="/translate"
           title="Quick Translate"
-          blurb="EN ↔ VI · lesson lexicon first · type or paste a short line."
+          blurb="Vietnamese ↔ English · type, paste, or speak."
         />
         <PracticeLink href="/scan" title="Photograph Vietnamese" blurb="Scan and read in context." />
         <PracticeLink

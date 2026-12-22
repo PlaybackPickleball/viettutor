@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { mockPaidServices, seedVietnameseLearner } from "./fixtures/seed";
 
-test.describe("Quick Translate", () => {
+test.describe("Quick Translator", () => {
   test.beforeEach(async ({ page }) => {
     await mockPaidServices(page);
     await seedVietnameseLearner(page);
   });
 
-  test("Bottom nav opens Quick Translate without replacing Continue Learning", async ({ page }) => {
+  test("Bottom nav opens Quick Translator without replacing Continue Learning", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByText("ẤMi Viet").first()).toBeVisible({ timeout: 15_000 });
     const continueCta = page.locator("a.teacher-btn-primary").first();
@@ -17,57 +17,67 @@ test.describe("Quick Translate", () => {
     const translate = nav.getByRole("link", { name: /Quick Translate/i });
     await expect(translate).toBeVisible();
     await translate.click();
-    await expect(page.getByRole("heading", { name: /Quick Translate/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Quick Translator/i })).toBeVisible();
     await expect(page.getByLabel(/Text to translate/i)).toBeFocused();
     await expect(translate).toHaveAttribute("aria-current", "page");
+    await expect(page.getByLabel("Source language")).toHaveValue("vi");
+    await expect(page.getByLabel("Target language")).toHaveValue("en");
   });
 
-  test("local lexicon: quà, dinner ask, friend already ate", async ({ page, context }) => {
+  test("lesson dictionary, swap, copy, save, and history", async ({ page, context }) => {
     await page.goto("/translate");
     const box = page.getByLabel(/Text to translate/i);
     await expect(box).toBeVisible({ timeout: 15_000 });
 
-    // VI word
     await box.fill("quà");
     await page.getByRole("button", { name: /^Translate$/i }).click();
     await expect(page.getByLabel(/Translation result/i)).toContainText(/gift|present/i);
-    await expect(page.getByLabel(/Translation result/i)).toContainText(/example/i);
 
-    // Keep result while editing
+    await page.getByRole("button", { name: /Swap languages/i }).click();
+    await expect(box).toHaveValue(/gift|present/i);
+    await expect(page.getByLabel(/Translation result/i)).toHaveCount(0);
+    await expect(page.getByLabel("Source language")).toHaveValue("en");
+
     await box.fill("Con ăn cơm chưa?");
-    await expect(page.getByLabel(/Translation result/i)).toContainText(/gift|present/i);
+    await page.getByLabel("Source language").selectOption("vi");
     await page.getByRole("button", { name: /^Translate$/i }).click();
     await expect(page.getByLabel(/Translation result/i)).toContainText(/eaten|eat/i);
 
-    // EN + friend register
-    await page.getByRole("button", { name: /To a friend/i }).click();
-    await box.fill("I already ate");
-    // Ensure EN → VI
-    const swap = page.getByRole("button", { name: /Swap/i });
-    const dir = page.getByText(/English → Vietnamese|Vietnamese → English/);
-    if ((await dir.textContent())?.includes("Vietnamese → English")) {
-      await swap.click();
-    }
-    await page.getByRole("button", { name: /^Translate$/i }).click();
-    await expect(page.getByLabel(/Translation result/i)).toContainText(/mình ăn rồi/i);
-
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.getByRole("button", { name: /^Copy$/i }).click();
-    await expect(page.getByRole("button", { name: /Copied|Copy/i })).toBeVisible();
+    await page.getByLabel(/Translation result/i).getByRole("button", { name: /^Copy$/i }).click();
+    await expect(
+      page.getByLabel(/Translation result/i).getByRole("button", { name: /Copied/i }),
+    ).toBeVisible();
 
-    // Hear / Slow present (may fail audio in CI — must not be silent-only)
-    await expect(page.getByRole("button", { name: /Hear it/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Slow$/i })).toBeVisible();
+    await page.getByRole("button", { name: /Save word/i }).click();
+    await expect(page.getByText(/Saved to vocabulary|Already in your vocabulary/i)).toBeVisible();
+
+    await expect(page.getByRole("button", { name: /Play pronunciation/i })).toBeVisible();
+    await expect(page.getByLabel(/Recent translations/i)).toContainText("Con ăn cơm chưa?");
+
+    await page.getByRole("button", { name: /^Clear$/i }).click();
+    await expect(box).toHaveValue("");
+    await page.getByLabel(/Recent translations/i).getByRole("button", { name: /Con ăn cơm chưa/i }).click();
+    await expect(box).toHaveValue("Con ăn cơm chưa?");
   });
 
-  test("unknown text shows clear unavailable UX when AI mocked off", async ({ page }) => {
+  test("unknown text shows a clear error and does not invent a translation", async ({ page }) => {
     await page.goto("/translate");
     const box = page.getByLabel(/Text to translate/i);
     await box.fill("xyzzy not a real phrase 999");
+    await page.getByLabel("Source language").selectOption("en");
     await page.getByRole("button", { name: /^Translate$/i }).click();
     await expect(page.getByRole("alert").first()).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("alert").first()).toContainText(
-      /not in the local|isn’t configured|unavailable|won’t invent/i,
+      /isn’t configured|unavailable|usage limit|try again/i,
     );
+    await expect(page.getByLabel(/Translation result/i)).toHaveCount(0);
+  });
+
+  test("character counter and empty input", async ({ page }) => {
+    await page.goto("/translate");
+    await expect(page.getByText("0/500")).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("button", { name: /^Translate$/i }).click();
+    await expect(page.getByRole("alert").first()).toContainText(/Type or paste/i);
   });
 });
