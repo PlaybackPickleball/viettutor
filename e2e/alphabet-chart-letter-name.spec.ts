@@ -60,14 +60,19 @@ test.describe("Alphabet chart letter names", () => {
     await expect(page.getByRole("listbox", { name: "Vietnamese alphabet" })).toBeVisible();
     await expect(page.getByRole("option")).toHaveCount(29);
 
+    await expect(page.getByText("Letter name", { exact: true })).toBeVisible();
+    await expect(page.getByText("Đánh vần", { exact: true })).toBeVisible();
+    await expect(page.getByRole("option", { name: /letter name bê, đánh vần bờ/ })).toBeVisible();
+    await expect(page.getByRole("option", { name: /letter name e-lờ, đánh vần lờ/ })).toBeVisible();
+
     for (const letter of LETTERS) {
       const upper = letter.toLocaleUpperCase("vi");
-      await page.getByRole("option", { name: new RegExp(`^${upper}`) }).click();
+      await page.getByRole("option", { name: new RegExp(`^${upper} `) }).click();
       await expect(page.getByRole("button", { name: /Play Letter name/ })).toBeVisible();
-      await expect(page.getByRole("button", { name: /Play Letter sound/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: /Play Đánh vần sound/ })).toBeVisible();
     }
 
-    await page.getByRole("option", { name: /^B/ }).click();
+    await page.getByRole("option", { name: /^B / }).click();
     const card = page.locator("section.ami-card").filter({ hasText: "Letter name · Tên chữ" });
     await expect(card.getByText("bê", { exact: true })).toBeVisible();
     await expect(card.getByRole("paragraph").filter({ hasText: /^bờ$/ })).toBeVisible();
@@ -75,7 +80,7 @@ test.describe("Alphabet chart letter names", () => {
     await expect(page.getByText("Meaning: dad")).toBeVisible();
 
     const beforeSound = audioRequests.length;
-    await page.getByRole("button", { name: "Play Letter sound · Âm chữ bờ" }).click();
+    await page.getByRole("button", { name: "Play Đánh vần sound · Âm chữ bờ" }).click();
     await expect
       .poll(async () =>
         page.evaluate(() => (window as unknown as { __spokenLetterNames: string[] }).__spokenLetterNames),

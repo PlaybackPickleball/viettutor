@@ -73,7 +73,7 @@ export function AlphabetHubClient() {
         <p className="quiet-label">Reference</p>
         <p className="mt-1 font-display text-lg text-ink">29-letter chart</p>
         <p className="mt-1 text-sm text-ink/55">
-          Uppercase / lowercase · Listen · letter name vs đánh vần sound. Chart is not the lesson UI.
+          All 29 letters with the letter name and the đánh vần sound. Chart is not the lesson UI.
         </p>
         <Link href="/alphabet/chart" className="teacher-btn-secondary mt-3 w-full text-center">
           Open full chart
