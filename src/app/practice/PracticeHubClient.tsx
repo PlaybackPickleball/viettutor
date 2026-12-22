@@ -30,11 +30,41 @@ export function PracticeHubClient() {
         <p className="quiet-label mt-3">Standalone drills</p>
         <h1 className="mt-1 font-display text-3xl text-ink">Practice</h1>
         <p className="mt-1 text-ink/60">
-          Hear · Recognize · Say · Recall — local compare only, no invented scores.
+          Learning order: letters, tones, spelling, typing, then words. Local compare only, no invented
+          scores.
         </p>
       </header>
 
       <ul className="space-y-3">
+        <PracticeLink
+          href={continueHref(loadProgress())}
+          title="Alphabet studio"
+          blurb="Classic Hear · Say · Write · Link for letters."
+        />
+        <PracticeLink
+          href={speakHref}
+          title="Speak"
+          blurb="Studio Say with local compare by ear."
+        />
+        <PracticeLink
+          href="/dau-thanh"
+          title="Dấu Thanh · Tones"
+          blurb="Six tones before Đánh Vần — listen, trace marks, quiz ≥80%."
+        />
+        <PracticeLink
+          href={pathHref}
+          title="Đánh Vần · Build syllables"
+          blurb="Continue Hear → Recognize → Say → Recall on the Foundations path."
+        />
+        <PracticeLink
+          href="/danh-van/review"
+          title="Daily Review"
+          blurb={
+            due > 0
+              ? `${due} skills due for spaced revisit.`
+              : "Nothing due — practice is clear until skills resurface."
+          }
+        />
         <PracticeLink
           href="/keyboard/telex"
           title="Learn Vietnamese Typing"
@@ -47,38 +77,9 @@ export function PracticeHubClient() {
           onOpen={() => markJourneyLessonComplete("u1-l06")}
         />
         <PracticeLink
-          href="/dau-thanh"
-          title="Dấu Thanh · Tones"
-          blurb="Six tones before Đánh Vần — listen, trace marks, quiz ≥80%."
-        />
-        <PracticeLink
-          href="/practice/handwriting"
-          title="Handwriting practice"
-          blurb="Optional Mali letter tracing — shape practice, not scored."
-        />
-        <PracticeLink
-          href={speakHref}
-          title="Speak"
-          blurb="Studio Say with local compare by ear."
-        />
-        <PracticeLink
-          href="/danh-van/review"
-          title="Daily Review"
-          blurb={
-            due > 0
-              ? `${due} skills due for spaced revisit.`
-              : "Nothing due — practice is clear until skills resurface."
-          }
-        />
-        <PracticeLink
           href="/vocab/pack"
           title="First 100 words"
           blurb="Illustrated flashcards · 5–7 new + review · local Say."
-        />
-        <PracticeLink
-          href={pathHref}
-          title="Đánh Vần · Build syllables"
-          blurb="Continue Hear → Recognize → Say → Recall on the Foundations path."
         />
         <PracticeLink
           href="/translate"
@@ -87,9 +88,9 @@ export function PracticeHubClient() {
         />
         <PracticeLink href="/scan" title="Photograph Vietnamese" blurb="Scan and read in context." />
         <PracticeLink
-          href={continueHref(loadProgress())}
-          title="Alphabet studio"
-          blurb="Classic Hear · Say · Write · Link for letters."
+          href="/practice/handwriting"
+          title="Handwriting practice"
+          blurb="Optional Mali letter tracing — shape practice, not scored."
         />
       </ul>
 
