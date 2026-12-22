@@ -7,3 +7,4 @@ export * from "./lessonLoop";
 export * from "./catalog";
 export * from "./progress";
 export * from "./learnedStatus";
+export * from "./reviewPrompt";

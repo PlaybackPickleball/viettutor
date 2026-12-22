@@ -6,9 +6,9 @@ import { BrandMark } from "@/components/BrandMark";
 import { ListenControls } from "@/components/ListenControls";
 import { SpeakCompareAssess } from "@/components/phonics/path/SpeakCompareAssess";
 import {
-  getSkill,
   loadPathProgress,
   recordExerciseResult,
+  reviewPromptForSkill,
   skillsDueForReview,
   type PathProgressState,
 } from "@/lib/phonics/learningPath";
@@ -29,7 +29,15 @@ import {
 } from "@/lib/vocabulary";
 
 type QueueItem =
-  | { kind: "skill"; id: string; labelEn: string; labelVi: string; listenText: string }
+  | {
+      kind: "skill";
+      id: string;
+      labelEn: string;
+      labelVi: string;
+      listenText: string;
+      written: string;
+      phoneticHint?: string;
+    }
   | { kind: "vocab"; item: SavedVocabItem }
   | { kind: "pack"; word: PackWord };
 
@@ -58,30 +66,11 @@ function reviewEmptyCopy(progress: PathProgressState, vocab: SavedVocabItem[]): 
   return `${savedBit}. Nothing is due today.`;
 }
 
-function skillListenText(skillId: string, labelVi: string): string {
-  if (skillId === "letter-a") return "a";
-  if (skillId === "letter-b") return "bờ";
-  if (skillId === "letter-o") return "o";
-  if (skillId === "vocab-bo") return "bò";
-  if (skillId === "vocab-ba-ma") return "ba";
-  if (skillId.startsWith("tone-")) return labelVi;
-  if (skillId.startsWith("pack-v-")) {
-    const id = skillId.replace("pack-v-", "v");
-    return getPackWord(id)?.vi ?? labelVi;
-  }
-  return labelVi || skillId;
-}
-
 /** Prefer a short written form for write/say practice (not teaching-sound spellings). */
 function practiceWritten(item: QueueItem): string {
   if (item.kind === "vocab") return item.item.expression;
   if (item.kind === "pack") return item.word.vi;
-  if (item.id === "letter-a") return "a";
-  if (item.id === "letter-b") return "b";
-  if (item.id === "letter-o") return "o";
-  if (item.id === "vocab-bo") return "bò";
-  if (item.id === "vocab-ba-ma") return "ba";
-  return item.listenText;
+  return item.written;
 }
 
 export function DailyReviewClient() {
@@ -103,19 +92,22 @@ export function DailyReviewClient() {
 
   const queue = useMemo(() => {
     if (!progress) return [] as QueueItem[];
-    const skillIds = skillsDueForReview(progress, 6);
-    const skills: QueueItem[] = skillIds.map((id) => {
-      const skill = getSkill(id);
-      const labelEn = skill?.labelEn ?? id;
-      const labelVi = skill?.labelVi ?? id;
-      return {
-        kind: "skill",
-        id,
-        labelEn,
-        labelVi,
-        listenText: skillListenText(id, labelVi),
-      };
-    });
+    const skillIds = skillsDueForReview(progress, 24);
+    const skills: QueueItem[] = skillIds.flatMap((id) => {
+      const prompt = reviewPromptForSkill(id);
+      if (!prompt) return [];
+      return [
+        {
+          kind: "skill" as const,
+          id,
+          labelEn: prompt.labelEn,
+          labelVi: prompt.labelVi,
+          listenText: prompt.listenText,
+          written: prompt.written,
+          phoneticHint: prompt.phoneticHint,
+        },
+      ];
+    }).slice(0, 6);
     const words: QueueItem[] = dueVocab(vocab)
       .filter(isSongVocab)
       .slice(0, 4)
@@ -229,7 +221,7 @@ export function DailyReviewClient() {
               </p>
               <p className="text-sm text-ink/55">{current.labelEn}</p>
               <div className="mt-3">
-                <ListenControls text={current.listenText} />
+                <ListenControls text={current.listenText} phoneticHint={current.phoneticHint} />
               </div>
             </div>
 
