@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { formatKaraokeTime, KaraokePlayer } from "@/components/KaraokePlayer";
 import { BilingualKaraokeStage } from "@/components/karaoke/BilingualKaraokeStage";
+import { LyricSyncControls } from "@/components/karaoke/LyricSyncControls";
 import {
   findFirstChorusIndex,
   findTimedLineAt,
@@ -33,6 +34,12 @@ import { takeTranslateConsent } from "@/lib/myKaraoke/translateIntent";
 import { ensureVocabSaved, findVocabByExpression } from "@/lib/vocab/store";
 import { linePhraseGlosses, lyricTokensForLine, phraseTextForGloss } from "@/lib/myKaraoke/glossAlign";
 import { myKaraokeToKaraokeSong } from "@/lib/myKaraoke/toKaraokeSong";
+import {
+  adjustMsToImportedOffset,
+  applyMyKaraokeLineSync,
+  importedOffsetToAdjustMs,
+  nudgeLyricAdjustMs,
+} from "@/lib/karaoke/lyricSync";
 import { phraseGlosses } from "@/lib/karaoke/engine";
 import type { LyricToken } from "@/lib/karaoke/types";
 import { secToMs } from "@/lib/karaoke/types";
@@ -176,17 +183,22 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
   }, [autoTranslate, song]);
 
   const lines = song?.lines ?? [];
+  const playbackLines = useMemo(
+    () => applyMyKaraokeLineSync(lines, song?.lineSyncMs),
+    [lines, song?.lineSyncMs],
+  );
+  const lyricAdjustMs = importedOffsetToAdjustMs(song?.lyricOffsetMs);
   const activeLine = useMemo(
     () =>
       song?.hasTiming
-        ? findTimedLineAt(lines, t + (song.lyricOffsetMs ?? 0) / 1000)
+        ? findTimedLineAt(playbackLines, t + (song.lyricOffsetMs ?? 0) / 1000)
         : null,
-    [song?.hasTiming, song?.lyricOffsetMs, lines, t],
+    [song?.hasTiming, song?.lyricOffsetMs, playbackLines, t],
   );
   const karaokeDoc = useMemo(() => {
-    if (!song || !song.lines.length) return null;
-    return myKaraokeToKaraokeSong(song, playbackUrl || "");
-  }, [song, playbackUrl]);
+    if (!song || !playbackLines.length) return null;
+    return myKaraokeToKaraokeSong({ ...song, lines: playbackLines }, playbackUrl || "");
+  }, [song, playbackLines, playbackUrl]);
 
   useEffect(() => {
     if (!activeLine?.id) return;
@@ -226,17 +238,25 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
     setSeekNonce((n) => n + 1);
   }
 
+  function audioSecForLineStart(line: MyKaraokeLine) {
+    if (line.start == null) return null;
+    return Math.max(0, line.start - (song?.lyricOffsetMs ?? 0) / 1000);
+  }
+
   function replayLine(line: MyKaraokeLine) {
-    if (line.start == null) return;
+    const start = audioSecForLineStart(line);
+    if (start == null) return;
     setLoop(null);
-    seek(line.start);
+    seek(start);
     setPlaying(true);
   }
 
   function loopLine(line: MyKaraokeLine) {
-    if (line.start == null || line.end == null) return;
-    setLoop({ start: line.start, end: line.end });
-    seek(line.start);
+    const start = audioSecForLineStart(line);
+    if (start == null || line.end == null) return;
+    const end = Math.max(start + 0.05, line.end - (song?.lyricOffsetMs ?? 0) / 1000);
+    setLoop({ start, end });
+    seek(start);
     setPlaying(true);
   }
 
@@ -244,8 +264,10 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
     const idx = findFirstChorusIndex(lines);
     if (idx < 0) return;
     const line = lines[idx]!;
-    if (line.start != null) {
-      seek(line.start);
+    const playback = playbackLines[idx] ?? line;
+    const start = audioSecForLineStart(playback);
+    if (start != null) {
+      seek(start);
       setPlaying(true);
     } else {
       setSyncIndex(idx);
@@ -603,43 +625,79 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
         </button>
       </div>
       {alignNote ? <p className="mt-2 text-xs text-ink/55">{alignNote}</p> : null}
+      <input
+        type="range"
+        min={0}
+        max={song.durationSec || 0}
+        step={0.05}
+        value={Math.min(t, song.durationSec || 0)}
+        disabled={!playbackUrl}
+        onChange={(e) => seek(Number(e.target.value))}
+        className="mt-3 w-full accent-[var(--coral)]"
+        aria-label="Song position"
+      />
       <p className="mt-2 text-xs text-ink/45">
         {formatKaraokeTime(t)}
         {song.durationSec ? ` / ${formatKaraokeTime(song.durationSec)}` : ""}
         {loop ? " · looping line" : ""}
       </p>
       {song.hasTiming ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <button
-            type="button"
-            className="teacher-btn-secondary px-3 py-2 text-sm"
-            onClick={() => {
-              const next = upsertMyKaraokeSong({
+        <LyricSyncControls
+          adjustMs={lyricAdjustMs}
+          lines={lines.map((line) => ({
+            id: line.id,
+            textVi: line.textVi,
+            adjustMs: song.lineSyncMs?.[line.id] ?? 0,
+          }))}
+          onEarlier={() => {
+            const nextAdjust = nudgeLyricAdjustMs(lyricAdjustMs, "earlier");
+            setSong(
+              upsertMyKaraokeSong({
                 ...song,
-                lyricOffsetMs: (song.lyricOffsetMs ?? 0) + 250,
-              });
-              setSong(next);
-            }}
-          >
-            Lyrics earlier
-          </button>
-          <button
-            type="button"
-            className="teacher-btn-secondary px-3 py-2 text-sm"
-            onClick={() => {
-              const next = upsertMyKaraokeSong({
+                lyricOffsetMs: adjustMsToImportedOffset(nextAdjust),
+              }),
+            );
+          }}
+          onLater={() => {
+            const nextAdjust = nudgeLyricAdjustMs(lyricAdjustMs, "later");
+            setSong(
+              upsertMyKaraokeSong({
                 ...song,
-                lyricOffsetMs: (song.lyricOffsetMs ?? 0) - 250,
-              });
-              setSong(next);
-            }}
-          >
-            Lyrics later
-          </button>
-          <span className="text-xs text-ink/45">
-            Timing shift {(song.lyricOffsetMs ?? 0) / 1000}s
-          </span>
-        </div>
+                lyricOffsetMs: adjustMsToImportedOffset(nextAdjust),
+              }),
+            );
+          }}
+          onReset={() => {
+            setSong(upsertMyKaraokeSong({ ...song, lyricOffsetMs: 0 }));
+          }}
+          onLineEarlier={(lineId) => {
+            const current = song.lineSyncMs?.[lineId] ?? 0;
+            setSong(
+              upsertMyKaraokeSong({
+                ...song,
+                lineSyncMs: {
+                  ...song.lineSyncMs,
+                  [lineId]: nudgeLyricAdjustMs(current, "earlier"),
+                },
+              }),
+            );
+          }}
+          onLineLater={(lineId) => {
+            const current = song.lineSyncMs?.[lineId] ?? 0;
+            setSong(
+              upsertMyKaraokeSong({
+                ...song,
+                lineSyncMs: {
+                  ...song.lineSyncMs,
+                  [lineId]: nudgeLyricAdjustMs(current, "later"),
+                },
+              }),
+            );
+          }}
+          onResetLines={() => {
+            setSong(upsertMyKaraokeSong({ ...song, lineSyncMs: {} }));
+          }}
+        />
       ) : null}
       {loop ? (
         <button
@@ -981,7 +1039,9 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                         <button
                           type="button"
                           className="text-coral underline-offset-2 hover:underline"
-                          onClick={() => replayLine(line)}
+                          onClick={() =>
+                            replayLine(playbackLines.find((row) => row.id === line.id) ?? line)
+                          }
                         >
                           Replay line
                         </button>
@@ -1193,7 +1253,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                 type="button"
                 className="teacher-btn-secondary flex-1"
                 onClick={() => {
-                  const line = lines.find((l) => l.id === selected.lineId);
+                  const line = playbackLines.find((l) => l.id === selected.lineId);
                   if (line) replayLine(line);
                 }}
               >

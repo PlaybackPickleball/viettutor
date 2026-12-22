@@ -15,6 +15,7 @@ import {
   songHasIntro,
   vocalsStartAudioSec,
 } from "@/lib/karaoke/engine";
+import { LyricSyncControls } from "@/components/karaoke/LyricSyncControls";
 import { AiSayInput } from "@/components/karaoke/AiSayInput";
 import { SingSpeakMic } from "@/components/SingSpeakMic";
 import {
@@ -23,6 +24,15 @@ import {
 } from "@/lib/phonics/learningPath";
 import { bumpSingVocab, markSingMode, pushPracticeHistory } from "@/lib/sing/progress";
 import { ensureVocabSaved, findVocabByExpression } from "@/lib/vocab/store";
+import {
+  applyKaraokeLineSync,
+  nudgeLyricAdjustMs,
+} from "@/lib/karaoke/lyricSync";
+import {
+  loadCatalogLyricSync,
+  saveCatalogLyricSync,
+  type CatalogLyricSync,
+} from "@/lib/karaoke/lyricSyncStore";
 
 const SPEEDS = [0.75, 1, 1.25] as const;
 const MODES: { id: KaraokeMode; label: string; hint: string }[] = [
@@ -48,13 +58,20 @@ type Props = {
   /** Optional seek when returning from Learn-the-Lyrics “Sing this phrase”. */
   initialSeekSec?: number | null;
   seekNonce?: number;
+  /** Learner offset controls. Admin preview leaves published timing alone. */
+  learnerSync?: boolean;
 };
 
 /**
  * Modular bilingual karaoke engine: HTMLAudio clock + rAF via KaraokePlayer,
  * progressive word fill, Learn / Sing / Practice.
  */
-export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce: externalSeekNonce = 0 }: Props) {
+export function BilingualKaraokePlayer({
+  song,
+  initialSeekSec = null,
+  seekNonce: externalSeekNonce = 0,
+  learnerSync = true,
+}: Props) {
   const [mode, setMode] = useState<KaraokeMode>("learn");
   const [playing, setPlaying] = useState(false);
   const [tSec, setTSec] = useState(0);
@@ -78,11 +95,36 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
   const [duckUntil, setDuckUntil] = useState(0);
   const [ttsBusy, setTtsBusy] = useState(false);
   const [playbackError, setPlaybackError] = useState<string | null>(null);
+  const [sync, setSync] = useState<CatalogLyricSync>({ adjustMs: 0, lineSyncMs: {} });
 
-  /** Single timing source: audio.currentTime, shifted by approved globalOffsetMs. */
-  const tMs = secToMs(tSec) - (song.globalOffsetMs ?? 0);
-  const durationSec = msToSec(song.durationMs);
-  const activeLine = useMemo(() => findLineAtMs(song.lines, tMs), [song.lines, tMs]);
+  useEffect(() => {
+    if (!learnerSync) {
+      setSync({ adjustMs: 0, lineSyncMs: {} });
+      return;
+    }
+    setSync(loadCatalogLyricSync(song.id));
+  }, [learnerSync, song.id]);
+
+  const playbackSong = useMemo(() => {
+    if (!learnerSync) return song;
+    const shifted = applyKaraokeLineSync(song, sync.lineSyncMs);
+    return {
+      ...shifted,
+      globalOffsetMs: (song.globalOffsetMs ?? 0) + sync.adjustMs,
+    };
+  }, [learnerSync, song, sync]);
+
+  function persistSync(next: CatalogLyricSync) {
+    setSync(saveCatalogLyricSync(song.id, next));
+  }
+
+  /** Single timing source: audio.currentTime, shifted by approved offset plus the learner adjustment. */
+  const tMs = secToMs(tSec) - (playbackSong.globalOffsetMs ?? 0);
+  const durationSec = msToSec(playbackSong.durationMs);
+  const activeLine = useMemo(
+    () => findLineAtMs(playbackSong.lines, tMs),
+    [playbackSong.lines, tMs],
+  );
 
   useEffect(() => () => stopSpeaking(), []);
 
@@ -113,7 +155,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
 
   /** Line under the playhead, or nearest phrase when between lines / paused. */
   const practiceLine =
-    activeLine ?? phraseForRewind(song.lines, tMs) ?? song.lines[0] ?? null;
+    activeLine ?? phraseForRewind(playbackSong.lines, tMs) ?? playbackSong.lines[0] ?? null;
 
   async function hearWord(token: LyricToken | string, opts?: { slow?: boolean }) {
     const word = typeof token === "string" ? token.trim() : token.text.trim();
@@ -162,7 +204,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
   }
 
   function audioSecForLine(line: LyricLine) {
-    const offsetSec = msToSec(song.globalOffsetMs ?? 0);
+    const offsetSec = msToSec(playbackSong.globalOffsetMs ?? 0);
     return {
       start: Math.max(0, msToSec(line.startMs) + offsetSec),
       end: Math.max(0, msToSec(line.endMs) + offsetSec),
@@ -180,17 +222,17 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
   }
 
   function rewindAndRepeatPhrase() {
-    repeatPhrase(phraseForRewind(song.lines, tMs) ?? practiceLine);
+    repeatPhrase(phraseForRewind(playbackSong.lines, tMs) ?? practiceLine);
   }
 
   function repeatPreviousPhrase() {
-    const current = phraseForRewind(song.lines, tMs) ?? practiceLine;
-    const prev = adjacentLine(song.lines, current?.id, -1) ?? current;
+    const current = phraseForRewind(playbackSong.lines, tMs) ?? practiceLine;
+    const prev = adjacentLine(playbackSong.lines, current?.id, -1) ?? current;
     repeatPhrase(prev);
   }
 
-  const vocalsStartSec = vocalsStartAudioSec(song);
-  const hasIntro = songHasIntro(song);
+  const vocalsStartSec = vocalsStartAudioSec(playbackSong);
+  const hasIntro = songHasIntro(playbackSong);
   const inIntro =
     hasIntro && vocalsStartSec != null && tSec < vocalsStartSec - 0.35;
 
@@ -289,7 +331,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
 
       <div className="mt-4">
         <BilingualKaraokeStage
-          song={song}
+          song={playbackSong}
           currentMs={tMs}
           mode={mode}
           selectedId={selected?.id ?? null}
@@ -372,9 +414,51 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
           <p className="mt-1 text-center text-xs text-ink/40">
             {formatKaraokeTime(tSec)} / {formatKaraokeTime(durationSec)}
           </p>
+          {learnerSync ? (
+            <LyricSyncControls
+              adjustMs={sync.adjustMs}
+              lines={song.lines.map((line) => ({
+                id: line.id,
+                textVi: line.textVi,
+                adjustMs: sync.lineSyncMs[line.id] ?? 0,
+              }))}
+              onEarlier={() =>
+                persistSync({
+                  ...sync,
+                  adjustMs: nudgeLyricAdjustMs(sync.adjustMs, "earlier"),
+                })
+              }
+              onLater={() =>
+                persistSync({
+                  ...sync,
+                  adjustMs: nudgeLyricAdjustMs(sync.adjustMs, "later"),
+                })
+              }
+              onReset={() => persistSync({ ...sync, adjustMs: 0 })}
+              onLineEarlier={(lineId) =>
+                persistSync({
+                  ...sync,
+                  lineSyncMs: {
+                    ...sync.lineSyncMs,
+                    [lineId]: nudgeLyricAdjustMs(sync.lineSyncMs[lineId] ?? 0, "earlier"),
+                  },
+                })
+              }
+              onLineLater={(lineId) =>
+                persistSync({
+                  ...sync,
+                  lineSyncMs: {
+                    ...sync.lineSyncMs,
+                    [lineId]: nudgeLyricAdjustMs(sync.lineSyncMs[lineId] ?? 0, "later"),
+                  },
+                })
+              }
+              onResetLines={() => persistSync({ ...sync, lineSyncMs: {} })}
+            />
+          ) : null}
           {loop && activeLine ? (
             <p className="mt-2 text-center text-xs text-coral" lang="vi">
-              Repeating: {phraseForRewind(song.lines, tMs)?.textVi ?? activeLine.textVi}
+              Repeating: {phraseForRewind(playbackSong.lines, tMs)?.textVi ?? activeLine.textVi}
             </p>
           ) : (
             <p className="mt-2 text-center text-xs text-ink/40">
