@@ -110,7 +110,12 @@ export function VocabClient() {
                       </p>
                       <p className="text-ink/60">{item.meaningEn}</p>
                       <p className="mt-1 text-[11px] uppercase tracking-wide text-ink/40">
-                        {isSongVocab(item) ? "Song" : "Scan"} · practiced {item.practiceCount}×
+                        {isSongVocab(item)
+                          ? "Song"
+                          : item.sourceLessonId === "quick-translate"
+                            ? "Translate"
+                            : "Scan"}{" "}
+                        · practiced {item.practiceCount}×
                       </p>
                       {item.originalSentence ? (
                         <p className="mt-2 text-xs text-ink/45" lang="vi">

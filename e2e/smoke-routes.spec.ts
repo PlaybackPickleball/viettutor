@@ -30,7 +30,7 @@ const ROUTES: { path: string; expectText: RegExp }[] = [
   { path: "/review/alphabet-audio", expectText: /Alphabet audio review|Pending Nicola|ElevenLabs|Enabled/i },
   { path: "/review/vocab-audio", expectText: /Vocabulary audio review|Enabled for learners|First-pack|Pending Nicola/i },
   { path: "/vocab", expectText: /vocab|word|review/i },
-  { path: "/translate", expectText: /Quick Translate|ẤMi Viet|EN ↔ VI/i },
+  { path: "/translate", expectText: /Quick Translator|Translate Vietnamese and English/i },
 ];
 
 test.describe("Smoke — interactive routes load", () => {

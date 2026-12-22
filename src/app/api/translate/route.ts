@@ -1,275 +1,311 @@
-import { createHash } from "crypto";
 import { NextResponse } from "next/server";
-import { getIdentity, type VerifiedIdentity } from "../../../../cursor/identity";
+import { lookupLocal, QT_MAX_CHARS } from "@/lib/quickTranslate";
+import { googleTranslateConfigured, translateWithGoogle } from "@/lib/quickTranslate/googleTranslate";
 import {
-  lookupLocal,
-  normalizeQtText,
-  QT_MAX_CHARS,
-  type QuickTranslateHit,
-  type TranslateContext,
-  type TranslateDirection,
-} from "@/lib/quickTranslate";
-import { chatJson, isAiConfigured } from "@/lib/services/aiProvider";
+  translationMaxInputLength,
+  USAGE_LIMIT_MESSAGE,
+} from "@/lib/quickTranslate/limits";
+import {
+  normalizeTranslateText,
+  parseTranslateLang,
+  type TranslateLang,
+} from "@/lib/quickTranslate/translateText";
+import {
+  readTranslationCache,
+  recordTranslateOutcome,
+  releaseGoogleChars,
+  reserveGoogleChars,
+  writeTranslationCache,
+} from "@/lib/quickTranslate/translateStore";
+import {
+  newViewerId,
+  optionalTranslateIdentity,
+  readCookie,
+  TRANSLATE_VIEWER_COOKIE,
+  translateViewerKey,
+  viewerCookieHeader,
+} from "@/lib/quickTranslate/viewer";
 import { takeRateLimitToken } from "@/lib/services/simpleRateLimit";
 
 export const runtime = "nodejs";
 
 /**
- * Quick Translate — local lexicon for everyone; OpenAI assist only for signed-in viewers.
- * Does not persist personal text. Reuses existing OPENAI_API_KEY only — no new paid provider.
- * Anonymous callers never trigger paid OpenAI (same UX as local-only when key unset).
+ * Quick Translator — Google Cloud Translation Basic v2 on the server.
+ * Personal sentences are cached per viewer. Approved lesson phrases may use the local lexicon
+ * and a shared cache. The API key never leaves the server. Failures are not cached.
  */
 
-const CONTEXTS = new Set<TranslateContext>([
-  "neutral",
-  "family",
-  "friend",
-  "polite",
-  "child",
-  "mother",
-  "father",
-  "chi",
-  "anh",
-  "em",
-]);
+const NO_STORE = { "cache-control": "private, no-store" };
 
-function clientIp(request: Request): string {
-  // Prefer platform-injected real IP when present; do not trust client-spoofable lists alone.
-  const real = request.headers.get("x-real-ip")?.trim();
-  if (real) return real;
-  const xf = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (xf) return xf;
-  return "unknown";
+type ErrorBody = {
+  ok: false;
+  code: string;
+  message: string;
+  retryable?: boolean;
+};
+
+function jsonError(body: ErrorBody, status: number, extra?: HeadersInit) {
+  return NextResponse.json(body, { status, headers: { ...NO_STORE, ...extra } });
 }
 
-function viewerKey(request: Request, identity: VerifiedIdentity | null): string {
-  if (identity) {
-    if (identity.kind === "person" && identity.userId) return `u:${identity.userId}`;
-    return `k:${identity.idp.sub}`;
+function withViewerCookie(response: NextResponse, cookieId: string | null, issued: string | null) {
+  if (!cookieId && issued) {
+    response.headers.append("set-cookie", viewerCookieHeader(issued));
   }
-  const hash = createHash("sha256").update(`qt:${clientIp(request)}`).digest("hex").slice(0, 24);
-  return `anon:${hash}`;
+  return response;
 }
 
-async function optionalIdentity(request: Request): Promise<VerifiedIdentity | null> {
-  const identity = await getIdentity(request);
-  return identity.verified ? identity : null;
-}
-
-function parseDirection(v: unknown): TranslateDirection | null {
-  if (v === "en_to_vi" || v === "vi_to_en") return v;
-  return null;
-}
-
-function parseContext(v: unknown): TranslateContext {
-  if (typeof v === "string" && CONTEXTS.has(v as TranslateContext)) {
-    return v as TranslateContext;
+function publicMessage(code: string): { message: string; retryable: boolean; status: number } {
+  switch (code) {
+    case "missing_key":
+      return {
+        message: "Translation isn’t configured yet. You can still use lesson dictionary phrases.",
+        retryable: false,
+        status: 503,
+      };
+    case "invalid_key":
+      return {
+        message: "Translation isn’t available right now. Please try again later.",
+        retryable: false,
+        status: 503,
+      };
+    case "quota":
+    case "usage_limit":
+      return { message: USAGE_LIMIT_MESSAGE, retryable: true, status: 429 };
+    case "timeout":
+      return {
+        message: "Translation timed out. Check your connection and try again.",
+        retryable: true,
+        status: 504,
+      };
+    case "offline":
+      return {
+        message: "No internet connection. Try again when you’re back online.",
+        retryable: true,
+        status: 503,
+      };
+    default:
+      return {
+        message: "Translation service is unavailable right now. Please try again.",
+        retryable: true,
+        status: 502,
+      };
   }
-  return "neutral";
 }
 
 export async function POST(request: Request) {
-  const identity = await optionalIdentity(request);
-  const key = viewerKey(request, identity);
+  const identity = await optionalTranslateIdentity(request);
+  const existingCookie = readCookie(request, TRANSLATE_VIEWER_COOKIE);
+  const issuedCookie = existingCookie ? null : newViewerId();
+  const cookieId = existingCookie ?? issuedCookie;
+  const viewerKey = translateViewerKey(request, identity, cookieId);
 
-  // Tighter bucket for anonymous local lookups; signed-in share the assist path below.
-  const limit = identity ? 30 : 20;
-  const limited = await takeRateLimitToken(`qt:${key}`, { limit, windowMs: 60_000 });
+  const limited = await takeRateLimitToken(`qt:${viewerKey}`, { limit: 30, windowMs: 60_000 });
   if (!limited.ok) {
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "rate_limited",
-        message: "Too many translates — wait a moment, then try again.",
-      },
-      {
-        status: 429,
-        headers: {
-          "cache-control": "private, no-store",
-          "retry-after": String(limited.retryAfterSec),
+    return withViewerCookie(
+      jsonError(
+        {
+          ok: false,
+          code: "rate_limited",
+          message: "Too many translations — wait a moment, then try again.",
+          retryable: true,
         },
-      },
+        429,
+        { "retry-after": String(limited.retryAfterSec) },
+      ),
+      existingCookie,
+      issuedCookie,
     );
   }
 
   let text = "";
-  let direction: TranslateDirection = "en_to_vi";
-  let context: TranslateContext = "neutral";
+  let source: TranslateLang | null = null;
+  let target: TranslateLang | null = null;
   try {
     const body = (await request.json()) as {
-      text?: string;
-      direction?: string;
-      context?: string;
+      text?: unknown;
+      source?: unknown;
+      target?: unknown;
     };
-    text = typeof body.text === "string" ? normalizeQtText(body.text) : "";
-    direction = parseDirection(body.direction) ?? "en_to_vi";
-    context = parseContext(body.context);
+    text = typeof body.text === "string" ? normalizeTranslateText(body.text) : "";
+    source = parseTranslateLang(body.source);
+    target = parseTranslateLang(body.target);
   } catch {
-    return NextResponse.json(
-      { ok: false, code: "empty", message: "Couldn’t read that request." },
-      { status: 400, headers: { "cache-control": "private, no-store" } },
+    return withViewerCookie(
+      jsonError({ ok: false, code: "invalid", message: "Couldn’t read that request." }, 400),
+      existingCookie,
+      issuedCookie,
     );
   }
 
   if (!text) {
-    return NextResponse.json(
-      { ok: false, code: "empty", message: "Type or paste a word or short sentence." },
-      { status: 400, headers: { "cache-control": "private, no-store" } },
-    );
-  }
-  if (text.length > QT_MAX_CHARS) {
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "too_long",
-        message: `Keep it under ${QT_MAX_CHARS} characters.`,
-      },
-      { status: 413, headers: { "cache-control": "private, no-store" } },
+    return withViewerCookie(
+      jsonError(
+        { ok: false, code: "empty", message: "Type or paste a word or sentence to translate." },
+        400,
+      ),
+      existingCookie,
+      issuedCookie,
     );
   }
 
-  const local = lookupLocal({ text, direction, context });
-  if (local.ok) {
-    return NextResponse.json(local, { headers: { "cache-control": "private, no-store" } });
-  }
-
-  // Paid OpenAI assist — signed-in viewers only (matches TTS / English translate).
-  if (!identity) {
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "local_only",
-        localOnly: true,
-        message:
-          "Not in the local lesson dictionary. Automatic translation needs a signed-in session — we won’t invent a translation.",
-      },
-      { status: 401, headers: { "cache-control": "private, no-store" } },
-    );
-  }
-
-  if (!isAiConfigured()) {
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "local_only",
-        localOnly: true,
-        message:
-          "Not in the local lesson dictionary, and automatic translation isn’t configured. We won’t invent a translation.",
-      },
-      { status: 503, headers: { "cache-control": "private, no-store" } },
-    );
-  }
-
-  const aiLimited = await takeRateLimitToken(`qt-ai:${key}`, { limit: 12, windowMs: 60_000 });
-  if (!aiLimited.ok) {
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "rate_limited",
-        message: "Too many automatic translates — wait a moment, then try again.",
-      },
-      {
-        status: 429,
-        headers: {
-          "cache-control": "private, no-store",
-          "retry-after": String(aiLimited.retryAfterSec),
+  const maxLen = translationMaxInputLength();
+  if (text.length > maxLen) {
+    return withViewerCookie(
+      jsonError(
+        {
+          ok: false,
+          code: "too_long",
+          message: `Keep it under ${maxLen} characters.`,
         },
-      },
+        413,
+      ),
+      existingCookie,
+      issuedCookie,
     );
   }
 
-  const contextHint =
-    context === "neutral"
-      ? "No register chosen — translate neutrally; do not guess who someone is."
-      : `Learner chose addressee/register: ${context}. Use the matching Vietnamese pronoun or kinship term. Do not infer gender or age from a name.`;
+  if (!source || !target || source === target) {
+    return withViewerCookie(
+      jsonError(
+        {
+          ok: false,
+          code: "unsupported",
+          message: "Choose Vietnamese and English as two different languages.",
+        },
+        400,
+      ),
+      existingCookie,
+      issuedCookie,
+    );
+  }
 
-  const isWord = !/\s/.test(text) && text.length <= 40;
+  const direction = source === "vi" ? "vi_to_en" : "en_to_vi";
+  if (text.length <= QT_MAX_CHARS) {
+    const local = lookupLocal({ text, direction, context: "neutral" });
+    if (local.ok) {
+      await recordTranslateOutcome("local").catch(() => undefined);
+      return withViewerCookie(
+        NextResponse.json(
+          {
+            ok: true,
+            original: text,
+            translation: local.translation,
+            source,
+            target,
+            cached: false,
+            provider: "local",
+            speakText: local.audio.speakText,
+            nativePath: local.audio.nativePath,
+            audioLabel: local.audio.label,
+          },
+          { headers: NO_STORE },
+        ),
+        existingCookie,
+        issuedCookie,
+      );
+    }
+  }
 
-  const result = await chatJson({
-    system: `You are ẤMi Viet Quick Translate. Translate between English and Vietnamese for Southern Vietnamese learners.
-Reply JSON only:
-{"kind":"word"|"sentence","translation":string,"meaning":string|null,"exampleVi":string|null,"exampleEn":string|null,"speakVi":string,"note":string|null}
-Rules:
-- direction=${direction}. For en_to_vi, translation is Vietnamese; for vi_to_en, translation is English.
-- Sentences: one natural translation first (not word-by-word).
-- Words: most common meaning in "meaning"; one short example in exampleVi/exampleEn.
-- speakVi must be the Vietnamese text to pronounce (the VI side).
-- ${contextHint}
-- If unsure, say so briefly in note and still give best-effort translation, or leave translation empty only if impossible.
-- Never invent personal details about the learner. Do not store or echo secrets.
-- Keep translations concise.`,
-    user: text.slice(0, QT_MAX_CHARS),
-    maxTokens: 350,
-  });
+  // Personal sentences stay in a per-viewer cache. Lesson phrases already returned above.
+  const scope = { kind: "viewer", viewerKey } as const;
 
-  if (!result.ok) {
-    return NextResponse.json(
+  try {
+    const cached = await readTranslationCache({ scope, text, source, target });
+    if (cached) {
+      await recordTranslateOutcome("cache").catch(() => undefined);
+      return withViewerCookie(
+        NextResponse.json(
+          {
+            ok: true,
+            original: text,
+            translation: cached,
+            source,
+            target,
+            cached: true,
+            provider: "cache",
+          },
+          { headers: NO_STORE },
+        ),
+        existingCookie,
+        issuedCookie,
+      );
+    }
+  } catch {
+    // Cache read failure should not block a live translation.
+  }
+
+  if (!googleTranslateConfigured()) {
+    const mapped = publicMessage("missing_key");
+    return withViewerCookie(
+      jsonError(
+        { ok: false, code: "missing_key", message: mapped.message, retryable: mapped.retryable },
+        mapped.status,
+      ),
+      existingCookie,
+      issuedCookie,
+    );
+  }
+
+  const reservation = await reserveGoogleChars(viewerKey, text.length);
+  if (!reservation.ok) {
+    const mapped = publicMessage("usage_limit");
+    return withViewerCookie(
+      jsonError(
+        { ok: false, code: "usage_limit", message: mapped.message, retryable: true },
+        mapped.status,
+      ),
+      existingCookie,
+      issuedCookie,
+    );
+  }
+
+  const google = await translateWithGoogle({ text, source, target });
+  if (!google.ok) {
+    await releaseGoogleChars(viewerKey, reservation).catch(() => undefined);
+    const mapped = publicMessage(google.code);
+    return withViewerCookie(
+      jsonError(
+        {
+          ok: false,
+          code: google.code,
+          message: mapped.message,
+          retryable: google.retryable,
+        },
+        mapped.status,
+      ),
+      existingCookie,
+      issuedCookie,
+    );
+  }
+
+  try {
+    await writeTranslationCache({
+      scope,
+      text,
+      source,
+      target,
+      translation: google.translation,
+    });
+  } catch {
+    // A successful translation still returns if the cache write fails.
+  }
+  await recordTranslateOutcome("google").catch(() => undefined);
+
+  return withViewerCookie(
+    NextResponse.json(
       {
-        ok: false,
-        code: "ai_error",
-        message: "Translation service is unavailable right now. Try a lesson word, or try again later.",
+        ok: true,
+        original: text,
+        translation: google.translation,
+        source,
+        target,
+        cached: false,
+        provider: "google",
       },
-      { status: 502, headers: { "cache-control": "private, no-store" } },
-    );
-  }
-
-  const data = result.data as {
-    kind?: string;
-    translation?: unknown;
-    meaning?: unknown;
-    exampleVi?: unknown;
-    exampleEn?: unknown;
-    speakVi?: unknown;
-    note?: unknown;
-  };
-
-  const translation =
-    typeof data.translation === "string" ? data.translation.trim() : "";
-  if (!translation) {
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "not_found",
-        message: "Couldn’t translate that safely. Try a shorter phrase from your lessons.",
-      },
-      { status: 502, headers: { "cache-control": "private, no-store" } },
-    );
-  }
-
-  const speakVi =
-    typeof data.speakVi === "string" && data.speakVi.trim()
-      ? data.speakVi.trim()
-      : direction === "en_to_vi"
-        ? translation
-        : text;
-
-  const exampleVi = typeof data.exampleVi === "string" ? data.exampleVi.trim() : "";
-  const exampleEn = typeof data.exampleEn === "string" ? data.exampleEn.trim() : "";
-
-  const hit: QuickTranslateHit = {
-    ok: true,
-    source: "server",
-    direction,
-    kind: data.kind === "word" || isWord ? "word" : "sentence",
-    query: text,
-    translation,
-    meaning: typeof data.meaning === "string" && data.meaning.trim() ? data.meaning.trim() : undefined,
-    example:
-      exampleVi && exampleEn
-        ? { vi: exampleVi, en: exampleEn }
-        : undefined,
-    contextApplied: context,
-    contextNote: typeof data.note === "string" && data.note.trim() ? data.note.trim() : undefined,
-    audio: {
-      speakText: speakVi,
-      nativePath: null,
-      status: "tts_fallback",
-      label: "Synthetic voice",
-      traceNote: "Server translation · no approved native clip for this line",
-    },
-    providerNote:
-      "Server assist via existing OpenAI binding (signed-in). Personal text is not saved by default.",
-  };
-
-  return NextResponse.json(hit, { headers: { "cache-control": "private, no-store" } });
+      { headers: NO_STORE },
+    ),
+    existingCookie,
+    issuedCookie,
+  );
 }
