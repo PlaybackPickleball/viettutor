@@ -251,7 +251,7 @@ export function MyKaraokeCreateClient() {
   async function saveSong(): Promise<string | null> {
     setFormError(null);
     if (!permissionAck) {
-      setFormError("Confirm you have permission to use these recordings and lyrics.");
+      setFormError("Confirm you are using songs you purchased or already own, for your own learning.");
       return null;
     }
     const built = lines.length ? lines : withLineIds(parsePlainLyrics(rawVi, rawEn));
@@ -659,9 +659,7 @@ export function MyKaraokeCreateClient() {
           onChange={(e) => setAck(e.target.checked)}
         />
         <span>
-          Use recordings and lyrics you have permission to use. Playback stays on this device. Auto-time
-          may briefly send audio + lyrics to the app’s align service; copies are not kept as catalog
-          masters.
+          Use songs you purchased or already own. This is for your own learning.
         </span>
       </label>
 

@@ -214,7 +214,7 @@ test.describe("Imported karaoke translation", () => {
     await page.locator("#mk-lyrics").fill("Anh nhớ em mỗi ngày\nMở đầu");
     await page.getByRole("button", { name: "Use these lyrics" }).click();
     await expect(page.getByText("Your lyrics are ready!")).toBeVisible();
-    await page.getByLabel(/permission to use/i).check();
+    await page.getByLabel(/purchased or already own/i).check();
     await page.getByRole("button", { name: "Preview karaoke" }).click();
     await expect(page.getByRole("button", { name: "✨ Translate this song" })).toBeVisible({
       timeout: 15_000,
