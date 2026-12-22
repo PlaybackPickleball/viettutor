@@ -254,13 +254,18 @@ test.describe("Imported karaoke translation", () => {
     await expect(page.getByRole("heading", { name: "Find your lyrics" })).toBeVisible({
       timeout: 15_000,
     });
+    await expect(page.getByText(/Lyricsify is recommended/)).toBeVisible();
+    await expect(page.getByText(/Uploading that file works better/)).toBeVisible();
+    const lyricsify = page.getByRole("link", { name: /Search Lyricsify/ });
+    await expect(lyricsify).toHaveAttribute("href", "https://www.lyricsify.com/");
+    await expect(lyricsify).toHaveAttribute("target", "_blank");
+    await expect(page.getByText(/Recommended\. Download the \.LRC file/)).toBeVisible();
     const lrclib = page.getByRole("link", { name: /Search LRCLIB/ });
     await expect(lrclib).toHaveAttribute("href", "https://lrclib.net/");
     await expect(lrclib).toHaveAttribute("target", "_blank");
-    await expect(page.getByRole("link", { name: /Search Lyricsify/ })).toHaveAttribute(
-      "href",
-      "https://www.lyricsify.com/",
-    );
+    const siteLinks = page.locator('a[href="https://www.lyricsify.com/"], a[href="https://lrclib.net/"]');
+    await expect(siteLinks.nth(0)).toHaveAttribute("href", "https://www.lyricsify.com/");
+    await expect(siteLinks.nth(1)).toHaveAttribute("href", "https://lrclib.net/");
     await page.getByLabel("Song title").fill("Ngày Mai");
     await page.getByLabel("Artist").fill("Tóc Tiên");
     await page.getByRole("button", { name: "Find lyrics" }).click();
