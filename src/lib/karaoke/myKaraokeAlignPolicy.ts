@@ -3,6 +3,8 @@
 export const MY_KARAOKE_ALIGN_MODEL = "tiny";
 
 export const MY_KARAOKE_ALIGN_PER_VIEWER_PER_DAY = 4;
+/** First Auto-time requests that arrive without the viewer cookie. */
+export const MY_KARAOKE_ALIGN_UNBOUND_PER_DAY = 16;
 export const MY_KARAOKE_ALIGN_GLOBAL_PER_DAY = 24;
 export const MY_KARAOKE_ALIGN_DAY_MS = 24 * 60 * 60 * 1000;
 
