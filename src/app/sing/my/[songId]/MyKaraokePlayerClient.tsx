@@ -91,8 +91,6 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
     sentence: true,
   });
   const [translateProgress, setTranslateProgress] = useState<string | null>(null);
-  const [editingTranslationId, setEditingTranslationId] = useState<string | null>(null);
-  const [editingLyricId, setEditingLyricId] = useState<string | null>(null);
   const [saveNote, setSaveNote] = useState<string | null>(null);
   const resumeAfterWord = useRef(false);
   const [autoTranslate, setAutoTranslate] = useState(false);
@@ -875,78 +873,6 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                 if (mk) void hearSelection(mk.textVi);
               }}
             />
-            <div className="mt-3 space-y-2">
-              {lines.map((line) => (
-                <div key={`edit-${line.id}`} className="text-xs text-ink/55">
-                  <button
-                    type="button"
-                    className="text-coral underline-offset-2 hover:underline"
-                    onClick={() =>
-                      setEditingLyricId(editingLyricId === line.id ? null : line.id)
-                    }
-                  >
-                    Edit lyric
-                  </button>
-                  {" · "}
-                  <button
-                    type="button"
-                    className="text-coral underline-offset-2 hover:underline"
-                    onClick={() =>
-                      setEditingTranslationId(
-                        editingTranslationId === line.id ? null : line.id,
-                      )
-                    }
-                  >
-                    Edit translation
-                  </button>
-                  {editingLyricId === line.id ? (
-                    <input
-                      className="ami-card mt-1 w-full px-2 py-1 text-sm"
-                      lang="vi"
-                      defaultValue={line.textVi}
-                      onFocus={() => {
-                        typingRef.current = true;
-                      }}
-                      onBlur={(e) => {
-                        typingRef.current = false;
-                        const textVi = e.target.value.normalize("NFC").trim();
-                        if (!textVi || textVi === line.textVi) return;
-                        persistLines(
-                          lines.map((row) => (row.id === line.id ? { ...row, textVi } : row)),
-                        );
-                        setTranslateNote(
-                          "That lyric changed. Its translation and neighboring context were cleared.",
-                        );
-                      }}
-                    />
-                  ) : null}
-                  {editingTranslationId === line.id ? (
-                    <input
-                      className="ami-card mt-1 w-full px-2 py-1 text-sm"
-                      defaultValue={line.textEn}
-                      onFocus={() => {
-                        typingRef.current = true;
-                      }}
-                      onBlur={(e) => {
-                        typingRef.current = false;
-                        const textEn = e.target.value.trim();
-                        persistLines(
-                          lines.map((row) =>
-                            row.id === line.id
-                              ? {
-                                  ...row,
-                                  textEn,
-                                  translationSource: textEn ? "manual" : "none",
-                                }
-                              : row,
-                          ),
-                        );
-                      }}
-                    />
-                  ) : null}
-                </div>
-              ))}
-            </div>
             {activeLine && activeLine.start != null ? (
               <div className="mt-3 flex flex-wrap gap-2 text-sm">
                 <button
