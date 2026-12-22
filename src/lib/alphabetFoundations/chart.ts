@@ -41,17 +41,17 @@ const LETTER_META: Record<
     kind: "vowel",
   },
   ă: {
-    letterNameVi: "á",
-    letterNameEn: "ă (breve a)",
+    letterNameVi: "ă",
+    letterNameEn: "ă — short vowel, not a tone mark",
     danhVanSound: "ă",
-    soundHintEn: "short “uh” — a vowel, not a tone",
+    soundHintEn: "short “uh” — a vowel, not the tone-marked á",
     kind: "vowel",
   },
   â: {
-    letterNameVi: "ớ",
-    letterNameEn: "â (circumflex a)",
+    letterNameVi: "â",
+    letterNameEn: "â — vowel, not ơ and not a tone",
     danhVanSound: "â",
-    soundHintEn: "soft deeper “uh” — a vowel, not a tone",
+    soundHintEn: "soft deeper “uh” — a vowel, not the letter ơ",
     kind: "vowel",
   },
   b: {
@@ -119,9 +119,9 @@ const LETTER_META: Record<
   },
   k: {
     letterNameVi: "ca",
-    letterNameEn: "ca / kờ",
-    danhVanSound: "kờ",
-    soundHintEn: "k before e, ê, i — kê",
+    letterNameEn: "ca / cờ",
+    danhVanSound: "cờ",
+    soundHintEn: "same basic sound as c, written k before e, ê, i — kê",
     kind: "consonant",
   },
   l: {
@@ -176,8 +176,8 @@ const LETTER_META: Record<
   q: {
     letterNameVi: "quy",
     letterNameEn: "quy (with u → qu)",
-    danhVanSound: null,
-    soundHintEn: "almost always qu + vowel — e.g. qua (not isolated q drills)",
+    danhVanSound: "quờ",
+    soundHintEn: "q joins u as qu — quờ + a → qua",
     kind: "consonant",
   },
   r: {
@@ -188,8 +188,8 @@ const LETTER_META: Record<
     kind: "consonant",
   },
   s: {
-    letterNameVi: "ét-xì",
-    letterNameEn: "ét-xì",
+    letterNameVi: "ét-sì",
+    letterNameEn: "ét-sì",
     danhVanSound: "sờ",
     soundHintEn: "s as in sa",
     kind: "consonant",

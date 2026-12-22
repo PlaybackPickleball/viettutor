@@ -1,6 +1,38 @@
 import { expect, test } from "@playwright/test";
 import { mockPaidServices, seedVietnameseLearner } from "./fixtures/seed";
 
+const LETTERS = [
+  "a",
+  "ă",
+  "â",
+  "b",
+  "c",
+  "d",
+  "đ",
+  "e",
+  "ê",
+  "g",
+  "h",
+  "i",
+  "k",
+  "l",
+  "m",
+  "n",
+  "o",
+  "ô",
+  "ơ",
+  "p",
+  "q",
+  "r",
+  "s",
+  "t",
+  "u",
+  "ư",
+  "v",
+  "x",
+  "y",
+];
+
 test.describe("Alphabet chart letter names", () => {
   test.beforeEach(async ({ page }) => {
     await mockPaidServices(page);
@@ -17,35 +49,95 @@ test.describe("Alphabet chart letter names", () => {
     });
   });
 
-  test("tapping a letter speaks its name and Listen still plays the letter sound", async ({
-    page,
-  }) => {
-    const soundRequests: string[] = [];
+  test("each of the 29 cards shows a name button and a spelling-sound button", async ({ page }) => {
+    const audioRequests: string[] = [];
     page.on("request", (request) => {
-      if (request.url().includes("/audio/vi/alphabet/")) soundRequests.push(request.url());
+      if (request.url().includes("/audio/vi/")) audioRequests.push(request.url());
     });
 
     await page.goto("/alphabet/chart");
-    await expect(page.getByRole("heading", { name: "29 letters" })).toBeVisible();
-    await expect(page.getByText(/Tap a letter to hear its name/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "One Letter, Two Ways to Read It" })).toBeVisible();
 
-    await page.getByRole("option", { name: /^L/ }).click();
-    await expect(page.getByText("e-lờ").first()).toBeVisible();
-    await expect
-      .poll(async () => page.evaluate(() => (window as unknown as { __spokenLetterNames: string[] }).__spokenLetterNames))
-      .toContain("e-lờ");
-    expect(soundRequests.some((url) => url.includes("alphabet_14_l"))).toBe(false);
+    for (const letter of LETTERS) {
+      const upper = letter.toLocaleUpperCase("vi");
+      await page.getByRole("option", { name: new RegExp(`^${upper}`) }).click();
+      await expect(page.getByRole("button", { name: /Play Letter name/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: /Play Letter sound/ })).toBeVisible();
+    }
 
     await page.getByRole("option", { name: /^B/ }).click();
-    await expect
-      .poll(async () => page.evaluate(() => (window as unknown as { __spokenLetterNames: string[] }).__spokenLetterNames))
-      .toContain("bê");
+    const card = page.locator("section.ami-card").filter({ hasText: "Letter name · Tên chữ" });
+    await expect(card.getByText("bê", { exact: true })).toBeVisible();
+    await expect(card.getByRole("paragraph").filter({ hasText: /^bờ$/ })).toBeVisible();
+    await expect(page.getByText(/bờ \+ a → ba/)).toBeVisible();
+    await expect(page.getByText("Meaning: dad")).toBeVisible();
 
-    await page.getByRole("button", { name: "Listen", exact: true }).click();
+    const beforeSound = audioRequests.length;
+    await page.getByRole("button", { name: "Play Letter sound · Âm chữ bờ" }).click();
     await expect
-      .poll(() => soundRequests.some((url) => url.includes("alphabet_04_b")))
+      .poll(async () =>
+        page.evaluate(() => (window as unknown as { __spokenLetterNames: string[] }).__spokenLetterNames),
+      )
+      .toContain("bờ");
+    expect(audioRequests.slice(beforeSound).some((url) => url.includes("/audio/vi/alphabet/alphabet_04_b"))).toBe(
+      false,
+    );
+
+    await page.getByRole("button", { name: "Play Letter name · Tên chữ bê" }).click();
+    await expect
+      .poll(() => audioRequests.some((url) => url.includes("alphabet_04_b")))
       .toBe(true);
-    await expect(page.getByText("Letter sound", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Listen", exact: true })).toBeVisible();
+  });
+
+  test("optional practice keeps alphabet progress and can be finished on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "ami-lingua.alphabet-foundations.v1",
+        JSON.stringify({
+          version: 1,
+          groups: { g1: { completed: true, stepIndex: 8, missedIds: [], spokenStepIds: [], skippedSpeakIds: [], updatedAt: "2026-01-01T00:00:00.000Z" } },
+          placement: null,
+          lastGroupId: "g1",
+          lastStepIndex: 8,
+          chartOpenedAt: null,
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        }),
+      );
+    });
+
+    await page.goto("/alphabet");
+    await expect(page.getByRole("link", { name: "Ready to blend? Start Đánh Vần" })).toBeVisible();
+    await page.goto("/alphabet/practice/g1");
+    await expect(page.getByRole("heading", { name: "Name or sound?" })).toBeVisible();
+
+    for (let i = 0; i < 8; i += 1) {
+      const card = page.locator("section.ami-card");
+      const kind = await card.getAttribute("data-kind");
+      if (!kind) break;
+      if (kind === "type") {
+        const answer = await card.getAttribute("data-answer");
+        expect(answer).toBeTruthy();
+        await page.getByLabel("Type the word").fill(answer ?? "");
+        await page.getByRole("button", { name: "Check" }).click();
+      } else {
+        const correct = await card.getAttribute("data-correct");
+        expect(correct).toBeTruthy();
+        const wrong = card.locator("button.font-display").filter({ hasNotText: correct ?? "" }).first();
+        if (await wrong.count()) {
+          await wrong.click();
+          await expect(page.getByRole("status")).toBeVisible();
+        }
+        await card.locator("button.font-display", { hasText: new RegExp(`^${correct}$`) }).click();
+      }
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+      if (await page.getByRole("heading", { name: "Practice saved" }).isVisible()) break;
+    }
+
+    await expect(page.getByRole("heading", { name: "Practice saved" })).toBeVisible();
+    const foundations = await page.evaluate(() => localStorage.getItem("ami-lingua.alphabet-foundations.v1"));
+    expect(foundations).toContain('"completed":true');
+    const practice = await page.evaluate(() => localStorage.getItem("ami-lingua.alphabet-name-sound.v1"));
+    expect(practice).toContain("g1");
   });
 });
