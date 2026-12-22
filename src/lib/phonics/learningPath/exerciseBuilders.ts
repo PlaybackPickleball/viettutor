@@ -39,7 +39,7 @@ export function hearSound(args: {
     audioAssetId: args.audioAssetId,
     targetWritten: args.written,
     targetGlossEn: args.glossEn,
-    hintEn: args.hintEn ?? "Listen at normal speed, then Slow if you need another pass.",
+    hintEn: args.hintEn ?? "Listen, then listen again if you need another pass.",
     skillIds: args.skillIds,
   };
 }

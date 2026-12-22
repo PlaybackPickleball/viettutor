@@ -65,11 +65,11 @@ export function SaigonCafeXinChaoClient() {
     return () => stopSpeaking();
   }, []);
 
-  const playGreeting = useCallback(async (slow = false) => {
+  const playGreeting = useCallback(async () => {
     setAudioError(null);
     setAudioBusy(true);
     try {
-      await speakVietnamese(SAIGON_CAFE_GREETING, { slow });
+      await speakVietnamese(SAIGON_CAFE_GREETING);
     } catch {
       setAudioError("Audio didn’t play. Retry when you’re ready.");
     } finally {
@@ -150,7 +150,7 @@ export function SaigonCafeXinChaoClient() {
             className="teacher-btn-primary mt-6 w-full"
             onClick={() => {
               setStep("build");
-              void playGreeting(false);
+              void playGreeting();
             }}
           >
             Hear the greeting
@@ -173,8 +173,7 @@ export function SaigonCafeXinChaoClient() {
           <AudioRow
             busy={audioBusy}
             error={audioError}
-            onPlay={() => void playGreeting(false)}
-            onSlow={() => void playGreeting(true)}
+            onPlay={() => void playGreeting()}
           />
           <AssembledPhrase tiles={buildTiles} onClear={() => setBuildTiles([])} />
           <TileBank
@@ -346,8 +345,7 @@ export function SaigonCafeXinChaoClient() {
           <AudioRow
             busy={audioBusy}
             error={audioError}
-            onPlay={() => void playGreeting(false)}
-            onSlow={() => void playGreeting(true)}
+            onPlay={() => void playGreeting()}
             playLabel="Replay Xin chào"
           />
           <Link
@@ -451,13 +449,11 @@ function AudioRow({
   busy,
   error,
   onPlay,
-  onSlow,
   playLabel = "Play",
 }: {
   busy: boolean;
   error: string | null;
   onPlay: () => void;
-  onSlow: () => void;
   playLabel?: string;
 }) {
   return (
@@ -465,9 +461,6 @@ function AudioRow({
       <div className="flex flex-wrap gap-2">
         <button type="button" className="teacher-btn-primary flex-1" disabled={busy} onClick={onPlay}>
           {busy ? "Playing…" : error ? "Retry" : playLabel}
-        </button>
-        <button type="button" className="teacher-btn-secondary" disabled={busy} onClick={onSlow}>
-          Slow
         </button>
       </div>
       {error ? (

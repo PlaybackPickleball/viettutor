@@ -115,7 +115,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
   const practiceLine =
     activeLine ?? phraseForRewind(song.lines, tMs) ?? song.lines[0] ?? null;
 
-  async function hearWord(token: LyricToken | string, opts?: { slow?: boolean }) {
+  async function hearWord(token: LyricToken | string) {
     const word = typeof token === "string" ? token.trim() : token.text.trim();
     const id = typeof token === "string" ? null : token.id;
     if (!word) return;
@@ -124,10 +124,10 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
     setTtsBusy(true);
     setSaySeed(word);
     if (id) setSpeakingId(id);
-    const approxMs = Math.max(1800, word.length * (opts?.slow ? 220 : 150));
+    const approxMs = Math.max(1800, word.length * 150);
     setDuckUntil(Date.now() + approxMs);
     try {
-      await speakVietnamese(word, { slow: opts?.slow });
+      await speakVietnamese(word);
     } catch {
       /* */
     } finally {
@@ -143,17 +143,17 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
   }
 
   /** Pause the track and have AI read the whole lyric sentence (not a single word). */
-  async function hearFullSentence(line: LyricLine | null | undefined, opts?: { slow?: boolean }) {
+  async function hearFullSentence(line: LyricLine | null | undefined) {
     if (!line?.textVi?.trim()) return;
     stopSpeaking();
     setPlaying(false);
     setTtsBusy(true);
     setSelected(null);
     setSpeakingId(null);
-    const approxMs = Math.max(2200, line.textVi.length * (opts?.slow ? 180 : 120));
+    const approxMs = Math.max(2200, line.textVi.length * 120);
     setDuckUntil(Date.now() + approxMs);
     try {
-      await speakVietnamese(line.textVi, { slow: opts?.slow ?? false, rate: opts?.slow ? 0.72 : 0.88 });
+      await speakVietnamese(line.textVi, { rate: 0.88 });
     } catch {
       /* */
     } finally {
@@ -471,13 +471,6 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
               >
                 Hear full sentence (AI)
               </button>
-              <button
-                type="button"
-                className="teacher-btn-secondary mt-2 w-full"
-                onClick={() => void hearFullSentence(practiceLine, { slow: true })}
-              >
-                Hear sentence slowly
-              </button>
               {hasIntro ? (
                 <button
                   type="button"
@@ -558,13 +551,6 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
                   onClick={() => void hearWord(selected.text)}
                 >
                   Hear again
-                </button>
-                <button
-                  type="button"
-                  className="teacher-btn-secondary py-2 text-sm"
-                  onClick={() => void hearWord(selected.text, { slow: true })}
-                >
-                  Hear slowly
                 </button>
                 <button type="button" className="teacher-btn-amber py-2 text-sm" onClick={saveSelected}>
                   {saveFailed

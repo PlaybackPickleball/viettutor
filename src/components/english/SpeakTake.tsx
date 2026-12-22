@@ -13,7 +13,7 @@ import {
 import { loadEnglishProgress, saveEnglishProgress } from "@/lib/english/progress";
 import { recordUnlocked, reduceRecording, type RecPhase } from "@/lib/english/recording";
 import { captureEnglishTranscript, speakEnglish, stopEnglishSpeech } from "@/lib/english/speakClient";
-import { HEARD_LABEL, RECORD_LABEL, REPLAY_LABEL, RETRY_LABEL, SLOW_LABEL, CONTINUE_LABEL } from "@/lib/english/a11y";
+import { HEARD_LABEL, RECORD_LABEL, REPLAY_LABEL, RETRY_LABEL, CONTINUE_LABEL } from "@/lib/english/a11y";
 import { primaryBtn, secondaryBtn } from "./EnShell";
 
 type Props = {
@@ -83,10 +83,10 @@ export function SpeakTake({ expected, lessonId, score, onContinue }: Props) {
     stoppingRef.current = false;
   }
 
-  async function playModel(slow: boolean) {
+  async function playModel() {
     setSpeechError(null);
     try {
-      const kind = await speakEnglish(expected, slow);
+      const kind = await speakEnglish(expected);
       setHeardModel(true);
       setVoiceNote(
         kind === "en-US"
@@ -218,11 +218,8 @@ export function SpeakTake({ expected, lessonId, score, onContinue }: Props) {
     <div className="space-y-4">
       <p className="text-base">Micro chỉ bật khi bạn bấm Ghi âm. Nghe mẫu trước.</p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" className={primaryBtn} onClick={() => void playModel(false)}>
+        <button type="button" className={primaryBtn} onClick={() => void playModel()}>
           {REPLAY_LABEL}
-        </button>
-        <button type="button" className={secondaryBtn} onClick={() => void playModel(true)}>
-          {SLOW_LABEL}
         </button>
       </div>
       {voiceNote ? <p className="text-base">{voiceNote}</p> : null}

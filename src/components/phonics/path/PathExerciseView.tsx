@@ -87,11 +87,10 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
         : // Still try placeholder nativePath if present; 404 falls through to TTS.
           asset?.nativePath;
 
-  async function playAudio(slow = false) {
+  async function playAudio() {
     if (!audioText && !nativePath) return;
     try {
       await speakVietnamese(audioText || asset?.utterance || "", {
-        slow,
         nativePath,
         preferNative: Boolean(nativePath),
       });
@@ -146,7 +145,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
   ]);
 
   // One playback surface: Hear/Recall use ListenControls; Say uses PronunciationExercise.
-  // Do not also show Play audio / Slow here for those types (duplicate Slow was a QA bug).
+  // Do not also show Play audio here for those types (duplicate playback was a QA bug).
   const showListenReplay =
     Boolean(audioText) &&
     exercise.type !== "build-syllable" &&
@@ -234,7 +233,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
               onClick={() => {
                 if (!heard) {
                   // Same playback path as the Listen button — not a disabled dead control.
-                  void listenRef.current?.play(false);
+                  void listenRef.current?.play();
                   return;
                 }
                 finishAndAdvance();
@@ -333,7 +332,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
             <SpeakCompareAssess
               itemId={exercise.id}
               expectedText={exercise.targetWritten || exercise.audioUtterance || ""}
-              onPlayNative={() => void playAudio(false)}
+              onPlayNative={() => void playAudio()}
               onPracticed={() => {
                 if (!solved) {
                   finishAndAdvance();

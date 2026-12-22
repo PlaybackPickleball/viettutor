@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { browserStore } from "@/lib/experience/store";
 import { dueReviews, loadEnglishProgress, saveEnglishProgress, scheduleReview, type ReviewItem } from "@/lib/english/progress";
 import { speakEnglish } from "@/lib/english/speakClient";
-import { REPLAY_LABEL, SLOW_LABEL } from "@/lib/english/a11y";
+import { REPLAY_LABEL } from "@/lib/english/a11y";
 import { EnShell, primaryBtn, secondaryBtn } from "./EnShell";
 
 export function ReviewList() {
@@ -46,9 +46,6 @@ export function ReviewList() {
               <div className="mt-3 flex flex-wrap gap-3">
                 <button type="button" className={secondaryBtn} onClick={() => void speakEnglish(item.en, false)}>
                   {REPLAY_LABEL}
-                </button>
-                <button type="button" className={secondaryBtn} onClick={() => void speakEnglish(item.en, true)}>
-                  {SLOW_LABEL}
                 </button>
                 <button type="button" className={primaryBtn} onClick={() => grade(item, "very_good")}>
                   Nhớ rồi

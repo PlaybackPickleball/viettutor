@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { browserStore } from "@/lib/experience/store";
-import { CONTINUE_LABEL, REPLAY_LABEL, SLOW_LABEL } from "@/lib/english/a11y";
+import { CONTINUE_LABEL, REPLAY_LABEL } from "@/lib/english/a11y";
 import { combineCorrect, displayOrder } from "@/lib/english/buildLesson";
 import { getEnglishLesson } from "@/lib/english/curriculum";
 import type { EnglishFeedback } from "@/lib/english/feedback";
@@ -117,10 +117,10 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
     else setFinished(true);
   }
 
-  async function replay(text: string, slow = false) {
+  async function replay(text: string) {
     setSpeechError(null);
     try {
-      await speakEnglish(text, slow);
+      await speakEnglish(text);
     } catch {
       setSpeechError("Máy này chưa đọc được tiếng Anh. Bạn vẫn đi tiếp được.");
     }
@@ -171,11 +171,8 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
         {"coach" in stage && stage.coach ? <p className="text-base">{stage.coach}</p> : null}
         {modelText ? (
           <div className="flex flex-wrap gap-3">
-            <button type="button" className={secondaryBtn} onClick={() => void replay(modelText, false)}>
+            <button type="button" className={secondaryBtn} onClick={() => void replay(modelText)}>
               {REPLAY_LABEL}
-            </button>
-            <button type="button" className={secondaryBtn} onClick={() => void replay(modelText, true)}>
-              {SLOW_LABEL}
             </button>
           </div>
         ) : null}
@@ -189,7 +186,7 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
                     key={item.en}
                     type="button"
                     className={`${secondaryBtn} w-full justify-between`}
-                    onClick={() => void replay(item.en, true)}
+                    onClick={() => void replay(item.en)}
                   >
                     <span lang="en">{item.en}</span>
                     <span>{item.vi}</span>

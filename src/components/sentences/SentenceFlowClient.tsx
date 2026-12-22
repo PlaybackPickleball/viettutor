@@ -77,9 +77,8 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
   const sentenceVi = sentence.vi;
   const sentenceNativePath = sentenceNativePathForOrder(sentence.order);
 
-  function playSentence(opts?: { slow?: boolean; rate?: number }) {
+  function playSentence() {
     return speakVietnamese(sentenceVi, {
-      ...opts,
       nativePath: sentenceNativePath ?? undefined,
       preferNative: Boolean(sentenceNativePath),
     });
@@ -167,13 +166,6 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
             <button
               type="button"
               className="teacher-btn-secondary"
-              onClick={() => void playSentence({ slow: true, rate: 0.75 })}
-            >
-              0.75×
-            </button>
-            <button
-              type="button"
-              className="teacher-btn-secondary"
               onClick={() => setShowEn((v) => !v)}
             >
               {showEn ? "Hide EN" : "Show EN"}
@@ -228,7 +220,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
       {stage === "danh-van" ? (
         <section className="rounded-2xl bg-soft px-4 py-5">
           <p className="text-sm text-ink/60">
-            Reuse Đánh Vần — play each content word slowly. Authored letter sequences stay in the
+            Reuse Đánh Vần — play each content word. Authored letter sequences stay in the
             Đánh Vần path (never invented here).
           </p>
           <ul className="mt-4 space-y-2">
@@ -240,7 +232,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
                     type="button"
                     className="teacher-btn-secondary w-full text-left"
                     lang="vi"
-                    onClick={() => void speakVietnamese(w.surface, { slow: true })}
+                    onClick={() => void speakVietnamese(w.surface)}
                   >
                     {w.surface}
                   </button>

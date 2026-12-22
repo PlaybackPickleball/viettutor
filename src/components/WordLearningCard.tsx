@@ -11,9 +11,9 @@ type Props = {
 };
 
 export function WordLearningCard({ explanation, onSave, saved, onPractice }: Props) {
-  async function listen(slow = false) {
+  async function listen() {
     try {
-      await speakVietnamese(explanation.expression, { slow });
+      await speakVietnamese(explanation.expression);
     } catch {
       /* TTS optional */
     }
@@ -28,7 +28,7 @@ export function WordLearningCard({ explanation, onSave, saved, onPractice }: Pro
           </p>
           <p className="mt-1 text-lg text-ink/60">{explanation.meaningEn}</p>
         </div>
-        <button type="button" className="circle-btn" onClick={() => listen(false)} aria-label="Listen">
+        <button type="button" className="circle-btn" onClick={() => listen()} aria-label="Listen">
           <SpeakerIcon />
         </button>
       </div>
@@ -44,21 +44,20 @@ export function WordLearningCard({ explanation, onSave, saved, onPractice }: Pro
         Source · {explanation.source}
       </p>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className="teacher-btn-secondary py-2 text-sm" onClick={() => listen(true)}>
-          Slow
-        </button>
-        {onPractice ? (
-          <button type="button" className="teacher-btn-secondary py-2 text-sm" onClick={onPractice}>
-            Speak
-          </button>
-        ) : null}
-        {onSave ? (
-          <button type="button" className="teacher-btn-primary py-2 text-sm" onClick={onSave}>
-            {saved ? "Saved ✓" : "Save word"}
-          </button>
-        ) : null}
-      </div>
+      {onPractice || onSave ? (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {onPractice ? (
+            <button type="button" className="teacher-btn-secondary py-2 text-sm" onClick={onPractice}>
+              Speak
+            </button>
+          ) : null}
+          {onSave ? (
+            <button type="button" className="teacher-btn-primary py-2 text-sm" onClick={onSave}>
+              {saved ? "Saved ✓" : "Save word"}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

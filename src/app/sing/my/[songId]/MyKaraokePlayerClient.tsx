@@ -329,9 +329,9 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
     );
   }
 
-  async function hearSelection(text: string, slow = false) {
+  async function hearSelection(text: string) {
     setMuted(true);
-    const result = await hearMyKaraokeText(text, { slow });
+    const result = await hearMyKaraokeText(text);
     setVoiceInfo(result);
     setMuted(false);
   }
@@ -1158,14 +1158,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                 className="teacher-btn-secondary flex-1"
                 onClick={() => void hearSelection(selected.word)}
               >
-                Normal pronunciation
-              </button>
-              <button
-                type="button"
-                className="teacher-btn-secondary flex-1"
-                onClick={() => void hearSelection(selected.word, true)}
-              >
-                Slow pronunciation
+                Hear pronunciation
               </button>
               <button
                 type="button"

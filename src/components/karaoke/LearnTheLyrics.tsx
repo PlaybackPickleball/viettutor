@@ -60,14 +60,13 @@ export function LearnTheLyrics({ song, onReturnToSing }: Props) {
     setProgress(getLearnLyricsProgress(song.id));
   }
 
-  async function listen(slow = false) {
+  async function listen() {
     if (!line?.textVi) return;
     setBusy(true);
     try {
       const nativePath = learnLineNativePath(song.id, index);
       await speakVietnamese(line.textVi, {
-        slow,
-        rate: slow ? 0.72 : 0.9,
+        rate: 0.9,
         nativePath: nativePath ?? undefined,
         preferNative: Boolean(nativePath),
       });
@@ -177,17 +176,9 @@ export function LearnTheLyrics({ song, onReturnToSing }: Props) {
           type="button"
           className="teacher-btn-primary"
           disabled={busy}
-          onClick={() => void listen(false)}
+          onClick={() => void listen()}
         >
           {busy ? "Playing…" : "Listen"}
-        </button>
-        <button
-          type="button"
-          className="teacher-btn-secondary"
-          disabled={busy}
-          onClick={() => void listen(true)}
-        >
-          Slow
         </button>
         <button type="button" className="teacher-btn-secondary" onClick={() => stopSpeaking()}>
           Stop
