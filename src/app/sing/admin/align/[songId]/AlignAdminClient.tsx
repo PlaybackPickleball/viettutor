@@ -445,7 +445,7 @@ export function AlignAdminClient({ songId }: { songId: string }) {
       </section>
 
       <p className="quiet-label mt-6">Learner preview</p>
-      <BilingualKaraokePlayer song={song} />
+      <BilingualKaraokePlayer song={song} learnerRetime={false} />
 
       <Link href={`/sing/${song.id}`} className="teacher-btn-secondary mt-6 w-full text-center">
         Open learner player

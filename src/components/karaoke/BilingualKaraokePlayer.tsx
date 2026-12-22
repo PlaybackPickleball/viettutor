@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { KaraokePlayer, formatKaraokeTime } from "@/components/KaraokePlayer";
 import { BilingualKaraokeStage } from "@/components/karaoke/BilingualKaraokeStage";
+import { LyricRetimeControls } from "@/components/karaoke/LyricRetimeControls";
 import { LocalMicRecorder } from "@/components/LocalMicRecorder";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
 import type { KaraokeMode, KaraokeSong, LyricLine, LyricToken } from "@/lib/karaoke/types";
@@ -23,6 +24,13 @@ import {
 } from "@/lib/phonics/learningPath";
 import { bumpSingVocab, markSingMode, pushPracticeHistory } from "@/lib/sing/progress";
 import { ensureVocabSaved, findVocabByExpression } from "@/lib/vocab/store";
+import {
+  catalogHighlightMs,
+  formatLyricShift,
+  loadCatalogLyricAdjustMs,
+  nudgeCatalogAdjustMs,
+  saveCatalogLyricAdjustMs,
+} from "@/lib/karaoke/lyricRetime";
 
 const SPEEDS = [0.75, 1, 1.25] as const;
 const MODES: { id: KaraokeMode; label: string; hint: string }[] = [
@@ -48,13 +56,20 @@ type Props = {
   /** Optional seek when returning from Learn-the-Lyrics “Sing this phrase”. */
   initialSeekSec?: number | null;
   seekNonce?: number;
+  /** Learner earlier/later controls. Admin alignment leaves published timing alone. */
+  learnerRetime?: boolean;
 };
 
 /**
  * Modular bilingual karaoke engine: HTMLAudio clock + rAF via KaraokePlayer,
  * progressive word fill, Learn / Sing / Practice.
  */
-export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce: externalSeekNonce = 0 }: Props) {
+export function BilingualKaraokePlayer({
+  song,
+  initialSeekSec = null,
+  seekNonce: externalSeekNonce = 0,
+  learnerRetime = true,
+}: Props) {
   const [mode, setMode] = useState<KaraokeMode>("learn");
   const [playing, setPlaying] = useState(false);
   const [tSec, setTSec] = useState(0);
@@ -78,9 +93,29 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
   const [duckUntil, setDuckUntil] = useState(0);
   const [ttsBusy, setTtsBusy] = useState(false);
   const [playbackError, setPlaybackError] = useState<string | null>(null);
+  const [lyricAdjustMs, setLyricAdjustMs] = useState(0);
+  const lyricAdjustRef = useRef(0);
 
-  /** Single timing source: audio.currentTime, shifted by approved globalOffsetMs. */
-  const tMs = secToMs(tSec) - (song.globalOffsetMs ?? 0);
+  useEffect(() => {
+    const saved = learnerRetime ? loadCatalogLyricAdjustMs(song.id) : 0;
+    lyricAdjustRef.current = saved;
+    setLyricAdjustMs(saved);
+  }, [learnerRetime, song.id]);
+
+  function applyLyricAdjust(next: number) {
+    const saved = saveCatalogLyricAdjustMs(song.id, next);
+    lyricAdjustRef.current = saved;
+    setLyricAdjustMs(saved);
+  }
+
+  const playbackOffsetMs = (song.globalOffsetMs ?? 0) + lyricAdjustMs;
+  const playbackSong = useMemo(
+    () => ({ ...song, globalOffsetMs: playbackOffsetMs }),
+    [song, playbackOffsetMs],
+  );
+
+  /** Audio clock, shifted by the published offset plus the learner's earlier/later adjustment. */
+  const tMs = catalogHighlightMs(secToMs(tSec), song.globalOffsetMs, lyricAdjustMs);
   const durationSec = msToSec(song.durationMs);
   const activeLine = useMemo(() => findLineAtMs(song.lines, tMs), [song.lines, tMs]);
 
@@ -162,7 +197,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
   }
 
   function audioSecForLine(line: LyricLine) {
-    const offsetSec = msToSec(song.globalOffsetMs ?? 0);
+    const offsetSec = msToSec(playbackOffsetMs);
     return {
       start: Math.max(0, msToSec(line.startMs) + offsetSec),
       end: Math.max(0, msToSec(line.endMs) + offsetSec),
@@ -189,8 +224,8 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
     repeatPhrase(prev);
   }
 
-  const vocalsStartSec = vocalsStartAudioSec(song);
-  const hasIntro = songHasIntro(song);
+  const vocalsStartSec = vocalsStartAudioSec(playbackSong);
+  const hasIntro = songHasIntro(playbackSong);
   const inIntro =
     hasIntro && vocalsStartSec != null && tSec < vocalsStartSec - 0.35;
 
@@ -372,6 +407,16 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
           <p className="mt-1 text-center text-xs text-ink/40">
             {formatKaraokeTime(tSec)} / {formatKaraokeTime(durationSec)}
           </p>
+          {learnerRetime ? (
+            <LyricRetimeControls
+              shiftLabel={formatLyricShift(lyricAdjustMs)}
+              currentLine={activeLine?.textVi ?? null}
+              shifted={lyricAdjustMs !== 0}
+              onEarlier={() => applyLyricAdjust(nudgeCatalogAdjustMs(lyricAdjustRef.current, "earlier"))}
+              onLater={() => applyLyricAdjust(nudgeCatalogAdjustMs(lyricAdjustRef.current, "later"))}
+              onReset={() => applyLyricAdjust(0)}
+            />
+          ) : null}
           {loop && activeLine ? (
             <p className="mt-2 text-center text-xs text-coral" lang="vi">
               Repeating: {phraseForRewind(song.lines, tMs)?.textVi ?? activeLine.textVi}

@@ -45,7 +45,9 @@ export function BilingualKaraokeStage({
   tapHint = "Tap any lyric word to hear AI say it",
 }: Props) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
-  const activeLine = findLineAtMs(song.lines, currentMs) ?? song.lines[0] ?? null;
+  // Stay dark until the highlight clock reaches a lyric. Falling back to line 0
+  // made earlier/later look frozen during the intro and before the first stamp.
+  const activeLine = findLineAtMs(song.lines, currentMs);
   const activeTok = findTokenAtMs(song.lines, currentMs);
 
   useEffect(() => {
