@@ -6,7 +6,7 @@ import { BrandMark } from "@/components/BrandMark";
 import { AlphabetIntro } from "@/components/alphabet/AlphabetIntro";
 import { LetterTeachCard } from "@/components/alphabet/LetterTeachCard";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
-import { letterNameCue } from "@/lib/alphabetFoundations/letterSounds";
+import { letterSoundCue } from "@/lib/alphabetFoundations/letterSounds";
 import {
   ALPHABET_CHART_LETTERS,
   ALPHABET_CONTEXT_DIGRAPHS,
@@ -16,7 +16,7 @@ import { browserStore } from "@/lib/experience/store";
 
 export function AlphabetChartClient() {
   const [active, setActive] = useState(ALPHABET_CHART_LETTERS[0]?.grapheme ?? "a");
-  const [nameError, setNameError] = useState<string | null>(null);
+  const [soundError, setSoundError] = useState<string | null>(null);
   const speakGen = useRef(0);
 
   useEffect(() => {
@@ -29,17 +29,16 @@ export function AlphabetChartClient() {
     const next = ALPHABET_CHART_LETTERS.find((l) => l.grapheme === grapheme);
     if (!next) return;
     setActive(grapheme);
-    setNameError(null);
+    setSoundError(null);
     const gen = ++speakGen.current;
     stopSpeaking();
-    const nameCue = letterNameCue(next.grapheme);
-    void speakVietnamese(nameCue?.text ?? next.letterNameVi, {
-      nativePath: nameCue?.nativePath ?? undefined,
-      preferNative: Boolean(nameCue?.nativePath),
+    const soundCue = letterSoundCue(next.grapheme, { alphabetClip: false });
+    void speakVietnamese(soundCue?.text ?? next.danhVanSound ?? next.grapheme, {
+      preferNative: false,
     }).catch(() => {
       if (gen !== speakGen.current) return;
       stopSpeaking();
-      setNameError("Couldn’t speak the letter name. Tap the letter again, or use Listen for the sound.");
+      setSoundError("Couldn’t speak the đánh vần sound. Tap the letter again.");
     });
   }
 
@@ -51,8 +50,8 @@ export function AlphabetChartClient() {
           <p className="quiet-label mt-3">Reference · not a lesson</p>
           <h1 className="mt-1 font-display text-3xl text-ink">29 letters</h1>
           <p className="mt-2 text-sm text-ink/60">
-            Each letter shows its name and its đánh vần sound · tap a letter to hear the name · ă/â
-            are vowels, not tones
+            Each letter shows its name and its đánh vần sound · tap a letter to hear the đánh vần
+            sound · ă/â are vowels, not tones
           </p>
         </div>
         <Link
@@ -101,10 +100,10 @@ export function AlphabetChartClient() {
         </div>
       </div>
 
-      <LetterTeachCard grapheme={letter.grapheme} />
-      {nameError ? (
+      <LetterTeachCard grapheme={letter.grapheme} chartAudio />
+      {soundError ? (
         <p className="mt-3 text-sm text-amber" role="alert">
-          {nameError}
+          {soundError}
         </p>
       ) : null}
 

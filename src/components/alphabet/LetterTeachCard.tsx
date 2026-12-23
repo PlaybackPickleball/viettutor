@@ -21,8 +21,15 @@ function soundStatusText(cue: AlphabetCue): string {
   return "Spelling-sound recording not available yet · synthetic voice";
 }
 
-export function LetterTeachCard({ grapheme }: { grapheme: string }) {
-  const teach = getLetterTeach(grapheme);
+export function LetterTeachCard({
+  grapheme,
+  chartAudio = false,
+}: {
+  grapheme: string;
+  /** Alphabet chart: play đánh vần only; never offer the alphabet letter-name clip. */
+  chartAudio?: boolean;
+}) {
+  const teach = getLetterTeach(grapheme, { alphabetClip: !chartAudio });
   const [active, setActive] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -53,7 +60,7 @@ export function LetterTeachCard({ grapheme }: { grapheme: string }) {
     try {
       for (const part of teach.blend.parts) {
         setActive(part);
-        await playCue(cueForBlendPart(part));
+        await playCue(cueForBlendPart(part, { alphabetClip: !chartAudio }));
       }
       setActive(teach.blend.word);
       // Whole word, not letter names joined together.
@@ -77,14 +84,25 @@ export function LetterTeachCard({ grapheme }: { grapheme: string }) {
       </p>
 
       <div className="mt-5 space-y-3">
-        <CueRow
-          label="Letter name · Tên chữ"
-          value={teach.nameCue.text}
-          active={nameActive}
-          disabled={busy}
-          onPlay={() => run("name", teach.nameCue)}
-        />
-        <AudioStatusBadge status={teach.nameCue.status} />
+        {chartAudio ? (
+          <div className="rounded-2xl bg-paper px-3 py-2">
+            <p className="text-xs text-ink/50">Letter name · Tên chữ</p>
+            <p className="font-display text-xl text-ink" lang="vi">
+              {teach.nameCue.text}
+            </p>
+          </div>
+        ) : (
+          <>
+            <CueRow
+              label="Letter name · Tên chữ"
+              value={teach.nameCue.text}
+              active={nameActive}
+              disabled={busy}
+              onPlay={() => run("name", teach.nameCue)}
+            />
+            <AudioStatusBadge status={teach.nameCue.status} />
+          </>
+        )}
         <CueRow
           label="Đánh vần sound · Âm chữ"
           value={teach.soundCue.text}
