@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { AudioStatusBadge } from "@/components/alphabet/AudioStatusBadge";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
 import {
   cueForBlendPart,
@@ -16,12 +15,7 @@ async function playCue(cue: AlphabetCue): Promise<void> {
   });
 }
 
-function soundStatusText(cue: AlphabetCue): string {
-  if (cue.nativePath) return "Southern vowel recording · pending teacher review";
-  return "Spelling-sound recording not available yet · synthetic voice";
-}
-
-export function LetterTeachCard({ grapheme }: { grapheme: string }) {
+export function LetterTeachCard({ grapheme, plain = false }: { grapheme: string; /** No card frame, for use inside a lesson card. */ plain?: boolean }) {
   const teach = getLetterTeach(grapheme);
   const [active, setActive] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +32,7 @@ export function LetterTeachCard({ grapheme }: { grapheme: string }) {
       await playCue(cue);
     } catch {
       stopSpeaking();
-      setError("Audio didn’t play. The letter sound was not replaced with a different recording.");
+      setError("The audio didn’t play. Tap the button to try again.");
     } finally {
       setBusy(false);
       setActive(null);
@@ -60,70 +54,65 @@ export function LetterTeachCard({ grapheme }: { grapheme: string }) {
       await playCue(teach.blend.wordCue);
     } catch {
       stopSpeaking();
-      setError("Audio didn’t play. The letter sound was not replaced with a different recording.");
+      setError("The audio didn’t play. Tap the button to try again.");
     } finally {
       setBusy(false);
       setActive(null);
     }
   }
 
-  const nameActive = active === "name";
-  const soundActive = active === "sound";
-
   return (
-    <section className="ami-card mt-4 px-4 py-5" aria-live="polite">
+    <div className={plain ? "mt-2" : "ami-card mt-4 px-4 py-5"} aria-live="polite">
       <p className="text-center font-display text-6xl text-ink" lang="vi">
         {teach.letter.upper} <span className="text-ink/75">{teach.letter.lower}</span>
       </p>
 
-      <div className="mt-5 space-y-3">
-        <CueRow
-          label="Letter name · Tên chữ"
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <CueButton
+          label="Name"
+          labelVi="Tên chữ"
           value={teach.nameCue.text}
-          active={nameActive}
+          active={active === "name"}
           disabled={busy}
           onPlay={() => run("name", teach.nameCue)}
         />
-        <AudioStatusBadge status={teach.nameCue.status} />
-        <CueRow
-          label="Đánh vần sound · Âm chữ"
+        <CueButton
+          label="Sound"
+          labelVi="Đánh vần"
           value={teach.soundCue.text}
-          active={soundActive}
+          active={active === "sound"}
           disabled={busy}
           onPlay={() => run("sound", teach.soundCue)}
         />
-        <p className="text-xs text-coral-ink" role="status">
-          {soundStatusText(teach.soundCue)}
-        </p>
       </div>
 
-      <div className="mt-5 rounded-2xl bg-soft px-3 py-3">
-        <p className="text-sm text-ink" lang="vi">
-          Blend it:{" "}
-          {teach.blend.parts.map((part, index) => (
-            <span key={`${part}-${index}`}>
-              {index > 0 ? " + " : null}
-              <span className={active === part ? "rounded bg-coral/20 px-1 font-medium" : undefined}>
-                {part}
+      <button
+        type="button"
+        className="mt-2 flex w-full items-center justify-between gap-2 rounded-2xl bg-soft px-3 py-2 text-left disabled:opacity-70"
+        disabled={busy}
+        aria-label={`Play the blend ${teach.blend.word}`}
+        onClick={() => void playBlend()}
+      >
+        <span>
+          <span className="block text-xs text-ink/75">Blend · {teach.blend.meaningEn}</span>
+          <span className="text-base text-ink" lang="vi">
+            {teach.blend.parts.map((part, index) => (
+              <span key={`${part}-${index}`}>
+                {index > 0 ? " + " : null}
+                <span className={active === part ? "rounded bg-coral/25 px-1 font-medium" : undefined}>{part}</span>
               </span>
+            ))}{" "}
+            →{" "}
+            <span className={active === teach.blend.word ? "rounded bg-coral/25 px-1 font-medium" : "font-medium"}>
+              {teach.blend.word}
             </span>
-          ))}{" "}
-          →{" "}
-          <span className={active === teach.blend.word ? "rounded bg-coral/20 px-1 font-medium" : undefined}>
-            {teach.blend.word}
           </span>
-        </p>
-        <p className="mt-1 text-sm text-ink/75">Meaning: {teach.blend.meaningEn}</p>
-        <button
-          type="button"
-          className="teacher-btn-secondary mt-3"
-          disabled={busy}
-          onClick={() => void playBlend()}
-        >
-          Play the blend
-        </button>
-        <AudioStatusBadge status={teach.blend.wordCue.status} />
-      </div>
+        </span>
+        <SpeakerIcon />
+      </button>
+      {!teach.soundCue.nativePath ? (
+        <p className="mt-2 text-xs text-ink/75">The sound uses a synthetic voice.</p>
+      ) : null}
 
       {teach.letter.grapheme === "q" ? (
         <p className="mt-3 text-sm text-ink/75">
@@ -153,44 +142,52 @@ export function LetterTeachCard({ grapheme }: { grapheme: string }) {
           {error}
         </p>
       ) : null}
-    </section>
+    </div>
   );
 }
 
-function CueRow({
+function CueButton({
   label,
+  labelVi,
   value,
   active,
   disabled,
   onPlay,
 }: {
   label: string;
+  labelVi: string;
   value: string;
   active: boolean;
   disabled: boolean;
   onPlay: () => void;
 }) {
   return (
-    <div
-      className={`flex items-center justify-between gap-3 rounded-2xl px-3 py-2 ${
-        active ? "bg-coral/15 ring-2 ring-coral/40" : "bg-paper"
+    <button
+      type="button"
+      className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2 text-left ring-1 disabled:opacity-70 ${
+        active ? "bg-coral/15 ring-coral" : "bg-soft ring-transparent"
       }`}
+      disabled={disabled}
+      aria-label={`Play letter ${label.toLowerCase()} ${value}`}
+      onClick={onPlay}
     >
-      <div>
-        <p className="text-xs text-ink/75">{label}</p>
-        <p className="font-display text-xl text-ink" lang="vi">
+      <span>
+        <span className="block text-xs text-ink/75">
+          {label} · <span lang="vi">{labelVi}</span>
+        </span>
+        <span className="font-display text-xl text-ink" lang="vi">
           {value}
-        </p>
-      </div>
-      <button
-        type="button"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-coral-deep text-white disabled:opacity-50"
-        disabled={disabled}
-        aria-label={`Play ${label} ${value}`}
-        onClick={onPlay}
-      >
-        <span aria-hidden>🔊</span>
-      </button>
-    </div>
+        </span>
+      </span>
+      <SpeakerIcon />
+    </button>
+  );
+}
+
+function SpeakerIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-coral-ink" fill="currentColor" aria-hidden>
+      <path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" />
+    </svg>
   );
 }

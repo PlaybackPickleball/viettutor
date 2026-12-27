@@ -86,6 +86,11 @@ body {
     @apply teacher-btn bg-coral-deep text-paper shadow-soft hover:bg-coral-ink active:scale-[0.98];
   }
 
+  /* Audio is a tool inside a step, so it stays quieter than the step's main action. */
+  .listen-btn {
+    @apply teacher-btn bg-coral/15 px-5 py-2.5 font-semibold text-coral-ink ring-1 ring-coral/40 hover:bg-coral/25;
+  }
+
   .teacher-btn-secondary {
     @apply teacher-btn border border-[#e0d0bc] bg-paper/80 text-ink hover:bg-soft active:scale-[0.98];
   }

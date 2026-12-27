@@ -1,17 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AudioStatusBadge } from "@/components/alphabet/AudioStatusBadge";
 import { LetterTeachCard } from "@/components/alphabet/LetterTeachCard";
 import { getChartLetter } from "@/lib/alphabetFoundations/chart";
 import { BrandMark } from "@/components/BrandMark";
-import { ListenControls } from "@/components/ListenControls";
+import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonHeader, minutesLeft } from "@/components/lesson/LessonHeader";
+import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
 import { SpeakCompareAssess } from "@/components/phonics/path/SpeakCompareAssess";
-import {
-  buildAlphabetCoachCue,
-  SOUTHERN_TONE_NOTE,
-} from "@/lib/alphabetFoundations/coachHonesty";
 import type { AlphabetGroup, AlphabetStep } from "@/lib/alphabetFoundations/groups";
 import { nextAlphabetGroup } from "@/lib/alphabetFoundations/groups";
 import {
@@ -23,8 +21,8 @@ import {
 } from "@/lib/alphabetFoundations/progress";
 import { browserStore } from "@/lib/experience/store";
 import { touchAlphabetActivity } from "@/lib/experience/resume";
-import { speakVietnamese, stopSpeaking } from "@/lib/audio";
-import { alphabetNativePathForGrapheme } from "@/lib/alphabetAudio";
+import { stopSpeaking } from "@/lib/audio";
+import { forgetTabPage } from "@/lib/nav/memory";
 import { playAnswerCue } from "@/lib/sfx";
 
 type Props = { group: AlphabetGroup };
@@ -38,9 +36,9 @@ export function AlphabetGroupLessonClient({ group }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [buildPicks, setBuildPicks] = useState<string[]>([]);
   const [spoke, setSpoke] = useState(false);
-  const [skippedSpeak, setSkippedSpeak] = useState(false);
+  const [showHint, setShowHint] = useState(false);
+  const listenRef = useRef<ListenControlsHandle | null>(null);
   const [done, setDone] = useState(false);
-  const [coachCue, setCoachCue] = useState<string | null>(null);
   const [missedFlash, setMissedFlash] = useState<string[]>([]);
 
   const step: AlphabetStep | undefined = group.steps[stepIndex];
@@ -69,8 +67,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
     setSelectedId(null);
     setBuildPicks([]);
     setSpoke(false);
-    setSkippedSpeak(false);
-    setCoachCue(null);
+    setShowHint(false);
     stopSpeaking();
   }, [stepIndex, group.id]);
 
@@ -101,6 +98,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
       const store = browserStore();
       completeAlphabetGroup(store, group.id);
       touchAlphabetActivity(store, group.id, total);
+      forgetTabPage(`/alphabet/g/${group.id}`);
       setDone(true);
       return;
     }
@@ -109,22 +107,16 @@ export function AlphabetGroupLessonClient({ group }: Props) {
     persistStep(nextIndex);
   }
 
-  /** Hear / Say: one tap advances — no separate Next (no double Next). */
-  function finishHearAndAdvance() {
-    if (!heard) return;
-    advance();
-  }
-
   function onChoice(optionId: string, correctId: string, missId?: string) {
     if (solved) return;
     setSelectedId(optionId);
     const ok = optionId === correctId;
     playAnswerCue(ok ? "correct" : "retry");
     if (ok) {
-      setFeedback("Nice — that’s it.");
+      setFeedback("Nice, that’s it.");
       setSolved(true);
     } else {
-      setFeedback("Not quite — try again.");
+      setFeedback("Not quite. Try again.");
       if (missId) {
         const store = browserStore();
         recordAlphabetMiss(store, group.id, missId);
@@ -139,14 +131,14 @@ export function AlphabetGroupLessonClient({ group }: Props) {
     const formed = nextPicks.join("");
     if (formed === target) {
       setBuildPicks(nextPicks);
-      setFeedback("Built it.");
+      setFeedback("Nice, you built it.");
       setSolved(true);
       playAnswerCue("correct");
       return;
     }
     if (formed.length >= target.length) {
       setBuildPicks([]);
-      setFeedback("Not quite — clear and try again.");
+      setFeedback("Not quite. Start again.");
       playAnswerCue("retry");
       return;
     }
@@ -164,282 +156,140 @@ export function AlphabetGroupLessonClient({ group }: Props) {
   }
 
   if (done) {
-    const skippedAllSpeak =
-      group.steps.filter((s) => s.kind === "say").length > 0 &&
-      loadAlphabetFoundations(browserStore()).groups[group.id]?.spokenStepIds.length === 0;
     return (
-      <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
-        <BrandMark />
-        <p className="quiet-label mt-4">Group complete</p>
-        <h1 className="mt-1 font-display text-3xl text-ink">{group.titleEn}</h1>
-        <p className="mt-2 text-ink/75">
-          {skippedAllSpeak
-            ? "Listening and building are saved. Speaking was skipped — no speaking claim."
-            : "Solid finish — review anytime from the alphabet hub."}
+      <div className="studio-shell scene-wash animate-riseIn">
+        <LessonHeader backHref="/alphabet" backLabel="Alphabet" title="Group complete" />
+        <p className="text-ink/80">
+          You finished <span lang="vi">{group.titleEn}</span>. You can review it any time.
         </p>
         {missedFlash.length > 0 ? (
-          <p className="mt-2 text-sm text-ink/75">
-            Missed items will resurface in later recall: {missedFlash.join(", ")}.
+          <p className="mt-2 text-sm text-ink/80">
+            Worth another look: <span lang="vi">{missedFlash.join(", ")}</span>
           </p>
         ) : null}
-        <div className="mt-8 flex flex-col gap-3">
-          {next ? (
-            <Link href={`/alphabet/g/${next.id}`} className="teacher-btn-primary w-full text-center">
-              Next group · {next.titleEn}
-            </Link>
-          ) : null}
-          <Link
-            href={`/alphabet/practice/${group.id}`}
-            className="teacher-btn-secondary w-full text-center"
-          >
-            Optional name and sound practice
+        <LessonAction>
+          <Link href={next ? `/alphabet/g/${next.id}` : "/dau-thanh"} className="teacher-btn-primary w-full text-center">
+            {next ? `Next group: ${next.titleEn}` : "Next: Tones"}
           </Link>
-          <Link href="/danh-van" className="teacher-btn-secondary w-full text-center">
-            Ready to blend? Start Đánh Vần
+          <Link href={`/alphabet/practice/${group.id}`} className="text-link">
+            Practice letter names and sounds
           </Link>
-          <Link href="/alphabet" className="teacher-btn-secondary w-full text-center">
-            Back to Alphabet hub
-          </Link>
-          <Link href="/learn/u1-l01" className="text-center text-sm font-medium text-coral-ink underline">
-            Optional preview · Saigon café Xin chào
-          </Link>
-        </div>
+        </LessonAction>
       </div>
     );
   }
 
+  const isQuestion = step.kind === "choose" || step.kind === "recall";
+  const hint = isQuestion
+    ? [("vowelHintEn" in step && step.vowelHintEn) || null, step.hintEn].filter(Boolean).join(" ")
+    : null;
+
   return (
-    <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <BrandMark href="/alphabet" />
-          <p className="quiet-label mt-3">
-            Bảng chữ cái · Group {group.order}/{7}
-            {group.polished ? "" : " · pattern draft"}
-          </p>
-          <h1 className="mt-1 font-display text-2xl text-ink">{group.titleEn}</h1>
-          <p className="mt-1 text-sm text-ink/75">{group.focusEn}</p>
-        </div>
-        <Link
-          href="/alphabet"
-          className="shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-ink/75 ring-1 ring-[#e8d9c8]"
-        >
-          Exit
-        </Link>
-      </header>
+    <div className="studio-shell scene-wash">
+      <LessonHeader
+        backHref="/alphabet"
+        backLabel="Alphabet"
+        title={group.titleEn}
+        step={stepIndex + 1}
+        total={total}
+        minutesLeft={minutesLeft(group.durationMin, stepIndex, total)}
+      />
 
-      <div className="mb-4" aria-label="Lesson progress">
-        <div className="mb-1 flex justify-between text-xs text-ink/75">
-          <span>
-            Step {stepIndex + 1} of {total}
-          </span>
-          <span>~{group.durationMin} min</span>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-ink/10">
-          <div
-            className="h-full rounded-full bg-coral transition-all motion-reduce:transition-none"
-            style={{ width: `${Math.round(((stepIndex + 1) / total) * 100)}%` }}
-          />
-        </div>
-      </div>
+      <section key={step.id} className="ami-card px-4 py-4" aria-live="polite">
+        <h2 className="font-display text-lg text-ink">{step.promptEn}</h2>
 
-      <section className="ami-card px-4 py-5" aria-live="polite">
         {step.kind === "hear" ? (
           <>
-            <p className="text-sm text-ink/75">{step.promptEn}</p>
-            {step.promptVi ? (
-              <p className="mt-1 text-sm text-ink/75" lang="vi">
-                {step.promptVi}
+            {getChartLetter(step.target) ? (
+              <LetterTeachCard grapheme={step.target} plain />
+            ) : (
+              <p className="mt-3 text-center font-display text-6xl text-ink" lang="vi">
+                {step.target}
               </p>
-            ) : null}
-            <p className="mt-6 text-center font-display text-6xl text-ink" lang="vi">
-              {step.target}
-            </p>
-            {step.glossEn ? (
-              <p className="mt-2 text-center text-sm text-ink/75">{step.glossEn}</p>
-            ) : null}
-            {getChartLetter(step.target) ? <LetterTeachCard grapheme={step.target} /> : null}
-            <div className="mt-6">
-              <ListenControls
-                text={step.target}
-                nativePath={step.nativePath}
-                onListened={() => setHeard(true)}
-              />
-              <AudioStatusBadge status={step.audioStatus} />
-            </div>
-            {!heard ? (
-              <button
-                type="button"
-                className="mt-3 w-full text-sm text-ink/75 underline"
-                onClick={() => setHeard(true)}
-              >
-                Couldn’t hear · continue anyway
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className={`teacher-btn-primary mt-6 w-full ${heard ? "" : "pointer-events-none opacity-40"}`}
-              disabled={!heard}
-              onClick={finishHearAndAdvance}
-            >
-              Continue
-            </button>
-            <p className="mt-2 text-center text-xs text-ink/75">
-              One Continue after listen — no second Next.
-            </p>
+            )}
+            <ListenControls
+              ref={listenRef}
+              className="mt-3"
+              text={step.target}
+              nativePath={step.nativePath}
+              onListened={() => setHeard(true)}
+              onContinueWithoutAudio={advance}
+            />
           </>
         ) : null}
 
-        {step.kind === "choose" || step.kind === "recall" ? (
+        {isQuestion ? (
           <>
-            <p className="text-sm text-ink/75">{step.promptEn}</p>
-            {"vowelHintEn" in step && step.vowelHintEn ? (
-              <p className="mt-2 rounded-xl bg-soft px-3 py-2 text-xs text-ink/75">
-                Vowel hint: {step.vowelHintEn}
-              </p>
-            ) : null}
             {step.kind === "choose" && step.audio ? (
-              <div className="mt-4">
-                <ListenControls text={step.audio} nativePath={step.nativePath} />
-                {step.audioStatus ? <AudioStatusBadge status={step.audioStatus} /> : null}
-              </div>
+              <ListenControls
+                className="mt-3"
+                text={step.audio}
+                nativePath={step.nativePath}
+                onContinueWithoutAudio={advance}
+              />
             ) : null}
-            {step.kind === "recall" && missedFlash.length > 0 ? (
-              <p className="mt-2 text-xs text-coral-ink">
-                Reshuffling a miss when we can: {missedFlash.slice(0, 3).join(", ")}
-              </p>
-            ) : null}
-            <ul className="mt-5 space-y-2">
+            <ul className="mt-4 space-y-2">
               {(step.kind === "recall" ? recallChoices : step.choices).map((c) => (
                 <li key={c.id}>
                   <button
                     type="button"
-                    className={`w-full rounded-2xl px-4 py-3 text-left text-sm ring-1 transition ${
+                    className={`w-full rounded-2xl px-4 py-3 text-left ring-1 transition ${
                       selectedId === c.id
                         ? solved && c.id === step.correctId
-                          ? "bg-coral/15 ring-coral/40"
-                          : "bg-ink/[0.04] ring-ink/20"
+                          ? "bg-coral/15 ring-coral"
+                          : "bg-ink/[0.04] ring-ink/30"
                         : "bg-soft ring-transparent hover:bg-paper"
                     }`}
-                    onClick={() =>
-                      onChoice(
-                        c.id,
-                        step.correctId,
-                        step.kind === "choose" || step.kind === "recall"
-                          ? c.id !== step.correctId
-                            ? c.label
-                            : undefined
-                          : undefined,
-                      )
-                    }
+                    onClick={() => onChoice(c.id, step.correctId, c.id !== step.correctId ? c.label : undefined)}
                   >
-                    <span className="font-medium text-ink" lang="vi">
+                    <span className="text-lg font-medium text-ink" lang="vi">
                       {c.label}
                     </span>
-                    {c.glossEn ? (
-                      <span className="mt-0.5 block text-xs text-ink/75">{c.glossEn}</span>
+                    {solved && c.glossEn ? (
+                      <span className="ml-2 text-sm text-ink/75">{c.glossEn}</span>
                     ) : null}
                   </button>
                 </li>
               ))}
             </ul>
-            {feedback ? <p className="mt-3 text-sm text-ink/75">{feedback}</p> : null}
-            {solved ? (
-              <button type="button" className="teacher-btn-primary mt-6 w-full" onClick={advance}>
-                Next
-              </button>
-            ) : (
-              <p className="mt-4 text-xs text-ink/75">{step.hintEn}</p>
-            )}
+            {!solved ? (
+              showHint ? (
+                <p className="mt-3 rounded-2xl bg-soft px-4 py-3 text-sm text-ink/80">Hint: {hint}</p>
+              ) : (
+                <button type="button" className="text-link mt-1" onClick={() => setShowHint(true)}>
+                  Need a hint?
+                </button>
+              )
+            ) : null}
           </>
         ) : null}
 
         {step.kind === "say" ? (
           <>
-            <p className="text-sm text-ink/75">{step.promptEn}</p>
-            <p className="mt-6 text-center font-display text-5xl text-ink" lang="vi">
+            <p className="mt-3 text-center font-display text-5xl text-ink" lang="vi">
               {step.target}
             </p>
-            {step.glossEn ? (
-              <p className="mt-2 text-center text-sm text-ink/75">{step.glossEn}</p>
-            ) : null}
-            <div className="mt-4">
-              <ListenControls text={step.target} nativePath={step.nativePath} />
-              <AudioStatusBadge status={step.audioStatus} />
-            </div>
-            <div className="mt-6">
-              <SpeakCompareAssess
-                itemId={`alphabet-${group.id}-${step.id}`}
-                expectedText={step.target}
-                onPlayNative={() => {
-                  const nativePath =
-                    step.nativePath?.trim() || alphabetNativePathForGrapheme(step.target) || undefined;
-                  return speakVietnamese(step.target, {
-                    nativePath,
-                    preferNative: Boolean(nativePath),
-                  }).catch(() => {
-                    stopSpeaking();
-                  });
-                }}
-                onPracticed={() => {
-                  setSpoke(true);
-                  recordAlphabetSpeak(browserStore(), group.id, step.id, false);
-                  setCoachCue(
-                    buildAlphabetCoachCue({
-                      feedback: null,
-                      pitchVerdict: "inconclusive",
-                      audioReason: "clean",
-                      usedServerStt: false,
-                    }).cueEn,
-                  );
-                }}
-              />
-            </div>
-            <p className="mt-3 text-xs text-ink/75">{SOUTHERN_TONE_NOTE}</p>
-            {coachCue ? (
-              <p className="mt-2 rounded-xl bg-soft px-3 py-2 text-xs text-ink/75" role="status">
-                {coachCue}
-              </p>
-            ) : null}
-            <div className="mt-6 flex flex-col gap-2">
-              <button
-                type="button"
-                className={`teacher-btn-primary w-full ${spoke || skippedSpeak ? "" : "pointer-events-none opacity-40"}`}
-                disabled={!spoke && !skippedSpeak}
-                onClick={advance}
-              >
-                Continue
-              </button>
-              {!spoke ? (
-                <button
-                  type="button"
-                  title="Skip speaking"
-                  className="teacher-btn-secondary w-full"
-                  onClick={() => {
-                    setSkippedSpeak(true);
-                    recordAlphabetSpeak(browserStore(), group.id, step.id, true);
-                    setCoachCue("Speaking skipped — no pronunciation claim for this step.");
-                  }}
-                >
-                  Skip speaking
-                </button>
-              ) : null}
-            </div>
+            {step.glossEn ? <p className="mt-1 text-center text-sm text-ink/75">{step.glossEn}</p> : null}
+            <ListenControls className="my-4 justify-center" text={step.target} nativePath={step.nativePath} />
+            <SpeakCompareAssess
+              itemId={`alphabet-${group.id}-${step.id}`}
+              expectedText={step.target}
+              onPracticed={() => {
+                setSpoke(true);
+                recordAlphabetSpeak(browserStore(), group.id, step.id, false);
+              }}
+            />
           </>
         ) : null}
 
         {step.kind === "build" ? (
           <>
-            <p className="text-sm text-ink/75">{step.promptEn}</p>
-            <p className="mt-4 text-center font-display text-4xl text-ink" lang="vi">
+            <p className="mt-3 text-center font-display text-4xl text-ink" lang="vi">
               {buildPicks.join("") || "·"}
             </p>
             <p className="mt-1 text-center text-sm text-ink/75">{step.glossEn}</p>
-            <div className="mt-4">
-              <ListenControls text={step.target} nativePath={step.nativePath} />
-              <AudioStatusBadge status={step.audioStatus} />
-            </div>
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <ListenControls className="mt-3 justify-center" text={step.target} nativePath={step.nativePath} />
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
               {step.tiles.map((tile, i) => (
                 <button
                   key={`${tile}-${i}`}
@@ -452,65 +302,63 @@ export function AlphabetGroupLessonClient({ group }: Props) {
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              className="mt-3 w-full text-sm text-ink/75 underline"
-              onClick={() => {
-                setBuildPicks([]);
-                setFeedback(null);
-                setSolved(false);
-              }}
-            >
-              Clear
-            </button>
-            {feedback ? <p className="mt-3 text-sm text-ink/75">{feedback}</p> : null}
-            {step.tonePreview ? (
-              <div className="mt-5 rounded-2xl bg-soft px-3 py-3">
-                <p className="text-xs text-ink/75">Tone preview</p>
-                <p className="mt-1 font-display text-xl text-ink" lang="vi">
-                  {step.tonePreview.base} → {step.tonePreview.toned}
-                </p>
-                <p className="mt-1 text-xs text-ink/75">{step.tonePreview.tipEn}</p>
-                <ListenControls
-                  text={step.tonePreview.toned}
-                  nativePath={step.tonePreview.nativePath}
-                />
-                <AudioStatusBadge status={step.tonePreview.audioStatus} />
-              </div>
-            ) : null}
-            {solved ? (
-              <button type="button" className="teacher-btn-primary mt-6 w-full" onClick={advance}>
-                Next
+            {buildPicks.length > 0 && !solved ? (
+              <button type="button" className="text-link mt-1 w-full" onClick={() => setBuildPicks([])}>
+                Clear
               </button>
             ) : null}
+            {solved && step.tonePreview ? (
+              <div className="mt-4 rounded-2xl bg-soft px-3 py-3">
+                <p className="font-display text-xl text-ink" lang="vi">
+                  {step.tonePreview.base} → {step.tonePreview.toned}
+                </p>
+                <p className="my-2 text-sm text-ink/80">{step.tonePreview.tipEn}</p>
+                <ListenControls text={step.tonePreview.toned} nativePath={step.tonePreview.nativePath} />
+              </div>
+            ) : null}
           </>
         ) : null}
 
-        {step.kind === "scene" ? (
-          <>
-            <p className="quiet-label">{step.promptEn}</p>
-            {step.promptVi ? (
-              <p className="mt-1 text-sm text-ink/75" lang="vi">
-                {step.promptVi}
-              </p>
-            ) : null}
-            <p className="mt-4 font-display text-2xl text-ink">{step.captionEn}</p>
-            <button type="button" className="teacher-btn-primary mt-8 w-full" onClick={advance}>
-              Continue
-            </button>
-          </>
+        {step.kind === "scene" ? <p className="mt-3 text-lg text-ink">{step.captionEn}</p> : null}
+
+        {feedback ? (
+          <p className="mt-3 text-sm font-medium text-ink" role="status">
+            {feedback}
+          </p>
         ) : null}
+        {"audioStatus" in step && step.audioStatus ? <AudioStatusBadge status={step.audioStatus} /> : null}
       </section>
 
-      {group.singBonus && group.singBonus.nativePath && stepIndex === total - 1 ? (
-        <p className="mt-4 text-center text-xs text-ink/75">
-          Sing bonus available after this step when audio plays — {group.singBonus.titleEn}.
-        </p>
-      ) : null}
-
-      <p className="mt-6 text-center text-xs text-ink/75">
-        No timers · no lives · no leaderboards · keyboard OK · mic optional
-      </p>
+      <LessonAction>
+        {step.kind === "hear" ? (
+          <button
+            type="button"
+            className="teacher-btn-primary w-full"
+            onClick={() => (heard ? advance() : void listenRef.current?.play(false))}
+          >
+            {heard ? "Continue" : "Listen first"}
+          </button>
+        ) : step.kind === "say" && !spoke ? (
+          <button
+            type="button"
+            className="teacher-btn-secondary w-full"
+            onClick={() => {
+              recordAlphabetSpeak(browserStore(), group.id, step.id, true);
+              advance();
+            }}
+          >
+            Skip speaking
+          </button>
+        ) : isQuestion || step.kind === "build" ? (
+          <button type="button" className="teacher-btn-primary w-full" disabled={!solved} onClick={advance}>
+            Next
+          </button>
+        ) : (
+          <button type="button" className="teacher-btn-primary w-full" onClick={advance}>
+            Continue
+          </button>
+        )}
+      </LessonAction>
     </div>
   );
 }

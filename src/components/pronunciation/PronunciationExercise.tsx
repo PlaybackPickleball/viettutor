@@ -40,6 +40,8 @@ type Props = {
   onCompleted?: (assessment: CoachToneAssessment) => void;
   /** Optional skip mic — parent can also render Skip speaking. */
   onSkipSpeaking?: () => void;
+  /** Off when the screen around it already shows the word. */
+  showWritten?: boolean;
   showSkipSpeaking?: boolean;
 };
 
@@ -62,6 +64,7 @@ export function PronunciationExercise({
   allowMockPreview = false,
   onCompleted,
   onSkipSpeaking,
+  showWritten = true,
   showSkipSpeaking = false,
 }: Props) {
   const card = getToneCard(toneId);
@@ -302,14 +305,14 @@ export function PronunciationExercise({
     {
       path: referencePath,
       color: accent,
-      label: "Reference (template)",
+      label: "Model tone",
     },
     ...(assessment.learnerPath
       ? [
           {
             path: assessment.learnerPath,
             color: "#3d2e24",
-            label: "Your voice (measured)",
+            label: "Your voice",
           },
         ]
       : []),
@@ -318,21 +321,22 @@ export function PronunciationExercise({
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="quiet-label">Pronunciation coach</p>
+        <p className="quiet-label">Say it</p>
         <span className="text-xs uppercase tracking-wider text-ink/75">
           {screen === "listen" ? "1 · Listen" : screen === "record" ? "2 · Record" : "3 · Results"}
         </span>
       </div>
 
-      <p className="font-hand text-center text-5xl text-ink" lang="vi">
-        {display}
-      </p>
+      {showWritten ? (
+        <p className="font-hand text-center text-5xl text-ink" lang="vi">
+          {display}
+        </p>
+      ) : null}
 
       {screen === "listen" ? (
         <div className="space-y-3 animate-riseIn">
           <p className="text-center text-sm text-ink/75">
-            Listen to the teacher, then record your take. Feedback is a local pitch heuristic — never
-            a fake score.
+            Listen, then record yourself and compare the two.
           </p>
           <ListenControls
             ref={listenRef}
@@ -357,7 +361,7 @@ export function PronunciationExercise({
             </p>
           ) : listened ? (
             <p className="text-center text-xs text-ink/75" aria-live="polite">
-              Mic ready — tap Record when you are set. Skip speaking below if you cannot use a mic.
+              Tap Record when you’re ready.
             </p>
           ) : null}
           <button
@@ -391,7 +395,7 @@ export function PronunciationExercise({
       {screen === "record" ? (
         <div className="space-y-3 animate-riseIn">
           <p className="text-center text-sm text-ink/75">
-            Speak once, then pause — recording stops after ~1.6s of silence.
+            Speak once, then pause.
           </p>
           <p className="text-center text-xs font-medium text-coral-ink" aria-live="polite">
             {recording ? "Recording…" : "Starting mic…"}
@@ -427,7 +431,7 @@ export function PronunciationExercise({
                 />
               ))}
             </div>
-            <p className="text-xs text-ink/75">Level meter · auto-stop on silence</p>
+            <p className="text-xs text-ink/75">Stops by itself when you pause</p>
           </div>
           <button
             type="button"
@@ -456,10 +460,10 @@ export function PronunciationExercise({
               {analyzing
                 ? "Analyzing…"
                 : assessment.verdict === "plausible"
-                  ? "Contour plausible"
+                  ? "Close to the model"
                   : assessment.verdict === "unlikely"
-                    ? "Contour off-target"
-                    : "Unclear — retry"}
+                    ? "Different from the model"
+                    : "Not clear enough. Try again"}
             </span>
           </div>
 
@@ -472,8 +476,7 @@ export function PronunciationExercise({
           <p className="text-sm leading-relaxed text-ink">{assessment.tip}</p>
 
           <p className="text-xs text-ink/75">
-            Local pitch heuristic only — not a proprietary pronunciation score. Tone score: null ·
-            Phonetic: null.
+            This compares the shape of your voice with the model. It isn’t a pronunciation score.
           </p>
 
           {error ? <p className="text-sm text-coral-ink">{error}</p> : null}
@@ -496,7 +499,7 @@ export function PronunciationExercise({
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <button type="button" className="teacher-btn-primary flex-1" onClick={() => retry()}>
-              {needsRetry ? "Retry (no grade yet)" : "Retry"}
+              {needsRetry ? "Try again" : "Retry"}
             </button>
             <button
               type="button"

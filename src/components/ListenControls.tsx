@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { alphabetNativePathForGrapheme } from "@/lib/alphabetAudio";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
 
@@ -10,6 +10,8 @@ type Props = {
   /** Verified native file under /public when available; 404 → TTS placeholder. */
   nativePath?: string | null;
   onListened?: () => void;
+  /** Offered only after a failure. The caller moves on without recording success. */
+  onContinueWithoutAudio?: () => void;
   /** Single speaker button for dense lists (tone rows, compare pairs). */
   compact?: boolean;
   className?: string;
@@ -20,37 +22,63 @@ export type ListenControlsHandle = {
   play: (slow?: boolean) => Promise<void>;
 };
 
+/** Only one player sounds at a time, so starting one resets the other. */
+let resetActive: (() => void) | null = null;
+
 export const ListenControls = forwardRef<ListenControlsHandle, Props>(
   function ListenControls(
-    { text, phoneticHint, nativePath, onListened, compact = false, className },
+    { text, phoneticHint, nativePath, onListened, onContinueWithoutAudio, compact = false, className },
     ref,
   ) {
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [playing, setPlaying] = useState<"normal" | "slow" | null>(null);
+    const [failed, setFailed] = useState(false);
+    const [played, setPlayed] = useState(false);
+    const runId = useRef(0);
+    const lastSlow = useRef(false);
     const resolvedNative =
       nativePath?.trim() || alphabetNativePathForGrapheme(text) || null;
     const playLatest = useRef<(slow?: boolean) => Promise<void>>(async () => undefined);
+    const resetRef = useRef(() => {
+      runId.current += 1;
+      setPlaying(null);
+    });
+
+    useEffect(() => {
+      const reset = resetRef.current;
+      return () => {
+        if (resetActive === reset) resetActive = null;
+      };
+    }, []);
 
     async function play(slow = false) {
-      setError(null);
-      setBusy(true);
+      if (resetActive && resetActive !== resetRef.current) resetActive();
+      resetActive = resetRef.current;
+      const run = ++runId.current;
+      lastSlow.current = slow;
+      setFailed(false);
+      setPlaying(slow ? "slow" : "normal");
       try {
-        // Do not race the full playback against a short timeout — that used to
-        // call stopSpeaking() mid-utterance for 2-letter syllables / slower TTS.
         await speakVietnamese(text, {
           slow,
           phoneticHint,
           nativePath: resolvedNative ?? undefined,
           preferNative: Boolean(resolvedNative),
         });
+        if (run !== runId.current) return;
+        setPlayed(true);
         onListened?.();
       } catch {
+        if (run !== runId.current) return;
         stopSpeaking();
-        // Never mark "heard" on failure — show retry instead.
-        setError("Audio didn’t play. Retry when you’re ready — we won’t mark this as heard.");
+        setFailed(true);
       } finally {
-        setBusy(false);
+        if (run === runId.current) setPlaying(null);
       }
+    }
+
+    function stop() {
+      resetRef.current();
+      stopSpeaking();
     }
 
     playLatest.current = play;
@@ -62,54 +90,90 @@ export const ListenControls = forwardRef<ListenControlsHandle, Props>(
       return (
         <button
           type="button"
-          className={`inline-flex h-9 w-9 items-center justify-center rounded-full bg-paper/80 text-coral-ink shadow-sm ring-1 ring-[#e8d9c8] disabled:opacity-50 ${className ?? ""}`}
-          disabled={busy}
-          aria-label={`Play ${text}`}
+          className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-paper text-coral-ink shadow-sm ring-1 disabled:opacity-50 ${
+            failed ? "ring-2 ring-coral-deep" : "ring-[#e8d9c8]"
+          } ${className ?? ""}`}
+          disabled={playing !== null}
+          aria-label={failed ? `Audio didn’t play. Retry ${text}` : `Play ${text}`}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
             void play(false);
           }}
         >
-          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
-            <path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" />
-          </svg>
+          {failed ? <RetryIcon /> : <SpeakerIcon />}
         </button>
       );
     }
 
-    return (
-      <div className={`flex flex-col gap-3 ${className ?? ""}`}>
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            className="teacher-btn-primary min-w-[9rem]"
-            disabled={busy}
-            onClick={() => play(false)}
-          >
-            {busy ? "Playing…" : error ? "Retry" : "Listen"}
-          </button>
-          <button
-            type="button"
-            className="teacher-btn-secondary"
-            disabled={busy}
-            onClick={() => play(true)}
-          >
-            Slow
-          </button>
-          <button type="button" className="teacher-btn-secondary" onClick={() => stopSpeaking()}>
-            Stop
-          </button>
+    if (failed) {
+      return (
+        <div className={`rounded-2xl bg-coral/10 px-4 py-3 ${className ?? ""}`} role="alert">
+          <p className="text-sm font-medium text-ink">The audio didn’t play.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className="listen-btn" onClick={() => void play(lastSlow.current)}>
+              <RetryIcon />
+              Retry
+            </button>
+            {onContinueWithoutAudio ? (
+              <button
+                type="button"
+                className="teacher-btn-secondary px-4 py-2 text-sm"
+                onClick={() => {
+                  stop();
+                  onContinueWithoutAudio();
+                }}
+              >
+                Continue without audio
+              </button>
+            ) : null}
+          </div>
         </div>
-        <p className="text-xs text-ink/75">
-          Plays a Southern recording when one is available. Otherwise it uses a synthetic voice.
-        </p>
-        {error ? (
-          <p className="text-sm text-coral-ink" role="alert">
-            {error}
-          </p>
-        ) : null}
+      );
+    }
+
+    return (
+      <div className={`flex flex-wrap gap-2 ${className ?? ""}`}>
+        <button
+          type="button"
+          className="listen-btn min-w-[8.5rem]"
+          onClick={() => (playing === "normal" ? stop() : void play(false))}
+        >
+          {playing === "normal" ? <StopIcon /> : <SpeakerIcon />}
+          {playing === "normal" ? "Stop" : played ? "Replay" : "Listen"}
+        </button>
+        <button
+          type="button"
+          className="teacher-btn-secondary px-4 py-2 text-sm"
+          onClick={() => (playing === "slow" ? stop() : void play(true))}
+        >
+          {playing === "slow" ? "Stop" : "Slow"}
+        </button>
       </div>
     );
   },
 );
+
+function SpeakerIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
+      <path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" />
+    </svg>
+  );
+}
+
+function StopIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+    </svg>
+  );
+}
+
+function RetryIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden>
+      <path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

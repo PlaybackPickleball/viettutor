@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { LetterTraceCanvas } from "@/components/LetterTraceCanvas";
 import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
 import { StrokeDemo } from "@/components/StrokeDemo";
-import { SpeakCompareAssess } from "@/components/phonics/path/SpeakCompareAssess";
+import { LessonAction } from "@/components/lesson/LessonAction";
 import { PronunciationExercise } from "@/components/pronunciation/PronunciationExercise";
 import { SyllableBuilder } from "@/components/phonics/SyllableBuilder";
 import { WordArt } from "@/components/phonics/WordArt";
@@ -12,10 +12,9 @@ import { WordGloss } from "@/components/phonics/WordGloss";
 import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
 import { ViDiacriticHelper } from "@/components/vi/ViDiacriticHelper";
 import { alphabetNativePathForGrapheme } from "@/lib/alphabetAudio";
-import { speakVietnamese, stopSpeaking } from "@/lib/audio";
+import { stopSpeaking } from "@/lib/audio";
 import { detectToneId } from "@/lib/phonics/engine";
 import {
-  EXERCISE_TYPE_LABEL,
   STEP_ROLE_LABEL,
   getAudioAsset,
   resolveStepRole,
@@ -23,7 +22,6 @@ import {
   type PathExercise,
 } from "@/lib/phonics/learningPath";
 import { resolveWordArt } from "@/lib/phonics/wordArt";
-import { PRONUNCIATION_COACH_OPT_IN } from "@/lib/pronunciation/coachTypes";
 import { playAnswerCue } from "@/lib/sfx";
 import { gradeTypedVi } from "@/lib/vocabulary/mastery/typing";
 
@@ -45,39 +43,54 @@ function stableShuffle(options: ExerciseOption[], seedText: string): ExerciseOpt
   return copy;
 }
 
+export type ExerciseOutcome = "correct" | "wrong" | "ungraded";
+
 type Props = {
   exercise: PathExercise;
-  index: number;
-  total: number;
-  onResult: (correct: boolean) => void;
+  /** "ungraded" moves the lesson on without counting as a success. */
+  onResult: (outcome: ExerciseOutcome) => void;
   onContinue: () => void;
 };
 
-export function PathExerciseView({ exercise, index, total, onResult, onContinue }: Props) {
+const CHOICE_TYPES = new Set([
+  "listen-choose",
+  "tone-detective",
+  "sound-match",
+  "missing-component",
+  "review-challenge",
+]);
+
+function sameText(a: string, b: string): boolean {
+  const clean = (t: string) => t.normalize("NFC").toLocaleLowerCase("vi").replace(/[.…?!]/g, "").trim();
+  return clean(a) === clean(b);
+}
+
+/** A listening question: the answer must not be readable on screen first. */
+export function hearsBeforeReading(exercise: PathExercise): boolean {
+  return Boolean(exercise.audioUtterance) && (CHOICE_TYPES.has(exercise.type) || exercise.type === "listen-type");
+}
+
+export function PathExerciseView({ exercise, onResult, onContinue }: Props) {
   const listenRef = useRef<ListenControlsHandle | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [solved, setSolved] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const [buildReady, setBuildReady] = useState(false);
   const [heard, setHeard] = useState(false);
+  const [practiced, setPracticed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
-  const [readingPractice, setReadingPractice] = useState(false);
-  const blindCheck =
-    exercise.stepRole === "recognize" ||
-    exercise.stepRole === "recall" ||
-    exercise.type === "listen-choose" ||
-    exercise.type === "listen-type";
-  const canAnswer = heard || readingPractice || !blindCheck;
+
+  const audioText = exercise.audioUtterance;
+  const isChoice = CHOICE_TYPES.has(exercise.type);
+  const listeningCheck = hearsBeforeReading(exercise);
+  const canAnswer = heard || !listeningCheck;
   const choiceOptions = useMemo(
     () => (exercise.options ? stableShuffle(exercise.options, exercise.id) : []),
     [exercise.id, exercise.options],
   );
 
-  const stepRole = resolveStepRole(exercise);
   const asset = exercise.audioAssetId ? getAudioAsset(exercise.audioAssetId) : undefined;
-  const audioText = exercise.audioUtterance;
   const alphabetPath = audioText ? alphabetNativePathForGrapheme(audioText) : null;
   const nativePath =
     asset?.status === "native" && asset.nativePath
@@ -87,299 +100,143 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
         : // Still try placeholder nativePath if present; 404 falls through to TTS.
           asset?.nativePath;
 
-  async function playAudio(slow = false) {
-    if (!audioText && !nativePath) return;
-    try {
-      await speakVietnamese(audioText || asset?.utterance || "", {
-        slow,
-        nativePath,
-        preferNative: Boolean(nativePath),
-      });
-    } catch {
-      /* TTS optional — never invent a silent verified take */
-    }
-  }
+  // The written prompt can name the answer, so keep it back until the learner has answered.
+  const correctLabel = exercise.options?.find((o) => o.id === exercise.correctOptionId)?.label;
+  const promptNamesAnswer =
+    exercise.type === "listen-type" ||
+    (listeningCheck &&
+      correctLabel !== undefined &&
+      sameText(correctLabel.split(" · ")[0] ?? correctLabel, audioText ?? ""));
+  const hidePrompt = promptNamesAnswer && !solved;
 
-  function judgeChoice(optionId: string) {
-    if (solved) return;
-    if (!canAnswer) {
-      setFeedback("Listen first, or choose reading practice.");
-      return;
-    }
-    setSelectedId(optionId);
-    const ok = optionId === exercise.correctOptionId;
-    onResult(ok);
-    playAnswerCue(ok ? "correct" : "retry");
-    if (ok) {
-      setFeedback("Nice — that’s it.");
-      setSolved(true);
-      setShowHint(false);
-    } else {
-      setFeedback("Not quite — try again.");
-      setShowHint(true);
-    }
-  }
-
-  function finishUngraded(message: string) {
-    if (solved) return;
-    onResult(true);
-    setSolved(true);
-    setFeedback(message);
-  }
-
-  /** Hear / Say: one tap advances — no separate Next. */
-  function finishAndAdvance(message?: string) {
-    if (solved) return;
-    onResult(true);
-    setSolved(true);
-    if (message) setFeedback(message);
+  function moveOn() {
     stopSpeaking();
     onContinue();
   }
 
-  const choiceTypes = new Set([
-    "listen-choose",
-    "tone-detective",
-    "sound-match",
-    "missing-component",
-    "review-challenge",
-  ]);
+  function moveOnUngraded() {
+    if (!solved) onResult("ungraded");
+    moveOn();
+  }
 
-  // One playback surface: Hear/Recall use ListenControls; Say uses PronunciationExercise.
-  // Do not also show Play audio / Slow here for those types (duplicate Slow was a QA bug).
-  const showListenReplay =
-    Boolean(audioText) &&
-    exercise.type !== "build-syllable" &&
-    exercise.type !== "hear-sound" &&
-    exercise.type !== "listen-type" &&
-    exercise.type !== "speak-compare";
+  function judgeChoice(optionId: string) {
+    if (solved || !canAnswer) return;
+    setSelectedId(optionId);
+    const ok = optionId === exercise.correctOptionId;
+    onResult(ok ? "correct" : "wrong");
+    playAnswerCue(ok ? "correct" : "retry");
+    setFeedback(ok ? "Nice, that’s it." : "Not quite. Try again.");
+    if (ok) setSolved(true);
+  }
 
   function checkTypedRecall() {
-    if (solved) return;
-    const expected = exercise.targetWritten || exercise.audioUtterance || "";
-    const grade = gradeTypedVi(typed, expected);
+    if (solved || !typed.trim()) return;
+    const grade = gradeTypedVi(typed, exercise.targetWritten || audioText || "");
+    onResult(grade.ok ? "correct" : "wrong");
     if (grade.ok) {
-      onResult(true);
       setSolved(true);
-      setShowHint(false);
-      setFeedback("Correct — recalled from listening.");
+      setFeedback("Correct. You wrote what you heard.");
       playAnswerCue("correct");
       return;
     }
-    onResult(false);
-    setShowHint(true);
     setFeedback(grade.hint);
-    // Soft diacritic hint — keep visual feedback, skip retry tap.
-    if (grade.reason !== "wrong_diacritics") {
-      playAnswerCue("retry");
-    }
+    // A wrong mark keeps its visual hint without the retry sound.
+    if (grade.reason !== "wrong_diacritics") playAnswerCue("retry");
   }
 
+  function revealAnswer() {
+    onResult("ungraded");
+    setRevealed(true);
+    setSolved(true);
+    setTyped(exercise.targetWritten || audioText || "");
+    setFeedback("Here’s the answer. You’ll see this again in review.");
+  }
+
+  const word = exercise.targetWritten;
+  const showWord =
+    Boolean(word) && ["hear-sound", "speak-compare", "read-without-help"].includes(exercise.type);
+  const showMeaning = exercise.type !== "read-without-help" || revealed;
+
   return (
-    <div className="animate-riseIn space-y-4">
-      <div className="flex items-center justify-between gap-2 text-xs text-ink/75">
-        <span>
-          {index + 1} / {total} · {STEP_ROLE_LABEL[stepRole]} · {EXERCISE_TYPE_LABEL[exercise.type]}
-        </span>
-        <div className="mx-3 h-1.5 flex-1 overflow-hidden rounded-full bg-ink/10">
-          <div
-            className="h-full rounded-full bg-coral transition-all"
-            style={{ width: `${((index + (solved ? 1 : 0)) / total) * 100}%` }}
-          />
+    <div className="flex flex-1 animate-riseIn flex-col">
+      <div className="space-y-4">
+        <div>
+          <p className="text-sm font-medium text-ink/75">{STEP_ROLE_LABEL[resolveStepRole(exercise)]}</p>
+          <h2 className="mt-0.5 font-display text-xl text-ink">
+            {hidePrompt
+              ? exercise.type === "listen-type"
+                ? "Type what you hear."
+                : "Which one did you hear?"
+              : exercise.promptEn}
+          </h2>
         </div>
-      </div>
 
-      <p className="font-display text-xl text-ink">
-        {blindCheck && !solved && !showHint
-          ? exercise.type === "listen-type"
-            ? "Type what you hear."
-            : "Which one did you hear?"
-          : exercise.promptEn}
-      </p>
-      {exercise.promptVi && !(blindCheck && !solved && !showHint) ? (
-        <p className="text-sm text-ink/75" lang="vi">
-          {exercise.promptVi}
-        </p>
-      ) : null}
-      {readingPractice ? (
-        <p className="text-sm text-ink/75" role="status">
-          Reading practice — sound was unavailable.
-        </p>
-      ) : null}
-
-      {exercise.type === "hear-sound" && audioText ? (
-        <div className="space-y-3">
-          {exercise.targetWritten ? (
+        {showWord && word ? (
+          resolveWordArt(word) ? (
+            <WordGloss
+              vi={word}
+              en={showMeaning ? exercise.targetGlossEn : undefined}
+              size="lg"
+              viClassName="font-hand text-5xl text-ink"
+              enClassName="text-sm text-ink/75"
+            />
+          ) : (
             <p className="text-center">
-              <span className="font-hand text-6xl text-ink" lang="vi">
-                {exercise.targetWritten}
+              <span className="font-hand text-5xl text-ink" lang="vi">
+                {word}
               </span>
-              {exercise.targetGlossEn ? (
-                <span className="mt-1 block text-sm text-ink/75" lang="en">
-                  {exercise.targetGlossEn}
-                </span>
+              {showMeaning && exercise.targetGlossEn ? (
+                <span className="mt-1 block text-sm text-ink/75">{exercise.targetGlossEn}</span>
               ) : null}
             </p>
-          ) : null}
+          )
+        ) : null}
+
+        {audioText && exercise.type !== "build-syllable" && exercise.type !== "speak-compare" ? (
           <ListenControls
             ref={listenRef}
             text={audioText}
             nativePath={nativePath}
             onListened={() => setHeard(true)}
+            onContinueWithoutAudio={moveOnUngraded}
           />
-          {!solved ? (
-            <button
-              type="button"
-              className="teacher-btn-primary w-full"
-              onClick={() => {
-                if (!heard) {
-                  // Same playback path as the Listen button — not a disabled dead control.
-                  void listenRef.current?.play(false);
-                  return;
-                }
-                finishAndAdvance();
-              }}
-            >
-              {heard ? "Continue → Recognize" : "Listen first"}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+        ) : null}
 
-      {showListenReplay ? (
-        <div className="space-y-2">
-          <ListenControls
-            text={audioText || ""}
-            nativePath={nativePath}
-            onListened={() => setHeard(true)}
+        {listeningCheck && !heard && !solved ? (
+          <p className="text-sm text-ink/75">Listen, then answer.</p>
+        ) : null}
+
+        {exercise.type === "build-syllable" && exercise.buildSteps ? (
+          <SyllableBuilder
+            steps={exercise.buildSteps}
+            target={exercise.targetWritten}
+            meaningEn={exercise.targetGlossEn}
+            onComplete={() => setPracticed(true)}
+            onContinueWithoutAudio={moveOnUngraded}
           />
-          {blindCheck && !heard && !readingPractice && !solved ? (
-            <button
-              type="button"
-              className="teacher-btn-secondary w-full"
-              onClick={() => setReadingPractice(true)}
-            >
-              Sound unavailable · reading practice
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+        ) : null}
 
-      {exercise.type === "build-syllable" && exercise.buildSteps ? (
-        <SyllableBuilder
-          steps={exercise.buildSteps}
-          target={exercise.targetWritten}
-          meaningEn={exercise.targetGlossEn}
-          onAttempt={() => undefined}
-          onComplete={() => {
-            setBuildReady(true);
-          }}
-        />
-      ) : null}
-
-      {exercise.type === "build-syllable" && buildReady && !solved ? (
-        <button
-          type="button"
-          className="teacher-btn-primary w-full"
-          onClick={() => {
-            onResult(true);
-            setSolved(true);
-            setFeedback("Syllable built — stamped.");
-          }}
-        >
-          Continue
-        </button>
-      ) : null}
-
-      {exercise.type === "speak-compare" ? (
-        <div className="space-y-3">
-          {exercise.targetWritten ? (
-            resolveWordArt(exercise.targetWritten) ? (
-              <WordGloss
-                vi={exercise.targetWritten}
-                en={exercise.targetGlossEn}
-                size="lg"
-                viClassName="font-hand text-5xl text-ink"
-                enClassName="text-sm text-ink/75"
-              />
-            ) : (
-              <p className="text-center">
-                <span className="font-hand text-5xl text-ink" lang="vi">
-                  {exercise.targetWritten}
-                </span>
-                {exercise.targetGlossEn ? (
-                  <span className="mt-1 block text-sm text-ink/75" lang="en">
-                    {exercise.targetGlossEn}
-                  </span>
-                ) : null}
-              </p>
-            )
-          ) : null}
-          {PRONUNCIATION_COACH_OPT_IN ? (
-            <PronunciationExercise
-              toneId={detectToneId(
-                exercise.targetWritten || exercise.audioUtterance || "ma",
-              )}
-              dialect="southern"
-              utterance={exercise.audioUtterance || exercise.targetWritten || ""}
-              written={exercise.targetWritten || undefined}
-              onCompleted={() => {
-                if (!solved) {
-                  finishAndAdvance();
-                }
-              }}
-            />
-          ) : (
-            <SpeakCompareAssess
-              itemId={exercise.id}
-              expectedText={exercise.targetWritten || exercise.audioUtterance || ""}
-              onPlayNative={() => void playAudio(false)}
-              onPracticed={() => {
-                if (!solved) {
-                  finishAndAdvance();
-                }
-              }}
-            />
-          )}
-          {!solved ? (
-            <button
-              type="button"
-              className="teacher-btn-secondary w-full"
-              title="Continue to Recall without recording credit"
-              onClick={() => finishAndAdvance()}
-            >
-              Skip speaking
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-
-      {exercise.type === "listen-type" ? (
-        <div className="space-y-3">
-          <ListenControls
-            text={audioText || exercise.targetWritten || ""}
-            nativePath={nativePath}
-            onListened={() => setHeard(true)}
+        {exercise.type === "speak-compare" ? (
+          <PronunciationExercise
+            toneId={detectToneId(word || audioText || "ma")}
+            dialect="southern"
+            utterance={audioText || word || ""}
+            written={word || undefined}
+            showWritten={false}
+            onCompleted={() => setPracticed(true)}
           />
-          {!heard && !readingPractice && !solved ? (
-            <button
-              type="button"
-              className="teacher-btn-secondary w-full"
-              onClick={() => setReadingPractice(true)}
-            >
-              Sound unavailable · reading practice
-            </button>
-          ) : null}
-          <p className="text-sm text-ink/75">
-            Type what you heard — the answer stays hidden until you check.
-          </p>
-          <div className="flex items-center justify-between gap-2">
-            <span className="quiet-label">Your answer</span>
-            <KeyboardSetupLink />
-          </div>
-          <label className="block">
-            <span className="sr-only">Your answer</span>
+        ) : null}
+
+        {exercise.type === "listen-type" ? (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor={`${exercise.id}-answer`} className="quiet-label">
+                Your answer
+              </label>
+              <KeyboardSetupLink />
+            </div>
             <input
+              id={`${exercise.id}-answer`}
               type="text"
               inputMode="text"
               lang="vi"
@@ -387,213 +244,138 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
               autoCorrect="off"
               spellCheck={false}
               value={typed}
-              disabled={(!heard && !revealed && !readingPractice) || solved}
+              disabled={!heard || solved}
               onChange={(e) => setTyped(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) checkTypedRecall();
               }}
-              placeholder={heard ? "Type with diacritics…" : "Listen first…"}
-              className="mt-2 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 font-hand text-3xl text-ink outline-none ring-coral/40 focus:ring-2"
+              placeholder={heard ? "Type with marks…" : "Listen first…"}
+              className="w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 font-hand text-3xl text-ink outline-none ring-coral/40 focus:ring-2"
             />
-          </label>
-          <ViDiacriticHelper
-            disabled={(!heard && !revealed && !readingPractice) || solved}
-            onInsert={(ch) => setTyped((t) => t + ch)}
-          />
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="teacher-btn-primary flex-1"
-              disabled={(!heard && !readingPractice) || !typed.trim() || solved}
-              onClick={checkTypedRecall}
-            >
-              Check
-            </button>
-            {!solved ? (
-              <button
-                type="button"
-                className="teacher-btn-secondary text-sm"
-                onClick={() => {
-                  setRevealed(true);
-                  setTyped(exercise.targetWritten || exercise.audioUtterance || "");
-                  setShowHint(true);
-                }}
-              >
-                Reveal
+            <ViDiacriticHelper
+              disabled={!heard || solved}
+              onInsert={(ch) => setTyped((t) => t + ch)}
+            />
+          </div>
+        ) : null}
+
+        {exercise.type === "write-trace" && exercise.traceGrapheme ? (
+          <div className="space-y-3">
+            {(exercise.traceStrokes?.length ?? 0) > 0 ? (
+              <StrokeDemo strokes={exercise.traceStrokes!} grapheme={exercise.traceGrapheme} autoPlay />
+            ) : null}
+            <LetterTraceCanvas
+              strokes={exercise.traceStrokes ?? []}
+              grapheme={exercise.traceGrapheme}
+              praiseMode="unrecognized"
+              idleHint="Trace over the letter. This is practice and isn’t scored."
+              onTraceComplete={() => setPracticed(true)}
+            />
+          </div>
+        ) : null}
+
+        {exercise.type === "read-without-help" && !revealed ? (
+          <button type="button" className="teacher-btn-secondary w-full" onClick={() => setRevealed(true)}>
+            Reveal meaning
+          </button>
+        ) : null}
+
+        {isChoice && choiceOptions.length ? (
+          <div className="grid grid-cols-2 gap-2">
+            {choiceOptions.map((opt) => {
+              const art = resolveWordArt(opt.label);
+              const selected = selectedId === opt.id;
+              const correctPick = solved && opt.id === exercise.correctOptionId;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={solved || !canAnswer}
+                  aria-pressed={selected}
+                  className={`ami-card flex flex-col items-center px-3 py-4 text-center transition disabled:opacity-60 ${
+                    selected || correctPick
+                      ? "border-coral bg-coral/15 ring-2 ring-coral disabled:opacity-100"
+                      : "hover:bg-paper hover:ring-1 hover:ring-coral/30"
+                  }`}
+                  onClick={() => judgeChoice(opt.id)}
+                >
+                  <span className="font-hand text-2xl text-ink" lang="vi">
+                    {opt.label}
+                  </span>
+                  {art && solved ? (
+                    <WordArt artId={art.artId} kind={art.kind} alt={art.alt} size="sm" className="mt-2" />
+                  ) : null}
+                  {opt.glossEn && solved ? (
+                    <span className="mt-1 text-xs leading-snug text-ink/75" lang="en">
+                      {opt.glossEn}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {feedback ? (
+          <p className="text-sm font-medium text-ink" role="status">
+            {feedback}
+          </p>
+        ) : null}
+
+        {!solved && (isChoice || exercise.type === "listen-type") && canAnswer ? (
+          <div className="flex flex-wrap gap-x-5">
+            {showHint ? (
+              <p className="w-full rounded-2xl bg-soft px-4 py-3 text-sm text-ink/80">Hint: {exercise.hintEn}</p>
+            ) : (
+              <button type="button" className="text-link" onClick={() => setShowHint(true)}>
+                Need a hint?
+              </button>
+            )}
+            {exercise.type === "listen-type" ? (
+              <button type="button" className="text-link" onClick={revealAnswer}>
+                Show the answer
               </button>
             ) : null}
           </div>
-          {revealed && !solved ? (
-            <>
-              <p className="text-center font-hand text-4xl text-coral-ink" lang="vi">
-                {exercise.targetWritten}
-              </p>
-              <button
-                type="button"
-                className="teacher-btn-secondary w-full"
-                onClick={() => finishUngraded("Revealed — continue and try recall again later.")}
-              >
-                Continue
-              </button>
-            </>
-          ) : null}
-        </div>
-      ) : null}
+        ) : null}
+      </div>
 
-      {exercise.type === "write-trace" && exercise.traceGrapheme ? (
-        <div className="space-y-3">
-          <p className="text-center text-xs text-ink/75">
-            Optional Mali handwriting · shape practice — no accuracy claim
-          </p>
-          {(exercise.traceStrokes?.length ?? 0) > 0 ? (
-            <StrokeDemo
-              strokes={exercise.traceStrokes!}
-              grapheme={exercise.traceGrapheme}
-              autoPlay
-            />
-          ) : (
-            <p className="text-center font-hand text-6xl text-ink/75" lang="vi">
-              {exercise.traceGrapheme}
-            </p>
-          )}
-          <LetterTraceCanvas
-            strokes={exercise.traceStrokes ?? []}
-            grapheme={exercise.traceGrapheme}
-            praiseMode="unrecognized"
-            idleHint="Trace the Mali model — practice only."
-            onTraceComplete={() =>
-              finishUngraded("Trace stamped — handwriting is practice, not scored.")
-            }
-          />
-          {!solved ? (
-            <button
-              type="button"
-              className="teacher-btn-secondary w-full"
-              onClick={() =>
-                finishUngraded("Write stamped — continue (no handwriting accuracy score).")
-              }
-            >
-              Skip trace / continue
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-
-      {exercise.type === "read-without-help" ? (
-        <div className="space-y-3 text-center">
-          {resolveWordArt(exercise.targetWritten) ? (
-            <WordGloss
-              vi={exercise.targetWritten}
-              en={revealed ? exercise.targetGlossEn : undefined}
-              size="lg"
-              viClassName="font-hand text-5xl text-ink"
-              enClassName="text-sm text-ink/75"
-            />
-          ) : (
-            <p className="font-hand text-5xl text-ink" lang="vi">
-              {exercise.targetWritten}
-            </p>
-          )}
-          {revealed && exercise.targetGlossEn && !resolveWordArt(exercise.targetWritten) ? (
-            <p className="text-sm text-ink/75" lang="en">
-              {exercise.targetGlossEn}
-            </p>
-          ) : null}
-          {!revealed ? (
-            <button
-              type="button"
-              className="teacher-btn-secondary w-full"
-              onClick={() => setRevealed(true)}
-            >
-              Reveal meaning
-            </button>
-          ) : null}
-          {!solved ? (
-            <button
-              type="button"
-              className="teacher-btn-primary w-full"
-              onClick={() => {
-                onResult(true);
-                setSolved(true);
-                setFeedback("Reading stamped.");
-              }}
-            >
-              Continue
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-
-      {choiceTypes.has(exercise.type) && choiceOptions.length ? (
-        <div className="grid grid-cols-2 gap-2">
-          {choiceOptions.map((opt) => {
-            const art = resolveWordArt(opt.label);
-            const selected = selectedId === opt.id;
-            const correctPick = solved && opt.id === exercise.correctOptionId;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                disabled={solved || !canAnswer}
-                aria-pressed={selected}
-                className={`ami-card flex flex-col items-center px-3 py-4 text-center transition disabled:opacity-45 ${
-                  selected || correctPick
-                    ? "bg-coral/15 ring-2 ring-coral border-coral shadow-[0_0_0_1px_rgba(224,122,74,0.45)]"
-                    : "hover:bg-paper hover:ring-1 hover:ring-coral/30"
-                } ${solved && !correctPick ? "opacity-45" : ""}`}
-                onClick={() => judgeChoice(opt.id)}
-              >
-                <span className="font-hand text-2xl text-ink" lang="vi">
-                  {opt.label}
-                </span>
-                {art && (!blindCheck || solved || showHint) ? (
-                  <WordArt
-                    artId={art.artId}
-                    kind={art.kind}
-                    alt={blindCheck && !solved ? "" : art.alt}
-                    size="sm"
-                    className="mt-2"
-                  />
-                ) : null}
-                {opt.glossEn && (!blindCheck || solved || showHint) ? (
-                  <span className="mt-1 text-xs leading-snug text-ink/75" lang="en">
-                    {opt.glossEn}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
-
-      {showHint && !solved ? (
-        <p className="rounded-2xl bg-soft px-4 py-3 text-sm text-ink/75">
-          Hint: {exercise.hintEn}
-        </p>
-      ) : null}
-
-      {feedback ? <p className="text-sm text-ink/75">{feedback}</p> : null}
-
-      {solved && exercise.type !== "hear-sound" && exercise.type !== "speak-compare" ? (
-        <button
-          type="button"
-          className="teacher-btn-primary w-full"
-          onClick={() => {
-            stopSpeaking();
-            onContinue();
-          }}
-        >
-          Next
-        </button>
-      ) : !solved && (!blindCheck || canAnswer) ? (
-        <button
-          type="button"
-          className="text-sm text-ink/75 underline-offset-2 hover:underline"
-          onClick={() => setShowHint(true)}
-        >
-          Need a hint?
-        </button>
-      ) : null}
+      <LessonAction>
+        {exercise.type === "hear-sound" ? (
+          <button
+            type="button"
+            className="teacher-btn-primary w-full"
+            onClick={() => (heard ? moveOnUngraded() : void listenRef.current?.play(false))}
+          >
+            {heard ? "Continue" : "Listen first"}
+          </button>
+        ) : exercise.type === "listen-type" && !solved ? (
+          <button
+            type="button"
+            className="teacher-btn-primary w-full"
+            disabled={!heard || !typed.trim()}
+            onClick={checkTypedRecall}
+          >
+            Check
+          </button>
+        ) : isChoice || exercise.type === "listen-type" ? (
+          <button type="button" className="teacher-btn-primary w-full" disabled={!solved} onClick={moveOn}>
+            Next
+          </button>
+        ) : exercise.type === "read-without-help" || practiced ? (
+          <button type="button" className="teacher-btn-primary w-full" onClick={moveOnUngraded}>
+            Continue
+          </button>
+        ) : (
+          <button type="button" className="teacher-btn-secondary w-full" onClick={moveOnUngraded}>
+            {exercise.type === "speak-compare"
+              ? "Skip speaking"
+              : exercise.type === "write-trace"
+                ? "Skip tracing"
+                : "Skip this step"}
+          </button>
+        )}
+      </LessonAction>
     </div>
   );
 }

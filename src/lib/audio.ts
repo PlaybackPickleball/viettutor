@@ -147,6 +147,7 @@ async function speakWithCloudTts(text: string, opts?: SpeakOpts): Promise<boolea
     const res = await fetch("/api/tts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(15_000),
       body: JSON.stringify({
         text,
         slow: Boolean(opts?.slow),
@@ -200,8 +201,17 @@ function speakWithWebSpeech(text: string, opts?: SpeakOpts): Promise<void> {
     utter.rate = opts?.slow ? 0.72 : (opts?.rate ?? 0.9);
     utter.pitch = 1;
 
-    utter.onend = () => resolve();
-    utter.onerror = () => reject(new Error("Speech failed"));
+    // Some browsers accept the text and never speak. Without this the lesson would wait forever.
+    const watchdog = setTimeout(() => reject(new Error("Speech did not start")), 5000);
+    utter.onstart = () => clearTimeout(watchdog);
+    utter.onend = () => {
+      clearTimeout(watchdog);
+      resolve();
+    };
+    utter.onerror = () => {
+      clearTimeout(watchdog);
+      reject(new Error("Speech failed"));
+    };
 
     const run = () => {
       window.speechSynthesis.cancel();
