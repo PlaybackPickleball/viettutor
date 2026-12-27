@@ -19,7 +19,7 @@ import {
 import { loadDisplayPrefs, saveDisplayPrefs, type MyKaraokeDisplayPrefs } from "@/lib/myKaraoke/displayPrefs";
 import { takeTranslateConsent } from "@/lib/myKaraoke/translateIntent";
 import { ensureVocabSaved, findVocabByExpression } from "@/lib/vocab/store";
-import { displayGlossesForLine } from "@/lib/myKaraoke/displayGlosses";
+import { displayGlossesForLine, phraseMeaningAt } from "@/lib/myKaraoke/displayGlosses";
 import { lyricTokensForLine, phraseTextForGloss } from "@/lib/myKaraoke/glossAlign";
 import { myKaraokeToKaraokeSong } from "@/lib/myKaraoke/toKaraokeSong";
 import type { LyricToken } from "@/lib/karaoke/types";
@@ -455,6 +455,8 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
         .map((i) => ({ index: i, text: `${selectedTokens[i]} ${selectedTokens[i + 1]}` }))
         .filter((p) => p.text !== selected.word)
     : [];
+
+  const selectedPhrase = selected && selectedLine ? phraseMeaningAt(selectedLine, selected.index) : null;
 
   function closeSelection() {
     stopMyKaraokeVoice();
@@ -1023,6 +1025,11 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                   : "No meaning yet. Translate the song to see what this line says."}
               </p>
             )}
+            {selectedPhrase && selectedPhrase.text !== selected.word ? (
+              <p className="mt-1 text-sm text-ink/80">
+                Phrase: <span lang="vi">{selectedPhrase.text}</span> — {selectedPhrase.meaning}
+              </p>
+            ) : null}
             {selectedLine.textEn ? (
               <p className="mt-2 text-sm text-ink/80">
                 Whole line: {selectedLine.textEn}

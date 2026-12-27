@@ -50,6 +50,7 @@ const e2eArgs = full
       "e2e/journey-b-returning.spec.ts",
       "e2e/journey-c-pronunciation.spec.ts",
       "e2e/journey-e-english.spec.ts",
+      "e2e/ux-acceptance.spec.ts",
       "e2e/smoke-routes.spec.ts",
       "e2e/journey-d-karaoke.spec.ts",
     ];

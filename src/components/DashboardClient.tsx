@@ -129,8 +129,8 @@ export function DashboardClient() {
               {home.primary.lessonTitle}
             </h2>
             <p className="mt-1 text-ink/80">
-              {home.primary.stepNumber && home.primary.stepTotal
-                ? `Step ${home.primary.stepNumber} of ${home.primary.stepTotal} · about ${home.primary.minutesLeft} min left`
+              {home.primary.stepTotal
+                ? `Step ${home.primary.stepNumber ?? 1} of ${home.primary.stepTotal} · about ${home.primary.minutesLeft} min left`
                 : `About ${home.primary.minutesLeft} min`}
             </p>
             <Link href={home.primary.href} className="teacher-btn-primary mt-4 w-full text-center" data-home-primary="">

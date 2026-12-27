@@ -143,12 +143,6 @@ export function SayClient({ letter }: { letter: LetterLesson }) {
         />
       </div>
 
-      <div className="mb-2 flex justify-center">
-        <button type="button" className="circle-btn" onClick={replayTeacher} aria-label="Listen">
-          <SpeakerIcon />
-        </button>
-      </div>
-
       <MicRecorder
         letterId={letter.id}
         grapheme={letter.grapheme}
@@ -194,13 +188,4 @@ function soundKindLabel(letter: LetterLesson): string {
   if (letter.grapheme.length > 1) return "Letter group";
   if (letter.levelId <= 2 || letter.id === "u" || letter.id === "ư") return "Vowel sound";
   return "Consonant sound";
-}
-
-function SpeakerIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path d="M4 10v4h3l5 4V6L7 10H4Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      <path d="M16 9a4 4 0 0 1 0 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { finalParticleGloss, glossAgreesWithLine } from "./contextGlosses";
-import { displayGlossesForLine } from "./displayGlosses";
+import { displayGlossesForLine, phraseMeaningAt } from "./displayGlosses";
 import { myKaraokeToKaraokeSong } from "./toKaraokeSong";
 import type { MyKaraokeLine, MyKaraokeSongMeta } from "./types";
 
@@ -67,5 +67,17 @@ describe("glosses in context", () => {
     expect(glossAgreesWithLine("to walk", "We walked home")).toBe(true);
     expect(glossAgreesWithLine("not", "I don't know")).toBe(true);
     expect(glossAgreesWithLine("dental", "I'm going home now")).toBe(false);
+  });
+
+  it("offers a phrase meaning only when the line’s English backs it up", () => {
+    const line: MyKaraokeLine = {
+      ...savedLine,
+      textVi: "Anh nhớ em mỗi ngày",
+      textEn: "I miss you every day.",
+      phraseMeanings: [{ start: 3, end: 4, text: "mỗi ngày", meaning: "every day" }],
+    };
+    expect(phraseMeaningAt(line, 3)?.meaning).toBe("every day");
+    expect(phraseMeaningAt(line, 0)).toBeNull();
+    expect(phraseMeaningAt({ ...line, textEn: "I miss you." }, 3)).toBeNull();
   });
 });

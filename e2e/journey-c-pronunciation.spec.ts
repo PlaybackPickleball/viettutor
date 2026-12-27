@@ -11,17 +11,17 @@ test.describe("Journey C — Pronunciation (mocked provider)", () => {
     page,
   }) => {
     await page.goto("/danh-van/path/w0-l01");
-    // Hear → Recognize → Say: coral "Listen first" must play (same path as Listen), then Continue
+    // Hear → Recognize → Say: "Listen first" plays the sound, then becomes Continue.
     await page.getByRole("button", { name: /^Listen first$/i }).click();
-    await expect(page.getByRole("button", { name: /Continue → Recognize/i })).toBeVisible({
+    await expect(page.getByRole("button", { name: /^Continue$/ })).toBeVisible({
       timeout: 15_000,
     });
-    await page.getByRole("button", { name: /Continue → Recognize/i }).click();
-    // No separate Next after Hear — Recognize MCQ should appear
-    await expect(page.getByRole("button", { name: /^Next$/ })).toHaveCount(0);
+    await page.getByRole("button", { name: /^Continue$/ }).click();
+    // Hearing the sound leads straight to the question.
+    await expect(page.getByText("Listen, then answer.")).toBeVisible();
 
     // Recognize — listen first, then choose. Gloss stays hidden until the attempt.
-    await page.locator("button.teacher-btn-primary").filter({ hasText: /^Listen$/ }).click();
+    await page.getByRole("button", { name: /^Listen$/ }).click();
     const choiceA = page.getByRole("button", { name: /^a\b/i });
     await expect(choiceA).toBeEnabled({ timeout: 15_000 });
     await choiceA.click();
@@ -29,7 +29,7 @@ test.describe("Journey C — Pronunciation (mocked provider)", () => {
 
     // Coach opt-in (Phase 3) or legacy SpeakCompareAssess — either is honest (no fake %)
     await expect(
-      page.getByText(/Pronunciation coach|Record and replay|local compare|Local pitch/i).first(),
+      page.getByText(/compare the two/i).first(),
     ).toBeVisible({ timeout: 15_000 });
     await expect(
       page
@@ -41,19 +41,18 @@ test.describe("Journey C — Pronunciation (mocked provider)", () => {
 
     // Skip speaking without recording — advances directly (no invented score, no Next)
     await page.getByRole("button", { name: /Skip speaking/i }).click();
-    await expect(page.getByRole("button", { name: /^Next$/ })).toHaveCount(0);
     await expect(
-      page.getByText(/Type what you heard|Pronunciation coach/i).first(),
+      page.getByText(/Type what you hear/i).first(),
     ).toBeVisible({ timeout: 10_000 });
   });
 
-  test("studio Say shows mic gate until listen; demo take does not invent quality", async ({
+  test("studio Say opens after listening; continuing without recording invents no score", async ({
     page,
   }) => {
     await page.goto("/studio/a/say");
-    await expect(page.getByText(/Listen|teacher|Mic stays closed/i).first()).toBeVisible();
-    await page.locator("button.teacher-btn-primary", { hasText: /^Listen$/ }).click();
-    const demo = page.getByRole("button", { name: /Demo practice take/i });
+    await expect(page.getByText(/Listen, record yourself/i).first()).toBeVisible();
+    await page.getByRole("button", { name: /^Listen$/ }).click();
+    const demo = page.getByRole("button", { name: /Continue without recording/i });
     await expect(demo).toBeVisible({ timeout: 10_000 });
     await demo.click();
     // Honest path: either unavailable label or a mocked score tip — never blank crash

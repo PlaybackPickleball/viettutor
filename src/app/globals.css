@@ -56,8 +56,12 @@ body {
     padding-bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom) + 1.25rem);
   }
 
-  .studio-shell :is(button, summary, select):not(.tap-inline) {
+  .studio-shell :is(button, summary, select, input[type="range"]):not(.tap-inline) {
     min-height: 2.75rem;
+  }
+
+  .studio-shell button:not(.tap-inline) {
+    min-width: 2.75rem;
   }
 
   .lesson-action {
