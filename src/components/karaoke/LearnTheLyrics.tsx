@@ -5,6 +5,7 @@ import { LocalMicRecorder } from "@/components/LocalMicRecorder";
 import { WordLessonPanel } from "@/components/karaoke/WordLessonPanel";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
 import { learnLineNativePath } from "@/lib/karaoke/learnLineAudio";
+import { loadCatalogLyricSync } from "@/lib/karaoke/lyricSyncStore";
 import { msToSec } from "@/lib/karaoke/types";
 import type { KaraokeSong, LyricLine, LyricToken } from "@/lib/karaoke/types";
 import {
@@ -97,7 +98,8 @@ export function LearnTheLyrics({ song, onReturnToSing }: Props) {
 
   function returnToSing() {
     if (!line || !onReturnToSing) return;
-    const offsetSec = msToSec(song.globalOffsetMs ?? 0);
+    const sync = loadCatalogLyricSync(song.id);
+    const offsetSec = msToSec((song.globalOffsetMs ?? 0) + sync.adjustMs + (sync.lineSyncMs[line.id] ?? 0));
     const audioSec = Math.max(0, msToSec(line.startMs) + offsetSec);
     onReturnToSing(audioSec, line.id);
   }

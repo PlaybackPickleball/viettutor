@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { mockPaidServices, seedVietnameseLearner } from "./fixtures/seed";
 
+const NOTICE = "Machine translated, so it is not 100% accurate. Some translated words might not make sense.";
 const SONG_ID = "my-e2e1";
 
 const song = {
@@ -88,9 +89,7 @@ test.describe("Imported karaoke translation", () => {
     await seedVietnameseLearner(page);
   });
 
-  test("translates an imported song, reuses a matching chorus, and persists", async ({
-    page,
-  }) => {
+  test("translates an imported song, reuses a matching chorus, and persists", async ({ page }) => {
     let translateCalls = 0;
     const bodies: string[] = [];
     const requestedIds: string[] = [];
@@ -113,9 +112,7 @@ test.describe("Imported karaoke translation", () => {
           translated: (parsed.lines || []).map((line) => ({
             lineId: line.lineId,
             translationEn:
-              line.tokens.join(" ") === "Anh nhớ em mỗi ngày"
-                ? "I miss you every day."
-                : "Opening.",
+              line.tokens.join(" ") === "Anh nhớ em mỗi ngày" ? "I miss you every day." : "Opening.",
             glosses: line.tokens.map((tok, i) => ({
               start: i,
               end: i,
@@ -146,9 +143,11 @@ test.describe("Imported karaoke translation", () => {
     await expect(
       page.getByText("Only your lyrics will be sent for translation. Your music stays on your device."),
     ).toBeVisible();
+    await expect(page.getByText(NOTICE)).toBeVisible();
     await page.getByRole("button", { name: "Translate to English" }).click();
     await expect(page.getByText("I miss you every day.").first()).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText("I", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(NOTICE)).toBeVisible();
     expect(translateCalls).toBe(2);
     expect(bodies[0]).toContain("Anh nhớ em mỗi ngày");
     expect(requestedIds).toContain("l1");
@@ -157,6 +156,7 @@ test.describe("Imported karaoke translation", () => {
 
     await page.getByRole("button", { name: "Hear mỗi" }).first().click();
     await expect(page.getByText("Phrase: mỗi ngày — every day")).toBeVisible();
+    await expect(page.getByRole("dialog").getByText(NOTICE)).toBeVisible();
     await expect(page.getByRole("button", { name: "Save word" })).toBeVisible();
     await page.getByRole("button", { name: "Save word" }).click();
     await expect(page.getByText("Saved to your words.")).toBeVisible();
@@ -164,6 +164,10 @@ test.describe("Imported karaoke translation", () => {
 
     await page.getByLabel("Word meanings").uncheck();
     await expect(page.getByText("I miss you every day.").first()).toBeVisible();
+
+    await page.getByLabel("Full line in English").uncheck();
+    await expect(page.getByText(NOTICE)).toHaveCount(0);
+    await page.getByLabel("Full line in English").check();
 
     await page.reload();
     await expect(page.getByText("I miss you every day.").first()).toBeVisible({ timeout: 20_000 });
@@ -214,6 +218,7 @@ test.describe("Imported karaoke translation", () => {
     await page.locator("#mk-lyrics").fill("Anh nhớ em mỗi ngày\nMở đầu");
     await page.getByRole("button", { name: "Use these lyrics" }).click();
     await expect(page.getByText("Your lyrics are ready!")).toBeVisible();
+    await expect(page.getByText(NOTICE)).toBeVisible();
     await page.getByLabel(/purchased or already own/i).check();
     await page.getByRole("button", { name: "Preview karaoke" }).click();
     await expect(page.getByRole("button", { name: "Translate this song" })).toBeVisible({
@@ -257,10 +262,11 @@ test.describe("Imported karaoke translation", () => {
     const lrclib = page.getByRole("link", { name: /Search LRCLIB/ });
     await expect(lrclib).toHaveAttribute("href", "https://lrclib.net/");
     await expect(lrclib).toHaveAttribute("target", "_blank");
-    await expect(page.getByRole("link", { name: /Search Lyricsify/ })).toHaveAttribute(
-      "href",
-      "https://www.lyricsify.com/",
-    );
+    const lyricsify = page.getByRole("link", { name: /Search Lyricsify/ });
+    await expect(lyricsify).toHaveAttribute("href", "https://www.lyricsify.com/");
+    await expect(lyricsify).toHaveAttribute("target", "_blank");
+    await expect(lyricsify).toContainText("Recommended.");
+    await expect(page.getByRole("link", { name: /^Search / }).first()).toContainText("Lyricsify");
     await page.getByLabel("Song title").fill("Ngày Mai");
     await page.getByLabel("Artist").fill("Tóc Tiên");
     await page.getByRole("button", { name: "Find lyrics" }).click();

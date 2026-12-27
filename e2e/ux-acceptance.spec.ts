@@ -358,7 +358,11 @@ test.describe("on a phone", () => {
     await button(page, "Hear nha").click();
     const about = page.getByRole("dialog", { name: "About nha" });
     await expect(about).toContainText(/friendly/i);
-    await expect(about).toContainText("machine translated");
+    const card = await about.boundingBox();
+    const tabs = await page.getByRole("navigation", { name: "Primary" }).boundingBox();
+    expect(card!.y).toBeGreaterThanOrEqual(0);
+    expect(card!.y + card!.height).toBeLessThanOrEqual(tabs!.y);
+    await expect(about).toContainText("Machine translated");
     await expect(about).toContainText("The song’s melody can sound different.");
     await about.getByRole("button", { name: "Close" }).click();
 

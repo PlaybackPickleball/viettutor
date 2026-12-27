@@ -6,12 +6,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BackLink } from "@/components/nav/BackLink";
 import { formatKaraokeTime, KaraokePlayer } from "@/components/KaraokePlayer";
 import { BilingualKaraokeStage } from "@/components/karaoke/BilingualKaraokeStage";
+import { LyricSyncControls } from "@/components/karaoke/LyricSyncControls";
+import { applyMyKaraokeLineSync, importedOffsetToAdjustMs, shiftLoop } from "@/lib/karaoke/lyricSync";
 import { findFirstChorusIndex, findTimedLineAt, lineHasWordTiming } from "@/lib/myKaraoke/lyrics";
 import { requestMyKaraokeAutoAlign } from "@/lib/myKaraoke/autoAlignClient";
 import { applyCachedTranslations, requestMyKaraokeTranslate } from "@/lib/myKaraoke/autoTranslateClient";
 import {
   lineHasDisplayEnglish,
   linesNeedingTranslate,
+  MACHINE_TRANSLATION_NOTICE,
   songHasAnyEnglish,
   songHasMachineEnglish,
   stripIncompleteEnglish,
@@ -166,14 +169,18 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
   }, [autoTranslate, song]);
 
   const lines = song?.lines ?? [];
+  const playbackLines = useMemo(
+    () => applyMyKaraokeLineSync(lines, song?.lineSyncMs),
+    [lines, song?.lineSyncMs],
+  );
   const activeLine = useMemo(
-    () => (song?.hasTiming ? findTimedLineAt(lines, t + (song.lyricOffsetMs ?? 0) / 1000) : null),
-    [song?.hasTiming, song?.lyricOffsetMs, lines, t],
+    () => (song?.hasTiming ? findTimedLineAt(playbackLines, t + (song.lyricOffsetMs ?? 0) / 1000) : null),
+    [song?.hasTiming, song?.lyricOffsetMs, playbackLines, t],
   );
   const karaokeDoc = useMemo(() => {
-    if (!song || !song.lines.length) return null;
-    return myKaraokeToKaraokeSong(song, playbackUrl || "");
-  }, [song, playbackUrl]);
+    if (!song || !playbackLines.length) return null;
+    return myKaraokeToKaraokeSong({ ...song, lines: playbackLines }, playbackUrl || "");
+  }, [song, playbackLines, playbackUrl]);
 
   useEffect(() => {
     if (!activeLine?.id) return;
@@ -189,6 +196,26 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
     }
   }
 
+  /** Starts from the saved song, so an update from the audio player is never overwritten. */
+  function patchSong(patch: (current: MyKaraokeSongMeta) => Partial<MyKaraokeSongMeta>) {
+    const current = getMyKaraokeSong(songId) ?? song;
+    if (current) setSong(upsertMyKaraokeSong({ ...current, ...patch(current) }));
+  }
+
+  function nudgeLyrics(deltaMs: number) {
+    patchSong((s) => ({ lyricOffsetMs: (s.lyricOffsetMs ?? 0) - deltaMs }));
+    setLoop((l) => shiftLoop(l, deltaMs));
+  }
+
+  /** When a line is heard in the audio, after the learner's timing shifts. */
+  function audioTimesFor(line: MyKaraokeLine) {
+    const shifted = playbackLines.find((l) => l.id === line.id) ?? line;
+    if (shifted.start == null) return null;
+    const offsetSec = (song?.lyricOffsetMs ?? 0) / 1000;
+    const start = Math.max(0, shifted.start - offsetSec);
+    return { start, end: shifted.end == null ? null : Math.max(start + 0.05, shifted.end - offsetSec) };
+  }
+
   function pushUndo() {
     setUndoStack((s) => [...s.slice(-29), lines.map((l) => ({ ...l }))]);
   }
@@ -196,8 +223,13 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
   function onNextLine() {
     if (!song) return;
     pushUndo();
-    const { lines: next, nextIndex } = markNextLineAt(lines, syncIndex, t);
+    const marked = lines[syncIndex];
+    const { lines: next, nextIndex } = markNextLineAt(lines, syncIndex, t + (song.lyricOffsetMs ?? 0) / 1000);
     persistLines(next);
+    // The learner just placed this line by ear, so an earlier one-line shift no longer applies.
+    if (marked && song.lineSyncMs?.[marked.id]) {
+      patchSong((s) => ({ lineSyncMs: { ...s.lineSyncMs, [marked.id]: 0 } }));
+    }
     setSyncIndex(nextIndex);
   }
 
@@ -214,25 +246,27 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
   }
 
   function replayLine(line: MyKaraokeLine) {
-    if (line.start == null) return;
+    const times = audioTimesFor(line);
+    if (!times) return;
     setLoop(null);
-    seek(line.start);
+    seek(times.start);
     setPlaying(true);
   }
 
   function loopLine(line: MyKaraokeLine) {
-    if (line.start == null || line.end == null) return;
-    setLoop({ start: line.start, end: line.end });
-    seek(line.start);
+    const times = audioTimesFor(line);
+    if (times?.end == null) return;
+    setLoop({ start: times.start, end: times.end });
+    seek(times.start);
     setPlaying(true);
   }
 
   function skipToChorus() {
     const idx = findFirstChorusIndex(lines);
     if (idx < 0) return;
-    const line = lines[idx]!;
-    if (line.start != null) {
-      seek(line.start);
+    const times = audioTimesFor(lines[idx]!);
+    if (times) {
+      seek(times.start);
       setPlaying(true);
     } else {
       setSyncIndex(idx);
@@ -272,6 +306,8 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
         lines: align.lines,
         hasTiming: true,
         durationSec: align.durationSec || song.durationSec,
+        lyricOffsetMs: 0,
+        lineSyncMs: {},
       });
       setSong(updated);
       setMode("sing");
@@ -545,10 +581,8 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
           onTime={setT}
           onPlayingChange={setPlaying}
           onDuration={(sec) => {
-            if (sec > 0 && Math.abs(sec - song.durationSec) > 0.5) {
-              const next = upsertMyKaraokeSong({ ...song, durationSec: sec });
-              setSong(next);
-            }
+            const saved = getMyKaraokeSong(songId)?.durationSec ?? song.durationSec;
+            if (sec > 0 && Math.abs(sec - saved) > 0.5) patchSong(() => ({ durationSec: sec }));
           }}
           onPlaybackError={(msg) => setGateError(msg)}
           seekTo={seekTo}
@@ -594,41 +628,38 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
         </button>
       </div>
       {alignNote ? <p className="mt-2 text-xs text-ink/75">{alignNote}</p> : null}
-      <p className="mt-2 text-xs text-ink/75">
+      <input
+        type="range"
+        min={0}
+        max={song.durationSec || 0}
+        step={0.05}
+        value={Math.min(t, song.durationSec || 0)}
+        disabled={!playbackUrl}
+        onChange={(e) => seek(Number(e.target.value))}
+        className="mt-3 w-full accent-[var(--coral)]"
+        aria-label="Song position"
+      />
+      <p className="mt-1 text-xs text-ink/75">
         {formatKaraokeTime(t)}
         {song.durationSec ? ` / ${formatKaraokeTime(song.durationSec)}` : ""}
         {loop ? " · repeating this line" : ""}
       </p>
       {song.hasTiming ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <button
-            type="button"
-            className="teacher-btn-secondary px-3 py-2 text-sm"
-            onClick={() => {
-              const next = upsertMyKaraokeSong({
-                ...song,
-                lyricOffsetMs: (song.lyricOffsetMs ?? 0) + 250,
-              });
-              setSong(next);
-            }}
-          >
-            Words sooner
-          </button>
-          <button
-            type="button"
-            className="teacher-btn-secondary px-3 py-2 text-sm"
-            onClick={() => {
-              const next = upsertMyKaraokeSong({
-                ...song,
-                lyricOffsetMs: (song.lyricOffsetMs ?? 0) - 250,
-              });
-              setSong(next);
-            }}
-          >
-            Words later
-          </button>
-          <span className="text-xs text-ink/75">Moved by {(song.lyricOffsetMs ?? 0) / 1000}s</span>
-        </div>
+        <LyricSyncControls
+          adjustMs={importedOffsetToAdjustMs(song.lyricOffsetMs)}
+          currentLine={activeLine?.textVi ?? null}
+          lines={lines.map((line) => ({
+            id: line.id,
+            textVi: line.textVi,
+            adjustMs: song.lineSyncMs?.[line.id] ?? 0,
+          }))}
+          onNudge={nudgeLyrics}
+          onReset={() => nudgeLyrics(song.lyricOffsetMs ?? 0)}
+          onNudgeLine={(id, deltaMs) =>
+            patchSong((s) => ({ lineSyncMs: { ...s.lineSyncMs, [id]: (s.lineSyncMs?.[id] ?? 0) + deltaMs } }))
+          }
+          onResetLines={() => patchSong(() => ({ lineSyncMs: {} }))}
+        />
       ) : null}
       {loop ? (
         <button type="button" className="mt-1 text-link" onClick={() => setLoop(null)}>
@@ -750,12 +781,16 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
             </>
           ) : null}
         </div>
+        {songHasMachineEnglish(lines) && (displayPrefs.words || displayPrefs.sentence) ? (
+          <p className="mt-2 text-sm text-ink/75">{MACHINE_TRANSLATION_NOTICE}</p>
+        ) : null}
         {showTranslateNotice ? (
           <div className="ami-card mt-3 px-3 py-3 text-sm text-ink/75">
             <p className="font-medium text-ink">Would you like to translate this song?</p>
             <p className="mt-2">
               Only your lyrics will be sent for translation. Your music stays on your device.
             </p>
+            <p className="mt-2">{MACHINE_TRANSLATION_NOTICE}</p>
             <div className="mt-2 flex flex-col gap-2">
               <button
                 type="button"
@@ -1005,7 +1040,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
           role="dialog"
           aria-label={`About ${selected.word}`}
         >
-          <div className="ami-card max-h-[60dvh] overflow-y-auto border border-coral/20 px-4 py-4 shadow-lg">
+          <div className="ami-card max-h-[60dvh] overflow-y-auto border border-coral/20 !bg-paper px-4 py-4 shadow-lg">
             <p className="font-display text-2xl text-ink" lang="vi">
               {selected.word}
             </p>
@@ -1031,12 +1066,10 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
               </p>
             ) : null}
             {selectedLine.textEn ? (
-              <p className="mt-2 text-sm text-ink/80">
-                Whole line: {selectedLine.textEn}
-                {selectedLine.translationSource === "machine" ? (
-                  <span className="text-ink/75"> (machine translated)</span>
-                ) : null}
-              </p>
+              <p className="mt-2 text-sm text-ink/80">Whole line: {selectedLine.textEn}</p>
+            ) : null}
+            {selectedLine.translationSource === "machine" ? (
+              <p className="mt-1 text-sm text-ink/75">{MACHINE_TRANSLATION_NOTICE}</p>
             ) : null}
             {selectedTone && selectedTone !== "unknown" ? (
               <p className="mt-1 text-sm text-ink/80">

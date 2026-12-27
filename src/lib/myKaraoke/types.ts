@@ -79,6 +79,8 @@ export type MyKaraokeSongMeta = {
    * Positive = lyrics highlight earlier relative to the audio.
    */
   lyricOffsetMs?: number;
+  /** Per-line shift in milliseconds. Positive = that line later. Saved start/end stay unchanged. */
+  lineSyncMs?: Record<string, number>;
 };
 
 export const MY_KARAOKE_ID_PREFIX = "my-";
