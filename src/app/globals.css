@@ -49,6 +49,12 @@ body {
   z-index: -1;
 }
 
+/* Chapter paintings fade into the page. */
+.journey-art {
+  mix-blend-mode: multiply;
+  mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+}
+
 @layer utilities {
   .studio-shell {
     @apply relative mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5;

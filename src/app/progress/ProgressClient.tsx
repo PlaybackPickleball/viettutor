@@ -9,7 +9,9 @@ import { listAlphabetGroups } from "@/lib/alphabetFoundations/groups";
 import { loadAlphabetFoundations } from "@/lib/alphabetFoundations/progress";
 import { browserStore } from "@/lib/experience/store";
 import { listJourneyAchievements, type JourneyAchievement } from "@/lib/journey/achievements";
-import { loadRoadmap, type RoadmapStage } from "@/lib/learn/roadmap";
+import { LocationStamp } from "@/components/learn/LocationStamp";
+import { loadAdventureMap, progressText, type Chapter } from "@/lib/learn/adventureMap";
+import { loadAdventure } from "@/lib/learn/adventureStamps";
 import { buildProgressSummary, type ProgressSummary } from "@/lib/learningSummary";
 import { loadPathProgress } from "@/lib/phonics/learningPath";
 import { reviewCount } from "@/lib/review/queue";
@@ -20,7 +22,8 @@ type ProfileState = {
   xp: number;
   due: number;
   dailyGoal: number | null;
-  stages: RoadmapStage[];
+  chapters: Chapter[];
+  stamps: ReturnType<typeof loadAdventure>["stamps"];
   alphabet: { groups: number; groupsDone: number; letters: number; lettersDone: number };
   achievements: JourneyAchievement[];
 };
@@ -35,7 +38,8 @@ function readProfile(): ProfileState {
     xp: loadPathProgress().xp,
     due: reviewCount(),
     dailyGoal: loadViOnboarding().dailyMinutes ?? null,
-    stages: loadRoadmap(),
+    chapters: loadAdventureMap(),
+    stamps: loadAdventure().stamps,
     alphabet: {
       groups: groups.length,
       groupsDone: done.length,
@@ -101,22 +105,24 @@ function ProfileBody({ state }: { state: ProfileState }) {
         />
       </ul>
 
+      <Passport chapters={state.chapters} stamps={state.stamps} />
+
       <section className="mt-6" aria-labelledby="progress-heading">
         <h2 className="font-display text-xl text-ink" id="progress-heading">
           What you’ve learned
         </h2>
         <ul className="mt-2 divide-y divide-[#e8d9c8] rounded-2xl bg-paper ring-1 ring-[#e8d9c8]">
-          {state.stages
-            .filter((stage) => stage.available && stage.href)
-            .map((stage) => (
+          {state.chapters
+            .filter((c) => c.id !== "karaoke")
+            .map((c) => (
               <Row
-                key={stage.id}
-                href={stage.href!}
-                title={stage.titleEn}
+                key={c.id}
+                href="/learn"
+                title={c.subjectEn}
                 detail={
-                  stage.id === "alphabet"
+                  c.id === "home"
                     ? `${alphabet.lettersDone} of ${alphabet.letters} letters · ${alphabet.groupsDone} of ${alphabet.groups} groups`
-                    : `${stage.completed} of ${stage.total} ${stage.unitEn}`
+                    : progressText(c)
                 }
               />
             ))}
@@ -169,6 +175,48 @@ function ProfileBody({ state }: { state: ProfileState }) {
 
       <p className="mt-6 text-sm text-ink/75">Your progress is saved on this device.</p>
     </>
+  );
+}
+
+function Passport({ chapters, stamps }: Pick<ProfileState, "chapters" | "stamps">) {
+  const count = chapters.filter((c) => c.done || stamps[c.id]).length;
+  return (
+    <details className="group mt-6 rounded-[1.75rem] border border-[#e8d9c8] bg-paper px-4">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 [&::-webkit-details-marker]:hidden">
+        <span>
+          <span className="font-display text-xl text-ink">Journey passport</span>
+          <span className="block text-sm text-ink/75">
+            {count} of {chapters.length} stamps collected
+          </span>
+        </span>
+        <span className="text-coral-ink group-open:rotate-180" aria-hidden>
+          ▾
+        </span>
+      </summary>
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-5 border-t border-dashed border-[#e0d0bc] py-5">
+        {chapters.map((c) => {
+          const date = stamps[c.id];
+          const earned = c.done || Boolean(date);
+          return (
+            <li key={c.id} className="text-center">
+              <LocationStamp
+                chapter={c}
+                earned={earned}
+                className={`mx-auto w-28 ${earned ? "-rotate-6" : ""}`}
+              />
+              <p className="mt-2 font-medium text-ink">{c.placeEn}</p>
+              <p className="text-sm text-ink/75">
+                {date
+                  ? `Collected ${new Date(date).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}`
+                  : earned
+                    ? "Collected"
+                    : `${c.completed} of ${c.total} lessons`}
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   );
 }
 

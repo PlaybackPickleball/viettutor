@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { StampEarned } from "@/components/learn/StampEarned";
 import { LessonAction } from "@/components/lesson/LessonAction";
 import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
@@ -117,6 +118,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
           {sentence.vi}
         </p>
         <p className="mt-1 text-ink/80">{sentence.en}</p>
+        <StampEarned />
         <LessonAction>
           <Link
             href={

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { StampEarned } from "@/components/learn/StampEarned";
 import { LessonAction } from "@/components/lesson/LessonAction";
 import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { ToneQuestion, type ToneOutcome } from "@/components/tones/ToneQuestion";
@@ -97,6 +98,7 @@ export function ToneMasteryClient() {
               ? "Next, use them to read whole words."
               : "Eight in ten completes the check. Your best result is kept."}
           </p>
+          <StampEarned />
           <LessonAction>
             {passed ? (
               <Link href="/danh-van" className="teacher-btn-primary w-full text-center">

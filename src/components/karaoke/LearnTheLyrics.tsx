@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { LocalMicRecorder } from "@/components/LocalMicRecorder";
+import { StampEarned } from "@/components/learn/StampEarned";
 import { WordLessonPanel } from "@/components/karaoke/WordLessonPanel";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
 import { learnLineNativePath } from "@/lib/karaoke/learnLineAudio";
@@ -126,6 +127,8 @@ export function LearnTheLyrics({ song, onReturnToSing }: Props) {
           {mastery.completed} sentences done · {mastery.spoken} spoken · {mastery.vocabSaved} words saved
         </p>
       </div>
+
+      {mastery.completed >= lines.length ? <StampEarned /> : null}
 
       <div className="ami-card mt-4 px-4 py-6 text-center">
         <p className="quiet-label">Sentence {index + 1}</p>

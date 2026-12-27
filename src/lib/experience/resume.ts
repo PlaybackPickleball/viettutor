@@ -26,12 +26,14 @@ import {
   isPathLessonComplete,
   isPathLessonUnlocked,
   loadPathProgress,
+  pathMastery,
   type PathProgressState,
 } from "@/lib/phonics/learningPath";
-import { resolveContinueLearning } from "@/lib/journey/progress";
+import { getJourneyUnit } from "@/lib/journey/catalog";
+import { isJourneyLessonComplete, resolveContinueLearning } from "@/lib/journey/progress";
 import { getJourneyPlayableLesson } from "@/lib/journey/engine";
 import type { ContinueLearningTarget } from "@/lib/journey/types";
-import { loadRoadmap, nextRoadmapStage } from "@/lib/learn/roadmap";
+import { loadAdventureMap, nextCheckpoint, progressText, type ChapterId } from "@/lib/learn/adventureMap";
 import type { KeyValueStore } from "./store";
 import { browserStore } from "./store";
 
@@ -220,7 +222,7 @@ export type HomePrimaryTarget = {
   stepTotal: number | null;
   /** Estimated minutes left in this lesson, from its length and saved step. */
   minutesLeft: number;
-  /** Set when the chosen track is finished and Home moves along the roadmap. */
+  /** Set when the chosen track is finished and Home moves along the map. */
   finishedNote?: string;
   /** Guided ContinueLearningTarget when track is guided (for Learn page reuse). */
   guided?: ContinueLearningTarget;
@@ -433,27 +435,37 @@ function familyInboxTarget(store: KeyValueStore): HomePrimaryTarget {
   };
 }
 
-/** A finished track hands over to the next open roadmap stage, and says so. */
-function continueRoadmap(finishedTrack: ViTrack): HomePrimaryTarget | null {
-  const stages = loadRoadmap();
-  const stage = nextRoadmapStage(stages);
-  if (!stage?.href) return null;
+/** Where each finished track goes next on the map, and how Home says so. */
+const AFTER_TRACK: Record<ViTrack, { from: ChapterId; note: string }> = {
+  family_inbox: { from: "home", note: "You’ve answered every family message. Next on your map:" },
+  alphabet: { from: "lotus", note: "You’ve finished the alphabet. Next on your map:" },
+  guided: { from: "lotus", note: "You’ve finished your first words. Next on your map:" },
+  danh_van: { from: "cafe", note: "You’ve finished Đánh Vần. Next on your map:" },
+};
+
+/** A finished track hands over to the next open lesson on the map. */
+function continueOnMap(finishedTrack: ViTrack): HomePrimaryTarget | null {
+  const { from, note } = AFTER_TRACK[finishedTrack];
+  const next = nextCheckpoint(loadAdventureMap(), from);
+  if (!next?.checkpoint.href) return null;
+  const { chapter, checkpoint } = next;
   return {
-    href: stage.href,
-    courseLabel: `${stage.titleEn} · ${stage.titleVi}`,
-    lessonTitle: stage.nextTitleEn ?? stage.titleEn,
-    durationMin: stage.nextMin,
+    href: checkpoint.href!,
+    courseLabel: `${chapter.placeEn} · ${chapter.subjectEn}`,
+    lessonTitle: checkpoint.titleEn,
+    durationMin: checkpoint.minutes,
     ctaKind: "start_next",
-    ctaLabel: stage.completed > 0 ? "Continue" : "Start next",
-    progressLabel: `${stage.completed} of ${stage.total} ${stage.unitEn} done`,
-    progressPct: Math.round((stage.completed / Math.max(1, stage.total)) * 100),
+    ctaLabel: chapter.completed > 0 ? "Continue" : "Start next",
+    progressLabel: progressText(chapter),
+    progressPct: Math.round((chapter.completed / Math.max(1, chapter.total)) * 100),
     track: finishedTrack,
-    ...stepInfo(stage.nextMin, null),
-    finishedNote:
-      finishedTrack === "family_inbox"
-        ? "You’ve answered every family message. Next on your roadmap:"
-        : "You’ve finished the alphabet. Next on your roadmap:",
+    ...stepInfo(checkpoint.minutes, null),
+    finishedNote: note,
   };
+}
+
+function firstWordsFinished(): boolean {
+  return (getJourneyUnit("u1")?.lessons ?? []).every((l) => isJourneyLessonComplete(l));
 }
 
 function trackTarget(
@@ -462,16 +474,19 @@ function trackTarget(
   resume: ResumeRecord,
   track: ViTrack,
 ): HomePrimaryTarget {
-  if (track === "danh_van") return danhVanTarget(path, resume);
-  if (track === "guided") return guidedTarget(resume);
-  if (track === "alphabet") {
-    const progress = alphabetOverallProgress(loadAlphabetFoundations(store));
-    const finished = progress.completed >= progress.total;
-    return (finished ? continueRoadmap(track) : null) ?? alphabetTarget(store);
+  if (track === "danh_van") {
+    const { completed, total } = pathMastery(path);
+    return (completed >= total ? continueOnMap(track) : null) ?? danhVanTarget(path, resume);
   }
-  const progress = inboxOverall(loadFamilyInbox(store));
-  const finished = progress.completed >= progress.total;
-  return (finished ? continueRoadmap(track) : null) ?? familyInboxTarget(store);
+  if (track === "guided") {
+    return (firstWordsFinished() ? continueOnMap(track) : null) ?? guidedTarget(resume);
+  }
+  const progress =
+    track === "alphabet"
+      ? alphabetOverallProgress(loadAlphabetFoundations(store))
+      : inboxOverall(loadFamilyInbox(store));
+  const onMap = progress.completed >= progress.total ? continueOnMap(track) : null;
+  return onMap ?? (track === "alphabet" ? alphabetTarget(store) : familyInboxTarget(store));
 }
 
 /**
@@ -490,7 +505,7 @@ export function resolveHomePrimary(
   if (!isAlphabetFresh(loadAlphabetFoundations(store))) return trackTarget(store, path, resume, "alphabet");
   if (inboxOverall(loadFamilyInbox(store)).started) return trackTarget(store, path, resume, "family_inbox");
   // No path choice yet: Home shows the chooser instead of this target.
-  return guidedTarget(resume);
+  return trackTarget(store, path, resume, "guided");
 }
 
 /** True when Home should show heritage vs brand-new chooser (no track / path yet). */

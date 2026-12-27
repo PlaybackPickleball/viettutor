@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { StampEarned } from "@/components/learn/StampEarned";
 import { LessonAction } from "@/components/lesson/LessonAction";
 import { LessonHeader, minutesLeft } from "@/components/lesson/LessonHeader";
 import {
@@ -169,6 +170,7 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
               ? "You already earned the XP for this lesson."
               : null}
         </p>
+        <StampEarned />
         <LessonAction>
           <Link
             href={next?.playable ? `/danh-van/path/${next.id}` : "/danh-van"}
