@@ -135,6 +135,7 @@ export function DailyReviewClient() {
         <ListenControls
           className="mt-4 justify-center"
           text={item.listenText}
+          phoneticHint={item.kind === "skill" ? item.phoneticHint : undefined}
           nativePath={item.kind === "pack" ? vocabNativePathForWord(item.word) : undefined}
           onContinueWithoutAudio={revealed ? undefined : () => setRevealed(true)}
         />

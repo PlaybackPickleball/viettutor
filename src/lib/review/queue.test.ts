@@ -109,7 +109,13 @@ describe("daily review queue", () => {
         version: 1,
         completedLessonIds: ["u4-l01"],
         words: {
-          v001: { vocabularyId: "v001", attempts: 1, reviewIntervalDays: 1, nextReviewAt: DUE, consecutiveSuccesses: 1 },
+          v001: {
+            vocabularyId: "v001",
+            attempts: 1,
+            reviewIntervalDays: 1,
+            nextReviewAt: DUE,
+            consecutiveSuccesses: 1,
+          },
         },
         xpLedger: [],
         totalXp: 0,
@@ -127,7 +133,16 @@ describe("daily review queue", () => {
         missions: { "heading-home": { completed: true, step: "done", reviewDueDate: DUE, reviewedAt: null } },
       }),
       "ami-lingua.vocab.v1": JSON.stringify([
-        { id: "s1", expression: "thương", meaningEn: "to love", originalSentence: "", sourceLessonId: "quick-translate", savedAt: DUE, practiceCount: 0, reviewStatus: "new" },
+        {
+          id: "s1",
+          expression: "thương",
+          meaningEn: "to love",
+          originalSentence: "",
+          sourceLessonId: "quick-translate",
+          savedAt: DUE,
+          practiceCount: 0,
+          reviewStatus: "new",
+        },
       ]),
     });
     expect(allDueReviewKeys(loadReviewSources())).toEqual(["message:heading-home", "saved:s1"]);
@@ -139,11 +154,32 @@ describe("daily review queue", () => {
 
   it("caps one sitting and leaves the rest due", () => {
     const saved = Array.from({ length: REVIEW_SESSION_LIMIT + 3 }, (_, i) => ({
-      id: `s${i}`, expression: `từ ${i}`, meaningEn: "word", originalSentence: "", sourceLessonId: "scan",
-      savedAt: DUE, practiceCount: 0, reviewStatus: "new",
+      id: `s${i}`,
+      expression: `từ ${i}`,
+      meaningEn: "word",
+      originalSentence: "",
+      sourceLessonId: "scan",
+      savedAt: DUE,
+      practiceCount: 0,
+      reviewStatus: "new",
     }));
     install({ "ami-lingua.vocab.v1": JSON.stringify(saved) });
     expect(reviewCount()).toBe(REVIEW_SESSION_LIMIT);
     expect(allDueReviewKeys(loadReviewSources())).toHaveLength(REVIEW_SESSION_LIMIT + 3);
+  });
+
+  it("never shows an internal skill id, and leaves out skills with nothing to say", () => {
+    install({
+      "ami-lingua.phonics-path.v1": pathWith([
+        "letter-a-circumflex",
+        "phrase-xin-chao",
+        "write-trace",
+        "not-a-real-skill",
+      ]),
+    });
+    const sources = loadReviewSources();
+    const shown = allDueReviewKeys(sources).map((key) => reviewItemFromKey(key, sources)?.vi);
+    expect([...shown].sort()).toEqual(["Xin chào", "â"].sort());
+    expect(reviewCount()).toBe(2);
   });
 });

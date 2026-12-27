@@ -13,12 +13,12 @@ import {
   rescheduleInboxReview,
 } from "@/lib/familyInbox/progress";
 import {
-  getSkill,
   loadPathProgress,
   recordExerciseResult,
   skillsDueForReview,
   type PathProgressState,
 } from "@/lib/phonics/learningPath";
+import { reviewPromptForSkill } from "@/lib/phonics/learningPath/reviewPrompt";
 import { dueVocab, gradeVocabItem, loadVocab, type SavedVocabItem } from "@/lib/vocab/store";
 import {
   dueMasteryWordIds,
@@ -40,7 +40,15 @@ export const REVIEW_SESSION_LIMIT = 10;
 export const REVIEW_SESSION_KEY = "ami-lingua.review-session.v1";
 
 export type ReviewItem =
-  | { key: string; kind: "skill"; skillId: string; vi: string; en: string; listenText: string }
+  | {
+      key: string;
+      kind: "skill";
+      skillId: string;
+      vi: string;
+      en: string;
+      listenText: string;
+      phoneticHint?: string;
+    }
   | { key: string; kind: "pack"; word: PackWord; vi: string; en: string; listenText: string }
   | { key: string; kind: "saved"; savedId: string; vi: string; en: string; listenText: string }
   | { key: string; kind: "message"; missionId: string; vi: string; en: string; listenText: string };
@@ -65,30 +73,24 @@ export function loadReviewSources(): ReviewSources {
   };
 }
 
-const SKILL_LISTEN: Record<string, { vi: string; listenText: string }> = {
-  "letter-a": { vi: "a", listenText: "a" },
-  "letter-b": { vi: "b", listenText: "bờ" },
-  "letter-o": { vi: "o", listenText: "o" },
-  "vocab-bo": { vi: "bò", listenText: "bò" },
-  "vocab-ba-ma": { vi: "ba", listenText: "ba" },
-};
-
 function packItem(word: PackWord): ReviewItem {
   return { key: `pack:${word.id}`, kind: "pack", word, vi: word.vi, en: word.en, listenText: word.vi };
 }
 
-function skillItem(skillId: string): ReviewItem {
-  const skill = getSkill(skillId);
-  const known = SKILL_LISTEN[skillId];
-  const labelVi = skill?.labelVi ?? skillId;
-  return {
-    key: `skill:${skillId}`,
-    kind: "skill",
-    skillId,
-    vi: known?.vi ?? labelVi,
-    en: skill?.labelEn ?? skillId,
-    listenText: known?.listenText ?? labelVi,
-  };
+/** Null for skills with no Vietnamese form to show, such as tracing or spelling patterns. */
+function skillItem(skillId: string): ReviewItem | null {
+  const prompt = reviewPromptForSkill(skillId);
+  return prompt
+    ? {
+        key: `skill:${skillId}`,
+        kind: "skill",
+        skillId,
+        vi: prompt.labelVi,
+        en: prompt.labelEn,
+        listenText: prompt.listenText,
+        phoneticHint: prompt.phoneticHint,
+      }
+    : null;
 }
 
 /** Rebuild one item from its key. Works after grading, when it is no longer due. */
@@ -261,15 +263,13 @@ export function gradeReviewItem(item: ReviewItem, grade: ReviewGrade, store: Key
 export function nextReviewDay(sources: ReviewSources): string | null {
   const today = localDay();
   const days = [
-    ...Object.values(sources.path.skills)
-      .filter((s) => s.level !== "mastered")
-      .map((s) => s.nextReviewAt),
+    ...Object.entries(sources.path.skills)
+      .filter(([id, s]) => s.level !== "mastered" && reviewPromptForSkill(id))
+      .map(([, s]) => s.nextReviewAt),
     ...Object.values(sources.pack.words).map((w) => w.due),
     ...Object.values(sources.mastery.words).map((w) => w.nextReviewAt),
     ...sources.saved.map((v) => v.due),
     ...Object.values(sources.inbox.missions).map((m) => m.reviewDueDate),
   ];
-  return (
-    days.filter((d): d is string => typeof d === "string" && d > today).sort()[0] ?? null
-  );
+  return days.filter((d): d is string => typeof d === "string" && d > today).sort()[0] ?? null;
 }
