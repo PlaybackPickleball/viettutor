@@ -6,7 +6,7 @@ export default function SingAdminPage() {
     <Suspense
       fallback={
         <div className="studio-shell">
-          <p className="text-ink/50">Loading admin…</p>
+          <p className="text-ink/75">Loading admin…</p>
         </div>
       }
     >

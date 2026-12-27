@@ -22,7 +22,7 @@ export type LrclibSearchInput = {
 };
 
 const LRCLIB_SEARCH = "https://lrclib.net/api/search";
-const CLIENT = "AMi Viet (https://ami-lingua.apps.grok.bot)";
+const CLIENT = "ẤMi Viet (https://ami-lingua.apps.grok.bot)";
 
 let nextAllowedAt = 0;
 

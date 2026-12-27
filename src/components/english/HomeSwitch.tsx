@@ -76,7 +76,7 @@ export function HomeSwitch() {
   if (mode === "loading") {
     return (
       <div className="studio-shell" role="status" aria-live="polite">
-        <p className="text-ink/70">Opening your place…</p>
+        <p className="text-ink/75">Opening your place…</p>
       </div>
     );
   }
@@ -84,7 +84,7 @@ export function HomeSwitch() {
   if (mode === "error") {
     return (
       <div className="studio-shell scene-wash">
-        <p className="text-ink/70">{errorHint}</p>
+        <p className="text-ink/75">{errorHint}</p>
         <button type="button" className="teacher-btn-primary mt-4 w-full" onClick={resolve}>
           Retry
         </button>

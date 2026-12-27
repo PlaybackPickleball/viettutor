@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BrandMark } from "@/components/BrandMark";
+import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { LetterTraceCanvas } from "@/components/LetterTraceCanvas";
 import { ListenControls } from "@/components/ListenControls";
 import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
@@ -13,7 +13,6 @@ import {
   HEAR_WRITE_ITEMS,
   HEAR_WRITE_LEVELS,
   answersMatch,
-  getHearWriteLevel,
   itemsForLevel,
   levelMasteryCounts,
   loadHearWriteProgress,
@@ -33,8 +32,7 @@ export function HearWriteClient({
   initialWritten?: string;
 } = {}) {
   const searchParams = useSearchParams();
-  const writtenParam =
-    initialWritten ?? searchParams.get("written") ?? undefined;
+  const writtenParam = initialWritten ?? searchParams.get("written") ?? undefined;
   const [progress, setProgress] = useState<HearWriteProgressState | null>(null);
   const [level, setLevel] = useState<HearWriteLevelId>(initialLevel ?? 1);
   const [index, setIndex] = useState(0);
@@ -48,9 +46,7 @@ export function HearWriteClient({
     const p = loadHearWriteProgress();
     setProgress(p);
     if (writtenParam) {
-      const hit = HEAR_WRITE_ITEMS.find(
-        (x) => x.written.normalize("NFC") === writtenParam.normalize("NFC"),
-      );
+      const hit = HEAR_WRITE_ITEMS.find((x) => x.written.normalize("NFC") === writtenParam.normalize("NFC"));
       if (hit) {
         setLevel(hit.level);
         return;
@@ -80,15 +76,15 @@ export function HearWriteClient({
   if (!progress) {
     return (
       <div className="studio-shell scene-wash">
-        <BrandMark />
-        <p className="mt-10 text-ink/50">Loading…</p>
+        <p className="mt-10 text-ink/75">Loading…</p>
       </div>
     );
   }
 
   const item: HearWriteItem | undefined = pool[index];
   const counts = levelMasteryCounts(progress, level);
-  const levelMeta = getHearWriteLevel(level);
+  const nextLevel = HEAR_WRITE_LEVELS.find((l) => l.id === progress.unlockedLevel + 1);
+  const nextLevelHint = nextLevel ? unlockRequirementLabel(progress, nextLevel.id) : null;
   const letterStrokes =
     item && graphemeIsSingleLetter(item.written)
       ? getLetter(letterIdForGrapheme(item.written))?.strokes
@@ -100,10 +96,10 @@ export function HearWriteClient({
     const next = recordHearWriteAttempt(progress, item.id, ok);
     setProgress(next);
     if (ok) {
-      setFeedback("Correct — stamped.");
+      setFeedback("Correct.");
       setRevealed(true);
     } else {
-      setFeedback("Not quite — listen again, then try once more.");
+      setFeedback("Not quite. Listen again and try once more.");
       setRevealed(false);
     }
   }
@@ -123,88 +119,47 @@ export function HearWriteClient({
 
   return (
     <div className="studio-shell scene-wash animate-riseIn">
-      <header className="mb-5 flex items-start justify-between gap-3">
-        <div>
-          <BrandMark />
-          <p className="quiet-label mt-3">Write · Hear first</p>
-          <h1 className="mt-1 font-display text-3xl text-ink">Hear & Write</h1>
-          <p className="mt-1 text-sm text-ink/55">
-            Listen, then write the sound — levels grow from 1 letter to long rimes.
-          </p>
-        </div>
-        <Link href="/" className="teacher-btn-secondary px-4 py-2 text-sm">
-          Home
-        </Link>
-      </header>
+      <LessonHeader backHref="/practice" backLabel="Practice" title="Hear and write" titleVi="Nghe và viết" />
 
-      <section className="ami-card px-4 py-4">
-        <p className="quiet-label">Level</p>
-        <div className="mt-3 flex flex-col gap-2">
-          {HEAR_WRITE_LEVELS.map((l) => {
-            const locked = l.id > progress.unlockedLevel;
-            const active = l.id === level;
-            const unlockHint = locked ? unlockRequirementLabel(progress, l.id) : null;
-            return (
-              <div key={l.id} className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={locked}
-                  onClick={() => setLevel(l.id)}
-                  className={`rounded-2xl px-3 py-2 text-sm transition ${
-                    active
-                      ? "bg-coral/15 font-medium text-ink ring-2 ring-coral"
-                      : locked
-                        ? "bg-ink/5 text-ink/35"
-                        : "bg-soft text-ink/70 hover:ring-1 hover:ring-coral/30"
-                  }`}
-                >
-                  {l.titleEn}
-                  {locked ? " · locked" : ""}
-                </button>
-                {unlockHint ? (
-                  <span className="text-xs text-ink/45">{unlockHint}</span>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-        <p className="mt-3 text-xs text-ink/50">
-          {levelMeta.summaryEn} · {counts.mastered}/{counts.total} mastered
-        </p>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/10">
-          <div
-            className="h-full rounded-full bg-coral transition-all"
-            style={{
-              width: `${counts.total ? Math.round((counts.mastered / counts.total) * 100) : 0}%`,
-            }}
-          />
-        </div>
-      </section>
+      <label className="block">
+        <span className="text-sm text-ink/80">Level</span>
+        <select
+          className="mt-1 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-2 text-ink"
+          value={level}
+          onChange={(e) => setLevel(Number(e.target.value) as typeof level)}
+        >
+          {HEAR_WRITE_LEVELS.map((l) => (
+            <option key={l.id} value={l.id} disabled={l.id > progress.unlockedLevel}>
+              {l.titleEn}
+              {l.id > progress.unlockedLevel ? " (opens later)" : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="mt-2 text-sm text-ink/80">
+        {counts.mastered} of {counts.total} done
+        {nextLevelHint ? ` · ${nextLevelHint}` : ""}
+      </p>
 
       {item ? (
-        <section className="ami-card mt-5 space-y-4 px-4 py-5">
-          <div className="flex items-center justify-between gap-2 text-xs text-ink/45">
+        <section className="ami-card mt-4 space-y-3 px-4 py-5">
+          <div className="flex items-center justify-between gap-2 text-xs text-ink/75">
             <span>
-              {index + 1} / {pool.length}
-              {progress.items[item.id]?.mastered ? " · mastered" : ""}
+              Sound {index + 1} of {pool.length}
+              {progress.items[item.id]?.mastered ? " · done" : ""}
             </span>
-            <span className="text-ink/35">{item.source.replace("notebook-", "nb ")}</span>
           </div>
 
           <p className="font-display text-xl text-ink">Hear the sound, then write it</p>
-          <p className="text-sm text-ink/50">
-            No letter preview until you check — train memory, not copying.
-          </p>
 
           <ListenControls
             text={item.listenText}
             nativePath={
               // Level 1 (1 letter): Thanh Ngọc ElevenLabs letter clips when present.
-              item.level === 1
-                ? alphabetPlaybackPathForGrapheme(item.listenText)
-                : null
+              item.level === 1 ? alphabetPlaybackPathForGrapheme(item.listenText) : null
             }
             onListened={() => setHeard(true)}
+            onContinueWithoutAudio={nextItem}
           />
 
           <div className="flex items-center justify-between gap-2">
@@ -236,73 +191,67 @@ export function HearWriteClient({
             onInsert={(ch) => setTyped((t) => (t + ch).normalize("NFC"))}
           />
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="teacher-btn-primary flex-1"
-              disabled={!heard || !typed.trim()}
-              onClick={check}
-            >
-              Check
-            </button>
-            <button
-              type="button"
-              className="teacher-btn-secondary"
-              onClick={() => setShowPad((v) => !v)}
-            >
-              {showPad ? "Hide handwriting" : "Handwriting practice"}
-            </button>
-            {revealed || feedback?.startsWith("Correct") ? (
-              <button type="button" className="teacher-btn-secondary flex-1" onClick={nextItem}>
-                Next
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="teacher-btn-secondary text-sm"
-                onClick={() => {
-                  setRevealed(true);
-                  setTyped(item.written);
-                }}
-              >
-                Reveal
-              </button>
-            )}
-          </div>
+          <button type="button" className="text-link" onClick={() => setShowPad((v) => !v)}>
+            {showPad ? "Hide handwriting" : "Write it by hand (optional)"}
+          </button>
 
           {showPad ? (
             <div className="border-t border-[#e8d9c8] pt-4">
-              <p className="text-xs text-ink/45">
-                Optional Mali practice pad — shape practice only, not graded. Check uses the typed
-                answer.
+              <p className="text-xs text-ink/75">
+                Practice the shape here if you like. Check reads your typed answer.
               </p>
               <LetterTraceCanvas
                 strokes={letterStrokes ?? []}
                 grapheme={revealed ? item.written : "·"}
                 praiseMode="unrecognized"
-                idleHint="Write freely after listening — we do not score handwriting."
+                idleHint="Write what you heard."
               />
             </div>
           ) : null}
 
-          {feedback ? <p className="text-sm text-ink/70">{feedback}</p> : null}
+          {feedback ? <p className="text-sm text-ink/75">{feedback}</p> : null}
           {revealed ? (
-            <p className="text-center font-hand text-5xl text-coral" lang="vi">
+            <p className="text-center font-hand text-5xl text-coral-ink" lang="vi">
               {item.written}
             </p>
           ) : null}
         </section>
       ) : (
-        <p className="mt-6 text-ink/50">No items in this level yet.</p>
+        <p className="mt-6 text-ink/75">No items in this level yet.</p>
       )}
 
-      <p className="mt-6 text-xs text-ink/40">
-        Combos from Nicola’s notebook (digraphs + vần). Self-check only — no invented scores.
-        Unlock the next length after mastering ~35% of the current level.
-      </p>
-      <Link href="/danh-van" className="mt-3 inline-block text-sm text-coral underline-offset-2 hover:underline">
-        Back to Đánh Vần path
-      </Link>
+      {item ? (
+        <LessonAction>
+          {revealed ? (
+            <button type="button" className="teacher-btn-primary w-full" onClick={nextItem}>
+              Next sound
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="teacher-btn-primary w-full"
+                disabled={!heard || !typed.trim()}
+                onClick={check}
+              >
+                Check
+              </button>
+              {feedback ? (
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => {
+                    setRevealed(true);
+                    setTyped(item.written);
+                  }}
+                >
+                  Show answer
+                </button>
+              ) : null}
+            </>
+          )}
+        </LessonAction>
+      ) : null}
     </div>
   );
 }

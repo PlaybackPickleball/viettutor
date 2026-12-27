@@ -138,15 +138,15 @@ test.describe("Imported karaoke translation", () => {
     }, song);
 
     await page.goto(`/sing/my/${SONG_ID}`);
-    await expect(page.getByRole("button", { name: "✨ Translate this song" })).toBeVisible({
+    await expect(page.getByRole("button", { name: "Translate this song" })).toBeVisible({
       timeout: 20_000,
     });
-    await page.getByRole("button", { name: "✨ Translate this song" }).click();
+    await page.getByRole("button", { name: "Translate this song" }).click();
     await expect(page.getByText("Would you like to translate this song?")).toBeVisible();
     await expect(
       page.getByText("Only your lyrics will be sent for translation. Your music stays on your device."),
     ).toBeVisible();
-    await page.getByRole("button", { name: "✨ Translate to English" }).click();
+    await page.getByRole("button", { name: "Translate to English" }).click();
     await expect(page.getByText("I miss you every day.").first()).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText("I", { exact: true }).first()).toBeVisible();
     expect(translateCalls).toBe(2);
@@ -157,12 +157,12 @@ test.describe("Imported karaoke translation", () => {
 
     await page.getByRole("button", { name: "Hear mỗi" }).first().click();
     await expect(page.getByText("Phrase: mỗi ngày — every day")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Save vocabulary" })).toBeVisible();
-    await page.getByRole("button", { name: "Save vocabulary" }).click();
-    await expect(page.getByText("Saved on this device")).toBeVisible();
-    await page.getByRole("button", { name: "Resume song" }).click();
+    await expect(page.getByRole("button", { name: "Save word" })).toBeVisible();
+    await page.getByRole("button", { name: "Save word" }).click();
+    await expect(page.getByText("Saved to your words.")).toBeVisible();
+    await page.getByRole("button", { name: /^(Resume song|Close)$/ }).click();
 
-    await page.getByLabel("Word-by-word translation").uncheck();
+    await page.getByLabel("Word meanings").uncheck();
     await expect(page.getByText("I miss you every day.").first()).toBeVisible();
 
     await page.reload();
@@ -187,8 +187,8 @@ test.describe("Imported karaoke translation", () => {
       localStorage.setItem("ami-lingua.my-karaoke.v1", JSON.stringify({ [payload.id]: payload }));
     }, song);
     await page.goto(`/sing/my/${SONG_ID}`);
-    await page.getByRole("button", { name: "✨ Translate this song" }).click();
-    await page.getByRole("button", { name: "✨ Translate to English" }).click();
+    await page.getByRole("button", { name: "Translate this song" }).click();
+    await page.getByRole("button", { name: "Translate to English" }).click();
     await expect(page.getByText(/isn’t configured|original lyrics/i)).toBeVisible({
       timeout: 15_000,
     });
@@ -216,7 +216,7 @@ test.describe("Imported karaoke translation", () => {
     await expect(page.getByText("Your lyrics are ready!")).toBeVisible();
     await page.getByLabel(/purchased or already own/i).check();
     await page.getByRole("button", { name: "Preview karaoke" }).click();
-    await expect(page.getByRole("button", { name: "✨ Translate this song" })).toBeVisible({
+    await expect(page.getByRole("button", { name: "Translate this song" })).toBeVisible({
       timeout: 15_000,
     });
   });

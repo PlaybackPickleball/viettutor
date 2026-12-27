@@ -36,7 +36,7 @@ export function ToneMarkAnimation({
         </span>
         <div className="min-w-0 flex-1">
           {empty || !strokePath ? (
-            <p className="text-sm text-ink/60">No written mark for ngang.</p>
+            <p className="text-sm text-ink/75">No written mark for ngang.</p>
           ) : (
             <svg key={tick} viewBox="0 0 100 100" className="h-16 w-full" aria-hidden>
               <circle cx="28" cy="72" r="3.5" fill="#c4b5a5" />
@@ -51,11 +51,11 @@ export function ToneMarkAnimation({
               />
             </svg>
           )}
-          <p className="mt-1 text-sm text-ink/65">{guideEn}</p>
+          <p className="mt-1 text-sm text-ink/75">{guideEn}</p>
           {!empty && strokePath ? (
             <button
               type="button"
-              className="mt-1 text-xs font-semibold text-coral"
+              className="mt-1 text-xs font-semibold text-coral-ink"
               onClick={() => setTick((t) => t + 1)}
             >
               Replay writing

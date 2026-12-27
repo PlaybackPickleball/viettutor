@@ -15,7 +15,7 @@ const ROUTES: { path: string; expectText: RegExp }[] = [
   { path: "/danh-van", expectText: /Đánh Vần/i },
   { path: "/hear-write", expectText: /Hear|Write|vần|combo/i },
   { path: "/progress", expectText: /progress|star|practice|Profile/i },
-  { path: "/settings", expectText: /Settings|Large text|Sound effects/i },
+  { path: "/settings", expectText: /Settings|Text size|Sound effects/i },
   { path: "/sing", expectText: /Sing|karaoke|song/i },
   { path: "/studio/a/hear", expectText: /Hear|Listen|a/i },
   { path: "/alphabet", expectText: /Bảng chữ cái|Alphabet|Start Alphabet|29-letter/i },
@@ -30,7 +30,7 @@ const ROUTES: { path: string; expectText: RegExp }[] = [
   { path: "/review/alphabet-audio", expectText: /Alphabet audio review|Pending Nicola|ElevenLabs|Enabled/i },
   { path: "/review/vocab-audio", expectText: /Vocabulary audio review|Enabled for learners|First-pack|Pending Nicola/i },
   { path: "/vocab", expectText: /vocab|word|review/i },
-  { path: "/translate", expectText: /Quick Translator|Translate Vietnamese and English/i },
+  { path: "/translate", expectText: /^Translate/ },
 ];
 
 test.describe("Smoke — interactive routes load", () => {

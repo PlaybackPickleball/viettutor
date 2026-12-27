@@ -11,7 +11,6 @@ import { loadProgress, practiceStreak, type ProgressState } from "@/lib/progress
 import { JOURNEY_UNITS } from "./catalog";
 import {
   isJourneyLessonComplete,
-  isJourneyUnitUnlocked,
   journeyHomeStats,
   loadJourneyProgress,
   type JourneyProgressState,
@@ -57,7 +56,7 @@ export function listJourneyAchievements(
     {
       id: "first-step",
       titleEn: "First step",
-      blurb: "Finish your first Discover lesson.",
+      blurb: "Finish your first lesson.",
       earned: isJourneyLessonComplete(
         JOURNEY_UNITS[0]!.lessons.find((l) => l.id === "u1-l01")!,
         journey,
@@ -68,50 +67,50 @@ export function listJourneyAchievements(
     },
     {
       id: "unit1-discover",
-      titleEn: "Discover complete",
-      blurb: "Finish every live lesson in Unit 1.",
+      titleEn: "First words",
+      blurb: "Finish every first words lesson.",
       earned: unitLiveComplete("u1", journey, alphabet, path),
       href: "/learn",
     },
     {
       id: "unit2-tones",
       titleEn: "Six tones",
-      blurb: "Finish Unit 2 — Southern tones first.",
+      blurb: "Finish the tone lessons.",
       earned: unitLiveComplete("u2", journey, alphabet, path),
       href: "/learn",
     },
     {
       id: "foundations-badge",
-      titleEn: "Foundations badge",
+      titleEn: "Reading basics",
       blurb: BADGE_LABELS["badge-w0"] ?? "Complete Foundations on the path.",
       earned: path.badges.includes("badge-w0"),
       href: "/danh-van",
     },
     {
       id: "karaoke-first",
-      titleEn: "First karaoke stamp",
-      blurb: "Complete any mode on a curriculum karaoke song.",
+      titleEn: "First song",
+      blurb: "Practice a karaoke song.",
       earned: hooksTouched >= 1,
       href: hooks[0]?.href ?? "/sing",
     },
     {
       id: "karaoke-set",
       titleEn: "Song set",
-      blurb: "Touch every licensed curriculum karaoke hook.",
+      blurb: "Practice every song to try.",
       earned: hooks.length > 0 && hooksTouched >= hooks.length,
       href: "/sing",
     },
     {
       id: "streak-3",
       titleEn: "3-day streak",
-      blurb: "Practice on three days in a row (device clock).",
+      blurb: "Practice three days in a row.",
       earned: Math.max(streak, alphabetStreak, path.streakDays) >= 3,
       href: "/",
     },
     {
       id: "streak-7",
       titleEn: "7-day streak",
-      blurb: "A full week of practice days.",
+      blurb: "Practice seven days in a row.",
       earned: Math.max(streak, alphabetStreak, path.streakDays) >= 7,
       href: "/",
     },
@@ -125,7 +124,7 @@ export function listJourneyAchievements(
     items.push({
       id: `path-${badgeId}`,
       titleEn: label,
-      blurb: "Earned on the Đánh Vần learning path.",
+      blurb: "Earned in Đánh Vần.",
       earned: true,
       href: "/danh-van",
     });
@@ -142,40 +141,4 @@ export function achievementCounts(
   const all = listJourneyAchievements(journey, alphabet, path);
   const earned = all.filter((a) => a.earned).length;
   return { earned, total: all.length };
-}
-
-/** Units unlocked / complete for Profile analytics. */
-export function journeyUnitAnalytics(
-  journey = loadJourneyProgress(),
-  alphabet: ProgressState = loadProgress(),
-  path: PathProgressState = loadPathProgress(),
-) {
-  let unlocked = 0;
-  let complete = 0;
-  let liveDone = 0;
-  let liveTotal = 0;
-  for (const unit of JOURNEY_UNITS) {
-    const live = unit.lessons.filter((l) => l.kind === "live");
-    liveTotal += live.length;
-    liveDone += live.filter((l) => isJourneyLessonComplete(l, journey, alphabet, path)).length;
-    if (isJourneyUnitUnlocked(unit.id, journey, alphabet, path)) unlocked += 1;
-    if (live.length > 0 && live.every((l) => isJourneyLessonComplete(l, journey, alphabet, path))) {
-      complete += 1;
-    }
-  }
-  const hooks = listKaraokeCurriculumHooks();
-  const hooksTouched = hooks.filter((h) => isKaraokeHookTouched(h.songId)).length;
-  const ach = achievementCounts(journey, alphabet, path);
-  return {
-    unitsUnlocked: unlocked,
-    unitsComplete: complete,
-    unitsTotal: JOURNEY_UNITS.length,
-    liveLessonsComplete: liveDone,
-    liveLessonsTotal: liveTotal,
-    karaokeHooksTouched: hooksTouched,
-    karaokeHooksTotal: hooks.length,
-    achievementsEarned: ach.earned,
-    achievementsTotal: ach.total,
-    note: "Counts come from lessons finished and Sing mode stamps — not accuracy %.",
-  };
 }

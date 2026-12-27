@@ -9,10 +9,7 @@ import { MicRecorder } from "@/components/MicRecorder";
 import { StudioChrome } from "@/components/StudioChrome";
 import { SAY_TARGET_REPS, type LetterLesson } from "@/lib/letters";
 import { praiseForStep } from "@/lib/motivation";
-import {
-  averageScores,
-  type ScoreResult,
-} from "@/lib/pronunciation";
+import { averageScores, type ScoreResult } from "@/lib/pronunciation";
 import { loadProgress, recordSayAttempt, type ProgressState } from "@/lib/progress";
 import { alphabetNativePathForLetter } from "@/lib/alphabetAudio";
 import { speakVietnamese } from "@/lib/audio";
@@ -36,7 +33,7 @@ export function SayClient({ letter }: { letter: LetterLesson }) {
           simulated: false,
           scoringAvailable: quality > 0,
           dimension: "ok" as const,
-          tip: "Compare set already finished on this device.",
+          tip: "You’ve already finished these takes.",
           passed: true,
           quality: quality > 0 ? quality : null,
           experimentalLabel: "Scoring unavailable",
@@ -54,7 +51,8 @@ export function SayClient({ letter }: { letter: LetterLesson }) {
   const setDone = completedCount >= SAY_TARGET_REPS || mastered;
 
   const report = useMemo(() => {
-    if (sessionResults.length >= SAY_TARGET_REPS) return averageScores(sessionResults.slice(0, SAY_TARGET_REPS));
+    if (sessionResults.length >= SAY_TARGET_REPS)
+      return averageScores(sessionResults.slice(0, SAY_TARGET_REPS));
     if ((letterProg?.sayQualities?.length ?? 0) >= SAY_TARGET_REPS) {
       const cycles = (letterProg?.sayQualities ?? []).map((quality) => ({
         simulated: false,
@@ -72,8 +70,7 @@ export function SayClient({ letter }: { letter: LetterLesson }) {
   function onScored(result: ScoreResult) {
     const before = loadProgress().letters[letter.id]?.sayMastered;
     const alreadyDone =
-      Boolean(before) ||
-      (loadProgress().letters[letter.id]?.sayQualities?.length ?? 0) >= SAY_TARGET_REPS;
+      Boolean(before) || (loadProgress().letters[letter.id]?.sayQualities?.length ?? 0) >= SAY_TARGET_REPS;
     const next = recordSayAttempt(
       loadProgress(),
       letter.id,
@@ -108,20 +105,20 @@ export function SayClient({ letter }: { letter: LetterLesson }) {
       letterId={letter.id}
       grapheme={letter.grapheme}
       step="say"
-      caption={`Finish ${SAY_TARGET_REPS} listen→record→compare cycles. Local compare by ear — never a fake pronunciation score.`}
+      caption={`Listen, record yourself, and compare by ear. ${SAY_TARGET_REPS} takes finish this step.`}
       progressTick={tick}
     >
       {justEarned ? <CelebrateBanner message={praiseForStep("say", letter.order)} /> : null}
 
       <div className="ami-card mb-6 flex flex-col items-center px-4 py-8">
-        <p className="quiet-label mb-2">{soundKindLabel(letter)} · Southern</p>
+        <p className="quiet-label mb-2">{soundKindLabel(letter)}</p>
         <p className="font-hand text-7xl font-medium text-ink" lang="vi">
           {letter.grapheme}
         </p>
-        <p className="mt-2 text-sm text-ink/50">{letter.soundHint}</p>
+        <p className="mt-2 text-sm text-ink/75">{letter.soundHint}</p>
         <div className="mt-6 w-full">
-          <div className="mb-2 flex justify-between text-xs text-ink/45">
-            <span>Set progress</span>
+          <div className="mb-2 flex justify-between text-xs text-ink/75">
+            <span>Takes</span>
             <span>
               {Math.min(completedCount, SAY_TARGET_REPS)}/{SAY_TARGET_REPS}
             </span>
@@ -146,12 +143,6 @@ export function SayClient({ letter }: { letter: LetterLesson }) {
         />
       </div>
 
-      <div className="mb-2 flex justify-center">
-        <button type="button" className="circle-btn" onClick={replayTeacher} aria-label="Listen">
-          <SpeakerIcon />
-        </button>
-      </div>
-
       <MicRecorder
         letterId={letter.id}
         grapheme={letter.grapheme}
@@ -170,8 +161,8 @@ export function SayClient({ letter }: { letter: LetterLesson }) {
           <AverageReportCard report={report} />
         </div>
       ) : (
-        <p className="mt-6 text-center text-sm text-ink/50">
-          Finish all {SAY_TARGET_REPS} compare cycles to unlock Write.
+        <p className="mt-6 text-center text-sm text-ink/75">
+          Finish all {SAY_TARGET_REPS} takes to open Write.
         </p>
       )}
 
@@ -197,13 +188,4 @@ function soundKindLabel(letter: LetterLesson): string {
   if (letter.grapheme.length > 1) return "Letter group";
   if (letter.levelId <= 2 || letter.id === "u" || letter.id === "ư") return "Vowel sound";
   return "Consonant sound";
-}
-
-function SpeakerIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path d="M4 10v4h3l5 4V6L7 10H4Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      <path d="M16 9a4 4 0 0 1 0 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
 }

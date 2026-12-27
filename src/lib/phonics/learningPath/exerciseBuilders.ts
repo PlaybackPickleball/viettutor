@@ -314,15 +314,15 @@ export const EXERCISE_TYPE_LABEL: Record<ExerciseType, string> = {
 };
 
 export const STEP_ROLE_LABEL: Record<StepRole, string> = {
-  hear: "HEAR",
+  hear: "Hear",
   /** Product loop label — local compare, not a pronunciation score. */
-  repeat: "SAY",
-  blend: "BLEND",
-  recognize: "RECOGNIZE",
-  read: "READ",
-  write: "WRITE",
-  review: "RECOGNIZE",
-  recall: "RECALL",
+  repeat: "Say",
+  blend: "Blend",
+  recognize: "Recognize",
+  read: "Read",
+  write: "Write",
+  review: "Recognize",
+  recall: "Recall",
 };
 
 const TYPE_DEFAULT_ROLE: Record<ExerciseType, StepRole> = {

@@ -89,12 +89,12 @@ export function audioStatusLabel(
 ): string {
   switch (status) {
     case "native_reviewed":
-      return "Teacher-reviewed clip";
+      return "Recorded voice, checked by a teacher";
     case "native_unreviewed":
-      return "Native clip · pending Southern teacher review";
+      return "Recorded voice";
     case "tts_fallback":
       return "Synthetic voice";
     case "missing":
-      return "Audio missing · listen skipped";
+      return "Audio not available";
   }
 }

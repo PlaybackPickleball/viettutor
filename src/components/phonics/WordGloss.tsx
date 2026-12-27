@@ -90,7 +90,7 @@ export function WordGloss({
         </p>
       ) : null}
       {art.kind === "training" ? (
-        <p className="text-[10px] uppercase tracking-wide text-ink/35">Sound training</p>
+        <p className="text-xs uppercase tracking-wide text-ink/75">Sound training</p>
       ) : null}
     </div>
   );

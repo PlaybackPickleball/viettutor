@@ -31,13 +31,13 @@ export function PronunciationFeedbackCard({
     <div className="ami-card animate-riseIn px-4 py-4" role="status">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="quiet-label">Speech check</span>
-        <span className="rounded-md bg-ink/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-ink/60">
-          {feedback.experimentalLabel ?? "Deepgram transcription"}
+        <span className="rounded-md bg-ink/10 px-2 py-0.5 text-xs uppercase tracking-wider text-ink/75">
+          {feedback.experimentalLabel ?? "What we heard"}
         </span>
         {decided ? (
           <span
             className={`ml-auto font-display text-xl ${
-              feedback.match ? "text-emerald-700" : "text-coral"
+              feedback.match ? "text-emerald-700" : "text-coral-ink"
             }`}
           >
             {feedback.match ? "Match" : "No match"}
@@ -46,7 +46,7 @@ export function PronunciationFeedbackCard({
       </div>
 
       {feedback.expectedText || feedback.recognizedText ? (
-        <div className="mb-3 space-y-1 text-sm text-ink/70">
+        <div className="mb-3 space-y-1 text-sm text-ink/75">
           {feedback.expectedText ? (
             <p>
               Expected:{" "}
@@ -63,13 +63,13 @@ export function PronunciationFeedbackCard({
               </span>
             </p>
           ) : (
-            <p className="text-ink/45">Heard: —</p>
+            <p className="text-ink/75">Heard: —</p>
           )}
         </div>
       ) : null}
 
       {attemptCount != null ? (
-        <p className="mb-2 text-xs text-ink/45">
+        <p className="mb-2 text-xs text-ink/75">
           Takes {attemptCount}
           {matchCount != null ? ` · matches ${matchCount}` : ""}
         </p>
@@ -79,10 +79,7 @@ export function PronunciationFeedbackCard({
         {feedback.tip || "Unable to assess reliably — please try again."}
       </p>
 
-      <p className="mt-2 text-xs text-ink/45">
-        This is a transcription match check, not a pronunciation accuracy score. Tone scores stay
-        off until a specialized model is validated.
-      </p>
+      <p className="mt-2 text-xs text-ink/75">This checks the words we heard, not your accent or tones.</p>
 
       <div className="mt-4 space-y-3">
         {onPlayNative || nativeUrl ? (
@@ -91,12 +88,8 @@ export function PronunciationFeedbackCard({
             {nativeUrl ? (
               <audio controls src={nativeUrl} className="w-full" />
             ) : onPlayNative ? (
-              <button
-                type="button"
-                className="teacher-btn-secondary py-2 text-sm"
-                onClick={onPlayNative}
-              >
-                Play native
+              <button type="button" className="teacher-btn-secondary py-2 text-sm" onClick={onPlayNative}>
+                Play the model
               </button>
             ) : null}
           </div>
@@ -111,11 +104,7 @@ export function PronunciationFeedbackCard({
       </div>
 
       {onTryAgain ? (
-        <button
-          type="button"
-          className="teacher-btn-primary mt-4 w-full"
-          onClick={onTryAgain}
-        >
+        <button type="button" className="teacher-btn-primary mt-4 w-full" onClick={onTryAgain}>
           Try Again
         </button>
       ) : null}

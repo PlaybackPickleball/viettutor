@@ -11,7 +11,7 @@ export default async function AlignAdminPage({
     <Suspense
       fallback={
         <div className="studio-shell">
-          <p className="text-ink/50">Loading alignment…</p>
+          <p className="text-ink/75">Loading alignment…</p>
         </div>
       }
     >

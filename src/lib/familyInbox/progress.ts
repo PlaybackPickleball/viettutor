@@ -188,6 +188,26 @@ export function markInboxReviewed(store: KeyValueStore, missionId: string): Fami
   });
 }
 
+/** Learner asked to see the message again: due tomorrow. */
+export function rescheduleInboxReview(store: KeyValueStore, missionId: string): FamilyInboxState {
+  const prev = loadFamilyInbox(store);
+  const m = prev.missions[missionId] ?? emptyMission();
+  const tomorrow = new Date();
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  return saveFamilyInbox(store, {
+    ...prev,
+    missions: {
+      ...prev.missions,
+      [missionId]: {
+        ...m,
+        reviewedAt: null,
+        reviewDueDate: tomorrow.toISOString().slice(0, 10),
+        updatedAt: nowIso(),
+      },
+    },
+  });
+}
+
 export function inboxOverall(state: FamilyInboxState = loadFamilyInbox()) {
   const all = listInboxMissions();
   const completed = all.filter((m) => state.missions[m.id]?.completed).length;

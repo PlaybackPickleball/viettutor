@@ -1,17 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
-import { ListenControls } from "@/components/ListenControls";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
+import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
 import { ToneMarkAnimation } from "@/components/tones/ToneMarkAnimation";
 import { ToneMarkTrace } from "@/components/tones/ToneMarkTrace";
 import { TonePitchGraph } from "@/components/tones/TonePitchGraph";
 import { TonePronunciationPractice } from "@/components/tones/TonePronunciationPractice";
-import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
-import { ViDiacriticHelper } from "@/components/vi/ViDiacriticHelper";
+import { ToneQuestion, type ToneOutcome } from "@/components/tones/ToneQuestion";
+import { stopSpeaking } from "@/lib/audio";
 import { markJourneyLessonComplete } from "@/lib/journey";
-import { recordExerciseResult, loadPathProgress } from "@/lib/phonics/learningPath";
+import { loadLessonStep, saveLessonStep } from "@/lib/nav/lessonStep";
+import { forgetTabPage } from "@/lib/nav/memory";
+import { loadPathProgress, recordExerciseResult } from "@/lib/phonics/learningPath";
+import { playAnswerCue } from "@/lib/sfx";
 import {
   buildToneLessonQuiz,
   getToneCard,
@@ -19,195 +23,252 @@ import {
   loadToneProgress,
   pitchPathFor,
   recordToneLessonQuiz,
+  southernListeningAccepts,
   TONE_CARDS,
   TONE_MASTERY_THRESHOLD,
   type ToneLessonPhase,
-  type ToneQuizQuestion,
+  type ToneProgressState,
 } from "@/lib/tones";
-import { playAnswerCue } from "@/lib/sfx";
-import { gradeTypedVi } from "@/lib/vocabulary/mastery/typing";
 
-const PHASES: ToneLessonPhase[] = ["listen", "view", "trace", "say", "quiz"];
-const PHASE_LABEL: Record<ToneLessonPhase, string> = {
-  listen: "Listen",
-  view: "View",
-  trace: "Trace",
-  say: "Say",
-  quiz: "Quiz",
+/** The lesson opens on the overview, then runs these. */
+const PHASES: ToneLessonPhase[] = ["view", "listen", "trace", "say", "quiz"];
+const PHASE_TITLE: Record<ToneLessonPhase, string> = {
+  view: "Meet the tone",
+  listen: "Which tone do you hear?",
+  trace: "Write the mark",
+  say: "Say it",
+  quiz: "Quick quiz",
 };
+const EMPTY_SCORE = { correct: 0, total: 0 };
 
-type Surface = "intro" | "practice";
-type Props = { toneId: string };
-
-export function ToneLessonClient({ toneId }: Props) {
+export function ToneLessonClient({ toneId }: { toneId: string }) {
   const card = getToneCard(toneId);
-  const [surface, setSurface] = useState<Surface>("intro");
-  const [phase, setPhase] = useState<ToneLessonPhase>("listen");
+  const [phase, setPhase] = useState<ToneLessonPhase>("view");
+  const [progress, setProgress] = useState<ToneProgressState | null>(null);
   const [heard, setHeard] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [listenOk, setListenOk] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
   const [pitchKey, setPitchKey] = useState(0);
-  const [progress, setProgress] = useState(() =>
-    typeof window === "undefined" ? null : loadToneProgress(),
-  );
-  const dialect = progress?.dialect ?? "southern";
-  const ngang = getToneCard("ngang")!;
+  const [attempt, setAttempt] = useState(0);
+  const [qIndex, setQIndex] = useState(0);
+  const [score, setScore] = useState(EMPTY_SCORE);
+  const [quizDone, setQuizDone] = useState(false);
+  const [spoke, setSpoke] = useState(false);
+  const listenRef = useRef<ListenControlsHandle | null>(null);
+  const stepKey = `/dau-thanh/${toneId}`;
 
+  useEffect(() => {
+    setProgress(loadToneProgress());
+    setPhase(PHASES[loadLessonStep(stepKey, PHASES.length)]!);
+    return () => stopSpeaking();
+  }, [stepKey]);
+
+  const dialect = progress?.dialect ?? "southern";
   const quiz = useMemo(
     () => (card ? buildToneLessonQuiz(card.id, dialect) : []),
-    [card, dialect],
+    // A retry gets newly shuffled answers.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [card, dialect, attempt],
   );
-  const [qIndex, setQIndex] = useState(0);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [gradedCount, setGradedCount] = useState(0);
-  const [typed, setTyped] = useState("");
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [quizDone, setQuizDone] = useState(false);
 
   if (!card) {
     return (
       <div className="studio-shell scene-wash">
-        <BrandMark />
-        <p className="mt-8 text-ink/55">Unknown tone.</p>
-        <Link href="/dau-thanh" className="teacher-btn-secondary mt-4 inline-flex">
-          Dấu Thanh
-        </Link>
+        <LessonHeader backHref="/dau-thanh" backLabel="Tones" title="We couldn’t find that tone" />
       </div>
     );
   }
 
-  const phaseIdx = PHASES.indexOf(phase);
-  const question: ToneQuizQuestion | undefined = quiz[qIndex];
-  const markDisplay = card.id === "ngang" ? "—" : card.markChar;
+  const ngang = getToneCard("ngang")!;
+  const phaseIndex = PHASES.indexOf(phase);
+  const question = quiz[qIndex];
+  const regionNote = dialect === "southern" ? card.southernNoteEn : card.northernNoteEn;
+  const nextTone = TONE_CARDS[TONE_CARDS.findIndex((c) => c.id === card.id) + 1];
 
-  function goNextPhase() {
-    const i = PHASES.indexOf(phase);
-    if (i < PHASES.length - 1) setPhase(PHASES[i + 1]!);
-  }
-
-  function finishQuiz(nextCorrect: number, nextGraded: number) {
-    setQuizDone(true);
-    const state = recordToneLessonQuiz(card!.id, nextCorrect, nextGraded);
-    setProgress(state);
-    markJourneyLessonComplete(card!.journeyLessonId);
-    const path = loadPathProgress();
-    const ratio = nextGraded === 0 ? 1 : nextCorrect / nextGraded;
-    recordExerciseResult(path, [card!.skillId, "tone-six-ma", "listen-discriminate"], ratio >= 0.8);
-  }
-
-  function submitChoice(optionId: string) {
-    if (!question || feedback) return;
-    const { ok, note } = gradeToneChoice(question, optionId);
-    const nextCorrect = correctCount + (ok ? 1 : 0);
-    const nextGraded = gradedCount + 1;
-    setCorrectCount(nextCorrect);
-    setGradedCount(nextGraded);
-    setFeedback(ok ? note ?? "Correct." : `Not quite. ${question.hintEn}`);
-    playAnswerCue(ok ? "correct" : "retry");
-    if (!ok) {
-      const path = loadPathProgress();
-      recordExerciseResult(path, [card!.skillId], false);
-    }
-  }
-
-  function advanceQuestion() {
+  function goTo(next: ToneLessonPhase) {
+    stopSpeaking();
     setFeedback(null);
-    setTyped("");
     setPicked(null);
-    if (qIndex + 1 >= quiz.length) {
-      finishQuiz(correctCount, gradedCount);
+    setPhase(next);
+    saveLessonStep(stepKey, PHASES.indexOf(next));
+    window.scrollTo({ top: 0 });
+  }
+
+  const goNext = () => goTo(PHASES[Math.min(phaseIndex + 1, PHASES.length - 1)]!);
+
+  function chooseHeard(id: string) {
+    setPicked(id);
+    const { ok, note } = gradeToneChoice(
+      {
+        id: "warm",
+        kind: "listen-choose",
+        promptEn: "",
+        toneId: card!.id,
+        correctOptionId: card!.id,
+        acceptOptionIds: dialect === "southern" ? southernListeningAccepts(card!.id) : [card!.id],
+        hintEn: "",
+      },
+      id,
+    );
+    setListenOk(ok);
+    setFeedback(ok ? (note ?? `Yes, that’s ${card!.nameVi}.`) : "Not quite. Listen again.");
+    playAnswerCue(ok ? "correct" : "retry");
+  }
+
+  function nextQuestion(outcome: ToneOutcome) {
+    const updated = {
+      correct: score.correct + (outcome === "correct" ? 1 : 0),
+      total: score.total + (outcome === "ungraded" ? 0 : 1),
+    };
+    setScore(updated);
+    if (outcome === "wrong") recordExerciseResult(loadPathProgress(), [card!.skillId], false);
+    if (qIndex + 1 < quiz.length) {
+      setQIndex(qIndex + 1);
       return;
     }
-    setQIndex((i) => i + 1);
+    setQuizDone(true);
+    saveLessonStep(stepKey, 0);
+    forgetTabPage(stepKey);
+    if (updated.total === 0) return;
+    setProgress(recordToneLessonQuiz(card!.id, updated.correct, updated.total));
+    markJourneyLessonComplete(card!.journeyLessonId);
+    recordExerciseResult(
+      loadPathProgress(),
+      [card!.skillId, "tone-six-ma", "listen-discriminate"],
+      updated.correct / updated.total >= TONE_MASTERY_THRESHOLD,
+    );
   }
 
-  function submitTyped() {
-    if (!question?.expectedWritten || feedback) return;
-    const g = gradeTypedVi(typed, question.expectedWritten);
-    const nextCorrect = correctCount + (g.ok ? 1 : 0);
-    const nextGraded = gradedCount + 1;
-    setCorrectCount(nextCorrect);
-    setGradedCount(nextGraded);
-    setFeedback(g.ok ? "Correct." : g.hint || question.hintEn);
-    if (g.ok) {
-      playAnswerCue("correct");
-    } else if (g.reason === "wrong_base") {
-      playAnswerCue("retry");
-    }
-    if (!g.ok) {
-      const path = loadPathProgress();
-      recordExerciseResult(path, [card!.skillId], false);
-    }
+  function retryQuiz() {
+    setAttempt((n) => n + 1);
+    setQIndex(0);
+    setScore(EMPTY_SCORE);
+    setQuizDone(false);
   }
 
-  function stampTrace() {
-    setFeedback("Trace stamped — shape practice only.");
-  }
-
-  const ratio = gradedCount === 0 ? 0 : correctCount / gradedCount;
-  const lessonRec = progress?.lessons[card.id];
-
-  if (surface === "intro") {
+  if (quizDone) {
+    const passed = score.total > 0 && score.correct / score.total >= TONE_MASTERY_THRESHOLD;
     return (
       <div className="studio-shell scene-wash animate-riseIn">
-        <header className="mb-4">
-          <div className="flex items-center justify-between gap-2">
-            <Link href="/dau-thanh" className="text-sm text-ink/45 hover:text-ink">
-              ← Vietnamese Tones
+        <LessonHeader
+          backHref="/dau-thanh"
+          backLabel="Tones"
+          title={passed ? `You’ve learned ${card.nameVi}` : "Good practice"}
+        />
+        <p className="text-ink/80">
+          {score.total === 0
+            ? "Nothing was graded this time."
+            : `${score.correct} of ${score.total} correct.`}{" "}
+          {passed ? "" : "Eight in ten completes this tone. Your best result is kept."}
+        </p>
+        <LessonAction>
+          {passed ? (
+            <Link
+              href={nextTone ? `/dau-thanh/${nextTone.id}` : "/dau-thanh/mastery"}
+              className="teacher-btn-primary w-full text-center"
+            >
+              {nextTone ? `Next tone: ${nextTone.nameVi}` : "Next: Tone check"}
             </Link>
-            <p className="text-xs font-semibold text-ink/45">{card.order} of 6</p>
-          </div>
-          <div className="mt-2 flex gap-1.5" aria-hidden>
-            {TONE_CARDS.map((c) => (
-              <span
-                key={c.id}
-                className={`h-1.5 flex-1 rounded-full ${
-                  c.order <= card.order ? "bg-coral" : "bg-ink/10"
-                }`}
-              />
-            ))}
-          </div>
-          <div className="mt-4 flex items-center gap-2">
-            <h1 className="font-display text-2xl text-ink sm:text-3xl">
-              <span className="capitalize text-coral">{card.nameVi}</span>
-              <span className="text-ink/70">
-                {" "}
-                ({markDisplay}) – {card.nameEn.charAt(0).toUpperCase() + card.nameEn.slice(1)} Tone
-              </span>
-            </h1>
-            <ListenControls text={card.utterance} compact />
-          </div>
-        </header>
+          ) : (
+            <button type="button" className="teacher-btn-primary w-full" onClick={retryQuiz}>
+              Try the quiz again
+            </button>
+          )}
+          <Link href="/dau-thanh?chapter=tones" className="text-link">
+            Back to all tones
+          </Link>
+        </LessonAction>
+      </div>
+    );
+  }
 
-        <section className={`mb-3 flex flex-col gap-3 rounded-2xl px-4 py-4 ${card.rowClass}`}>
-          <div>
-            <p className="font-hand text-5xl text-ink" lang="vi">
-              {card.written}
-            </p>
-            <p className="mt-1 text-sm text-ink/55">{card.meaningEn}</p>
-            <p className="mt-2 text-sm text-ink/70">{card.teachEn}</p>
+  return (
+    <div className="studio-shell scene-wash">
+      <LessonHeader
+        backHref="/dau-thanh"
+        backLabel="Tones"
+        title={phase === "view" ? `${card.nameVi} · ${card.nameEn} tone` : PHASE_TITLE[phase]}
+        step={phaseIndex + 1}
+        total={PHASES.length}
+      />
+
+      {phase === "view" ? (
+        <section className="space-y-4">
+          <div className={`rounded-2xl px-4 py-4 ${card.rowClass}`}>
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-hand text-5xl text-ink" lang="vi">
+                {card.written}
+              </p>
+              <p className="text-right text-sm text-ink/80">{card.meaningEn}</p>
+            </div>
+            <p className="mt-2 text-sm text-ink/80">{card.teachEn}</p>
+            <ListenControls className="mt-3" text={card.utterance} />
           </div>
           <TonePitchGraph
             playKey={pitchKey}
             showNaturalPitch
-            curves={[
-              {
-                path: pitchPathFor(card, dialect),
-                color: card.accentStroke,
-                label: card.nameVi,
-              },
-            ]}
+            curves={[{ path: pitchPathFor(card, dialect), color: card.accentStroke, label: card.nameVi }]}
           />
-          <button
-            type="button"
-            className="self-start text-xs font-semibold text-coral"
-            onClick={() => setPitchKey((k) => k + 1)}
-          >
-            Replay contour
+          <button type="button" className="text-link" onClick={() => setPitchKey((k) => k + 1)}>
+            Show the movement again
           </button>
+          {card.id !== "ngang" ? (
+            <div className="ami-card px-4 py-4">
+              <p className="font-medium text-ink">Hear the difference</p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {[ngang, card].map((c) => (
+                  <div
+                    key={c.id}
+                    className="flex items-center justify-between gap-2 rounded-2xl bg-soft px-3 py-2"
+                  >
+                    <span className="font-hand text-2xl text-ink" lang="vi">
+                      {c.written}
+                    </span>
+                    <ListenControls text={c.utterance} compact />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          <p className="text-sm text-ink/75">{regionNote}</p>
         </section>
+      ) : null}
 
-        <div className="mb-3">
+      {phase === "listen" ? (
+        <section className="space-y-4" aria-live="polite">
+          <ListenControls
+            ref={listenRef}
+            text={card.utterance}
+            onListened={() => setHeard(true)}
+            onContinueWithoutAudio={goNext}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            {TONE_CARDS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                disabled={!heard || listenOk}
+                className={`ami-card px-3 py-3 text-center font-hand text-xl text-ink ${
+                  picked === c.id ? "ring-2 ring-coral" : ""
+                }`}
+                lang="vi"
+                onClick={() => chooseHeard(c.id)}
+              >
+                {c.nameVi}
+              </button>
+            ))}
+          </div>
+          {feedback ? (
+            <p className="text-sm font-medium text-ink" role="status">
+              {feedback}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
+      {phase === "trace" ? (
+        <section className="space-y-4">
           <ToneMarkAnimation
             strokePath={card.markStrokePath}
             markChar={card.markChar}
@@ -216,408 +277,63 @@ export function ToneLessonClient({ toneId }: Props) {
             empty={card.id === "ngang"}
             playKey={pitchKey}
           />
-        </div>
-
-        <section className="ami-card mb-3 px-4 py-4">
-          <p className="quiet-label">Hear the difference</p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <div className="flex items-center justify-between gap-2 rounded-2xl bg-soft/80 px-3 py-3">
-              <span className="text-sm font-semibold text-ink" lang="vi">
-                {ngang.written}{" "}
-                <span className="font-normal text-ink/45">({ngang.meaningEn.split(" ")[0]})</span>
-              </span>
-              <ListenControls text={ngang.utterance} compact />
-            </div>
-            <div
-              className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-3 ring-2 ring-coral ${card.rowClass}`}
-            >
-              <span className="text-sm font-semibold text-ink" lang="vi">
-                {card.written}{" "}
-                <span className="font-normal text-ink/45">
-                  ({card.meaningEn.split(/[·(]/)[0]?.trim()})
-                </span>
-              </span>
-              <ListenControls text={card.utterance} compact />
-            </div>
-          </div>
-        </section>
-
-        <section className="ami-card mb-4 px-4 py-4">
-          <p className="quiet-label">Practice this tone</p>
-          <div className="mt-3 space-y-2">
-            {(
-              [
-                ["say", "Say it (Pronunciation)"],
-                ["trace", "Trace it (Writing)"],
-                ["listen", "Listen & Choose (Recognition)"],
-              ] as const
-            ).map(([target, label]) => (
-              <button
-                key={target}
-                type="button"
-                className="flex w-full items-center gap-3 rounded-2xl bg-soft/70 px-4 py-3 text-left text-sm font-semibold text-ink transition hover:bg-coral/10"
-                onClick={() => {
-                  setPhase(target);
-                  setSurface("practice");
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-xs text-ink/45">
-            {dialect === "southern" ? card.southernNoteEn : card.northernNoteEn}
-          </p>
-        </section>
-
-        <button
-          type="button"
-          className="teacher-btn-primary w-full"
-          onClick={() => {
-            setPhase("listen");
-            setSurface("practice");
-          }}
-        >
-          Practice This Tone →
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="studio-shell scene-wash animate-riseIn">
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <BrandMark />
-          <p className="quiet-label mt-3">
-            Dấu Thanh · {card.nameVi} · Tone {card.order} / 6
-          </p>
-          <h1 className="mt-1 font-display text-3xl text-ink">
-            {card.nameVi}
-            <span className="text-xl font-sans font-normal text-ink/45"> · {card.nameEn}</span>
-          </h1>
-          <p className="mt-1 font-hand text-4xl text-coral" lang="vi">
-            {card.written}
-          </p>
-          <p className="text-sm text-ink/55">{card.meaningEn}</p>
-        </div>
-        <button
-          type="button"
-          className="teacher-btn-secondary px-3 py-2 text-sm"
-          onClick={() => setSurface("intro")}
-        >
-          Overview
-        </button>
-      </header>
-
-      <ol className="mb-4 flex flex-wrap gap-1.5" aria-label="Lesson phases">
-        {PHASES.map((p, i) => (
-          <li key={p}>
-            <span
-              className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
-                p === phase
-                  ? "bg-coral text-white"
-                  : i < phaseIdx
-                    ? "bg-coral/15 text-coral"
-                    : "bg-ink/8 text-ink/45"
-              }`}
-            >
-              {PHASE_LABEL[p]}
-            </span>
-            {i < PHASES.length - 1 ? <span className="mx-1 text-ink/25">→</span> : null}
-          </li>
-        ))}
-      </ol>
-
-      {phase === "listen" ? (
-        <section className="space-y-4">
-          <p className="text-sm text-ink/60">
-            Play native audio (Southern default). Identify the tone before peeking at the mark.
-          </p>
-          <ListenControls text={card.utterance} onListened={() => setHeard(true)} />
-          <div className="grid grid-cols-2 gap-2">
-            {(["ngang", "sac", "huyen", "hoi", "nga", "nang"] as const).map((id) => {
-              const c = getToneCard(id)!;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  disabled={!heard || listenOk}
-                  className={`ami-card px-3 py-3 text-center ${
-                    picked === id ? "ring-2 ring-coral" : ""
-                  }`}
-                  onClick={() => {
-                    setPicked(id);
-                    const { ok, note } = gradeToneChoice(
-                      {
-                        id: "warm",
-                        kind: "listen-choose",
-                        promptEn: "",
-                        toneId: card.id,
-                        correctOptionId: card.id,
-                        acceptOptionIds:
-                          dialect === "southern" && (card.id === "hoi" || card.id === "nga")
-                            ? ["hoi", "nga"]
-                            : [card.id],
-                        hintEn: "",
-                      },
-                      id,
-                    );
-                    setListenOk(ok);
-                    setFeedback(
-                      ok
-                        ? note ?? `Yes — ${c.nameVi}.`
-                        : `That was ${card.nameVi}. Keep listening.`,
-                    );
-                    playAnswerCue(ok ? "correct" : "retry");
-                  }}
-                >
-                  <span className="font-hand text-xl" lang="vi">
-                    {c.nameVi}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          {feedback ? <p className="text-sm text-ink/70">{feedback}</p> : null}
-          <button
-            type="button"
-            className="teacher-btn-primary w-full"
-            disabled={!listenOk}
-            onClick={() => {
-              setFeedback(null);
-              goNextPhase();
-            }}
-          >
-            Continue
-          </button>
-        </section>
-      ) : null}
-
-      {phase === "view" ? (
-        <section className="space-y-4">
-          <div className="ami-card px-4 py-5 text-center">
-            <p className="quiet-label">Mark · name · meaning</p>
-            <p className="mt-2 font-hand text-6xl text-ink" lang="vi">
-              {card.written}
-            </p>
-            <p className="mt-2 font-display text-2xl text-ink">
-              {card.nameVi}
-              <span className="text-base font-sans text-ink/45"> · {card.markNameEn}</span>
-            </p>
-            <p className="mt-1 text-sm text-ink/55">{card.meaningEn}</p>
-            <p className="mt-3 text-3xl text-coral" aria-hidden>
-              {markDisplay}
-            </p>
-          </div>
-          <TonePitchGraph
-            playKey={pitchKey}
-            showNaturalPitch
-            curves={[
-              {
-                path: pitchPathFor(card, dialect),
-                color: card.accentStroke,
-                label: card.contourHintEn,
-              },
-            ]}
-          />
-          <button
-            type="button"
-            className="teacher-btn-secondary w-full text-sm"
-            onClick={() => setPitchKey((k) => k + 1)}
-          >
-            Replay contour animation
-          </button>
-          <p className="text-xs text-ink/50">
-            {dialect === "southern" ? card.southernNoteEn : card.northernNoteEn}
-          </p>
-          <button type="button" className="teacher-btn-primary w-full" onClick={goNextPhase}>
-            Continue to trace
-          </button>
-        </section>
-      ) : null}
-
-      {phase === "trace" ? (
-        <section className="space-y-4">
-          <ToneMarkTrace
-            strokePath={card.markStrokePath}
-            guideEn={card.strokeGuideEn}
-            markLabel={card.nameVi}
-            onStamped={() => {
-              stampTrace();
-              goNextPhase();
-            }}
-          />
+          {card.id !== "ngang" ? (
+            <ToneMarkTrace
+              strokePath={card.markStrokePath}
+              guideEn="Trace over the guide."
+              markLabel={card.nameVi}
+            />
+          ) : null}
         </section>
       ) : null}
 
       {phase === "say" ? (
-        <section className="space-y-4">
-          <TonePronunciationPractice
-            toneId={card.id}
+        <TonePronunciationPractice
+          toneId={card.id}
+          dialect={dialect}
+          baselineHz={progress?.baselinePitchHz ?? null}
+          onTake={() => setSpoke(true)}
+        />
+      ) : null}
+
+      {phase === "quiz" && question ? (
+        <>
+          <p className="mb-2 text-sm text-ink/75">
+            Question {qIndex + 1} of {quiz.length}
+          </p>
+          <ToneQuestion
+            key={`${question.id}-${attempt}`}
+            question={question}
             dialect={dialect}
-            baselineHz={progress?.baselinePitchHz ?? null}
-            onSkipSpeaking={goNextPhase}
+            last={qIndex + 1 >= quiz.length}
+            onNext={nextQuestion}
           />
-          <button type="button" className="teacher-btn-primary w-full" onClick={goNextPhase}>
-            Continue to quiz
-          </button>
-        </section>
+        </>
       ) : null}
 
-      {phase === "quiz" && !quizDone && question ? (
-        <section className="space-y-4">
-          <p className="quiet-label">
-            Mini-quiz · {qIndex + 1} / {quiz.length} · need{" "}
-            {Math.round(TONE_MASTERY_THRESHOLD * 100)}% for mastery · retries OK
-          </p>
-          <p className="font-display text-xl text-ink">{question.promptEn}</p>
-
-          {question.audioUtterance ? (
-            <ListenControls text={question.audioUtterance} onListened={() => undefined} />
-          ) : null}
-
-          {question.kind === "type-form" ? (
-            <div className="space-y-2">
-              <div className="flex justify-end">
-                <KeyboardSetupLink />
-              </div>
-              <input
-                type="text"
-                lang="vi"
-                value={typed}
-                disabled={Boolean(feedback)}
-                onChange={(e) => setTyped(e.target.value)}
-                className="w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 font-hand text-3xl text-ink"
-                placeholder="Type with diacritics…"
-              />
-              <ViDiacriticHelper
-                disabled={Boolean(feedback)}
-                onInsert={(ch) => setTyped((t) => t + ch)}
-              />
-              {!feedback ? (
-                <button
-                  type="button"
-                  className="teacher-btn-primary w-full"
-                  disabled={!typed.trim()}
-                  onClick={submitTyped}
-                >
-                  Check
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-
-          {question.kind === "trace-stamp" ? (
-            <ToneMarkTrace
-              strokePath={card.markStrokePath}
-              guideEn={question.hintEn}
-              markLabel={card.nameVi}
-              onStamped={() => {
-                setFeedback("Practice stamped.");
-              }}
-            />
-          ) : null}
-
-          {question.kind === "match-graph" && question.options ? (
-            <div className="grid grid-cols-1 gap-2">
-              {question.options.map((opt) => {
-                const oc = getToneCard(opt.id)!;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    disabled={Boolean(feedback)}
-                    className={`rounded-2xl px-3 py-2 text-left ${oc.rowClass}`}
-                    onClick={() => {
-                      setPicked(opt.id);
-                      submitChoice(opt.id);
-                    }}
-                  >
-                    <TonePitchGraph
-                      height={80}
-                      showNaturalPitch={false}
-                      curves={[
-                        {
-                          path: pitchPathFor(oc, dialect),
-                          color: oc.accentStroke,
-                        },
-                      ]}
-                    />
-                    <span className="text-xs text-ink/45">{oc.nameVi}</span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-
-          {(question.kind === "listen-choose" || question.kind === "select-mark") &&
-          question.options ? (
-            <div className="grid grid-cols-1 gap-2">
-              {question.options.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  disabled={Boolean(feedback)}
-                  className="ami-card px-4 py-3 text-left"
-                  onClick={() => {
-                    setPicked(opt.id);
-                    submitChoice(opt.id);
-                  }}
-                >
-                  <span className="font-hand text-2xl" lang="vi">
-                    {opt.label}
-                  </span>
-                  {opt.glossEn ? (
-                    <span className="mt-0.5 block text-xs text-ink/45">{opt.glossEn}</span>
-                  ) : null}
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          {feedback ? (
-            <>
-              <p className="text-sm text-ink/70">{feedback}</p>
-              <button type="button" className="teacher-btn-primary w-full" onClick={advanceQuestion}>
-                {qIndex + 1 >= quiz.length ? "Finish" : "Next"}
-              </button>
-            </>
-          ) : null}
-        </section>
-      ) : null}
-
-      {phase === "quiz" && quizDone ? (
-        <section className="ami-card space-y-3 px-4 py-6 text-center">
-          <p className="quiet-label">Lesson result</p>
-          <p className="font-display text-3xl text-ink">
-            {Math.round(ratio * 100)}%
-            {ratio >= TONE_MASTERY_THRESHOLD ? " · Mastered" : " · Keep practicing"}
-          </p>
-          <p className="text-sm text-ink/60">
-            Best so far: {Math.round((lessonRec?.bestQuizRatio ?? ratio) * 100)}%. Retries never
-            lower your best — no penalty.
-          </p>
-          <div className="flex flex-col gap-2 pt-2">
-            <Link href="/dau-thanh" className="teacher-btn-primary w-full text-center">
-              Tone hub
-            </Link>
+      {phase !== "quiz" ? (
+        <LessonAction>
+          {phase === "listen" && !heard ? (
             <button
               type="button"
-              className="teacher-btn-secondary w-full"
-              onClick={() => {
-                setQuizDone(false);
-                setQIndex(0);
-                setCorrectCount(0);
-                setGradedCount(0);
-                setFeedback(null);
-                setPhase("quiz");
-              }}
+              className="teacher-btn-primary w-full"
+              onClick={() => void listenRef.current?.play(false)}
             >
-              Retry quiz
+              Listen first
             </button>
-          </div>
-        </section>
+          ) : (
+            <button
+              type="button"
+              className={
+                phase === "say" && !spoke ? "teacher-btn-secondary w-full" : "teacher-btn-primary w-full"
+              }
+              disabled={phase === "listen" && !listenOk}
+              onClick={goNext}
+            >
+              {phase === "say" && !spoke ? "Skip speaking" : "Continue"}
+            </button>
+          )}
+        </LessonAction>
       ) : null}
     </div>
   );

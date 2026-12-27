@@ -88,7 +88,7 @@ export function unlockRequirementLabel(
   const need = masteryNeedForLevel(levelId);
   const prevMeta = HEAR_WRITE_LEVELS.find((l) => l.id === prevId);
   const prevName = prevMeta?.titleEn ?? `Level ${prevId}`;
-  return `Master ${need} on ${prevName} (${mastered}/${need})`;
+  return `Get ${need} right with ${prevName} to open the next level (${mastered} of ${need})`;
 }
 
 /** Record a check. One correct answer masters the combo (dictation stamp). */

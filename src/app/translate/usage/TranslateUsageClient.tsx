@@ -36,11 +36,11 @@ export function TranslateUsageClient() {
 
   return (
     <div className="studio-shell scene-wash">
-      <Link href="/translate" className="text-sm font-medium text-ink/60 underline">
+      <Link href="/translate" className="text-sm font-medium text-ink/75 underline">
         Quick Translator
       </Link>
       <h1 className="mt-4 font-display text-3xl text-ink">Translation usage</h1>
-      <p className="mt-1 text-sm text-ink/55">Admin only. Counts reset with the UTC billing month.</p>
+      <p className="mt-1 text-sm text-ink/75">Admin only. Counts reset with the UTC billing month.</p>
 
       {error ? (
         <p className="mt-4 rounded-2xl bg-coral/10 px-4 py-3 text-sm text-ink" role="alert">
@@ -74,7 +74,7 @@ export function TranslateUsageClient() {
             <dt>Estimated API cost</dt>
             <dd className="font-medium">${usage.estimatedCostUsd.toFixed(2)}</dd>
           </div>
-          <p className="text-xs text-ink/45">
+          <p className="text-xs text-ink/75">
             Period {usage.period}. Monthly cap {usage.monthlyLimit.toLocaleString()} characters.
             Estimate assumes $20 per million characters after a 500,000-character free allowance.
           </p>

@@ -95,13 +95,13 @@ export function LyricTimingEditor({
         </div>
         <button
           type="button"
-          className="text-sm text-coral underline-offset-2 hover:underline"
+          className="text-sm text-coral-ink underline-offset-2 hover:underline"
           onClick={() => setOpen((v) => !v)}
         >
           {open ? "Hide" : "Edit"}
         </button>
       </div>
-      <p className="mt-2 text-sm text-ink/55">
+      <p className="mt-2 text-sm text-ink/75">
         Paste lyrics you are authorized to type. Timings stay on this device only.
       </p>
 
@@ -146,7 +146,7 @@ export function LyricTimingEditor({
                     <span lang="vi" className="font-medium text-ink">
                       {l.tokens.map((t) => t.text).join(" ")}
                     </span>
-                    <span className="mt-0.5 block text-[11px] text-ink/45">
+                    <span className="mt-0.5 block text-xs text-ink/75">
                       {formatKaraokeTime(l.start)} – {formatKaraokeTime(l.end)}
                       {l.translationEn ? ` · ${l.translationEn}` : ""}
                     </span>
@@ -156,7 +156,7 @@ export function LyricTimingEditor({
             </ul>
           ) : null}
 
-          <p className="mt-3 text-xs text-ink/45">
+          <p className="mt-3 text-xs text-ink/75">
             Playhead {formatKaraokeTime(currentTime)} — select a line, then mark start/end.
           </p>
           <div className="mt-2 flex gap-2">
@@ -188,7 +188,7 @@ export function LyricTimingEditor({
           </button>
 
           <p className="quiet-label mt-5">Import timed JSON</p>
-          <p className="mt-1 text-xs text-ink/45">
+          <p className="mt-1 text-xs text-ink/75">
             Paste a TimedLyricLine (or an array / document with lines) with word-level start/end.
           </p>
           <textarea
@@ -234,10 +234,10 @@ export function LyricTimingEditor({
               </button>
             ) : null}
           </div>
-          {jsonError ? <p className="mt-2 text-sm text-coral">{jsonError}</p> : null}
+          {jsonError ? <p className="mt-2 text-sm text-coral-ink">{jsonError}</p> : null}
         </>
       ) : (
-        <p className="mt-3 text-sm text-ink/50">
+        <p className="mt-3 text-sm text-ink/75">
           {draft?.lines.length
             ? `${draft.lines.length} local lines saved.`
             : "No local lyrics yet."}

@@ -174,7 +174,7 @@ export function KeyboardGuideClient() {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-8 text-base text-ink/60">Opening the typing guide…</p>
+        <p className="mt-8 text-base text-ink/75">Opening the typing guide…</p>
       </div>
     );
   }
@@ -188,7 +188,7 @@ export function KeyboardGuideClient() {
         </button>
       </div>
       <h1 className="mt-5 font-display text-3xl text-ink">Type in Vietnamese</h1>
-      <p className="mt-2 text-base text-ink/70">
+      <p className="mt-2 text-base text-ink/75">
         Keep your English keyboard and add Vietnamese for lessons and family messages.
       </p>
 
@@ -212,7 +212,7 @@ export function KeyboardGuideClient() {
         <p className="text-base font-medium text-ink">
           {atPractice ? "Try your first word" : current?.title}
         </p>
-        <p className="mt-1 text-base text-ink/70">
+        <p className="mt-1 text-base text-ink/75">
           {atPractice ? "Type a, then w, then n. No spaces." : current?.detail}
         </p>
         <button
@@ -283,14 +283,14 @@ export function KeyboardGuideClient() {
         </button>
       </div>
 
-      <p className="mt-3 text-base text-ink/70" aria-live="polite">
+      <p className="mt-3 text-base text-ink/75" aria-live="polite">
         {tip}
       </p>
 
       {device === "android" ? (
-        <p className="mt-2 text-base text-ink/70">
+        <p className="mt-2 text-base text-ink/75">
           Other keyboards use different menus.{" "}
-          <a href={GBOARD_HELP_URL} className="inline-flex min-h-12 items-center font-medium text-coral underline" target="_blank" rel="noreferrer">
+          <a href={GBOARD_HELP_URL} className="inline-flex min-h-12 items-center font-medium text-coral-ink underline" target="_blank" rel="noreferrer">
             Google’s Gboard directions
           </a>
           . Samsung Keyboard: Settings, General management, Samsung Keyboard settings, Languages and types.
@@ -451,10 +451,10 @@ export function KeyboardGuideClient() {
       <button type="button" className="teacher-btn-secondary mt-4 min-h-12 w-full" onClick={closeGuide}>
         Skip for now
       </button>
-      <p className="mt-3 text-sm text-ink/50">
+      <p className="mt-3 text-sm text-ink/75">
         This guide does not change phone settings. Practice stays on this device and is not scored.
       </p>
-      <Link href="/keyboard/telex" className="mt-2 inline-flex min-h-12 items-center text-base text-coral underline">
+      <Link href="/keyboard/telex" className="mt-2 inline-flex min-h-12 items-center text-base text-coral-ink underline">
         More Telex practice
       </Link>
     </div>

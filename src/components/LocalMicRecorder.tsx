@@ -68,7 +68,7 @@ export function LocalMicRecorder({ disabled, label = "Record yourself", onRecord
   return (
     <div className="mt-3">
       <p className="quiet-label">{label}</p>
-      <p className="mt-1 text-xs text-ink/45">Stays on this device — not uploaded.</p>
+      <p className="mt-1 text-xs text-ink/75">Stays on this device — not uploaded.</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {!recording ? (
           <button
@@ -93,7 +93,7 @@ export function LocalMicRecorder({ disabled, label = "Record yourself", onRecord
           </>
         ) : null}
       </div>
-      {error ? <p className="mt-2 text-sm text-coral">{error}</p> : null}
+      {error ? <p className="mt-2 text-sm text-coral-ink">{error}</p> : null}
     </div>
   );
 }

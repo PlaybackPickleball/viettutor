@@ -6,7 +6,7 @@ export default function HearWritePage() {
     <Suspense
       fallback={
         <div className="studio-shell scene-wash">
-          <p className="mt-10 text-ink/50">Loading…</p>
+          <p className="mt-10 text-ink/75">Loading…</p>
         </div>
       }
     >

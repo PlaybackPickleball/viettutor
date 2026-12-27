@@ -17,6 +17,7 @@ import {
   practiceStreak,
   type ProgressState,
 } from "@/lib/progress";
+import { isEssentialLessonComplete } from "@/lib/sentences";
 import { loadSingProgress } from "@/lib/sing/progress";
 import { isPackLessonComplete, loadPackProgress } from "@/lib/vocabulary";
 import { JOURNEY_UNITS, getJourneyUnit } from "./catalog";
@@ -116,6 +117,7 @@ export function isJourneyLessonComplete(
   if (lesson.id.startsWith("u4-l") && isPackLessonComplete(lesson.id)) {
     return true;
   }
+  if (lesson.id.startsWith("u5-s-")) return isEssentialLessonComplete(lesson.id.slice(3));
   if (lesson.id === "u4-hub") {
     if (journey.completedIds.includes("u4-hub")) return true;
     const pack = loadPackProgress();
@@ -126,6 +128,13 @@ export function isJourneyLessonComplete(
 
 function liveLessonsInUnit(unit: JourneyUnit): JourneyLesson[] {
   return unit.lessons.filter((l) => l.kind === "live").sort((a, b) => a.order - b.order);
+}
+
+/** Map screens. They open a list, so they are never a next lesson and never block one. */
+const HUB_LESSON_IDS = new Set(["u3-more", "u4-hub", "u5-hub", "u7-library"]);
+
+function orderedLessons(unit: JourneyUnit): JourneyLesson[] {
+  return liveLessonsInUnit(unit).filter((l) => !HUB_LESSON_IDS.has(l.id));
 }
 
 /**
@@ -147,17 +156,17 @@ export function isJourneyUnitUnlocked(
   if (unitId === "u7") {
     const u2 = getJourneyUnit("u2");
     if (!u2) return false;
-    return liveLessonsInUnit(u2).every((l) =>
+    return orderedLessons(u2).every((l) =>
       isJourneyLessonComplete(l, journey, alphabet, path),
     );
   }
 
   const priorsWithLive = JOURNEY_UNITS.filter(
-    (u) => u.order < unit.order && liveLessonsInUnit(u).length > 0,
+    (u) => u.order < unit.order && orderedLessons(u).length > 0,
   );
   if (priorsWithLive.length === 0) return true;
   const nearest = priorsWithLive[priorsWithLive.length - 1]!;
-  return liveLessonsInUnit(nearest).every((l) =>
+  return orderedLessons(nearest).every((l) =>
     isJourneyLessonComplete(l, journey, alphabet, path),
   );
 }
@@ -178,7 +187,7 @@ export function journeyLessonStatus(
 
   const unit = getJourneyUnit(lesson.unitId);
   if (!unit) return "locked";
-  const live = liveLessonsInUnit(unit);
+  const live = orderedLessons(unit);
   const idx = live.findIndex((l) => l.id === lesson.id);
   if (idx <= 0) return "available";
   const prev = live[idx - 1]!;
@@ -206,7 +215,7 @@ export function resolveContinueLearning(
 ): ContinueLearningTarget {
   for (const unit of JOURNEY_UNITS) {
     if (!isJourneyUnitUnlocked(unit.id, journey, alphabet, path)) continue;
-    for (const lesson of liveLessonsInUnit(unit)) {
+    for (const lesson of orderedLessons(unit)) {
       const status = journeyLessonStatus(lesson, journey, alphabet, path);
       if (status === "available" && lesson.href) {
         const prog = unitLiveProgress(unit.id, journey, alphabet, path);
@@ -217,7 +226,7 @@ export function resolveContinueLearning(
           lessonId: lesson.id,
           lessonTitle: lesson.titleEn,
           durationMin: lesson.durationMin,
-          progressLabel: `${prog.completed}/${prog.total} live in unit`,
+          progressLabel: `${prog.completed} of ${prog.total} lessons done`,
           progressPct: prog.pct,
         };
       }
@@ -233,7 +242,7 @@ export function resolveContinueLearning(
     lessonId: firstLesson.id,
     lessonTitle: firstLesson.titleEn,
     durationMin: firstLesson.durationMin,
-    progressLabel: "Start Unit 1 · Discover",
+    progressLabel: "First lesson",
     progressPct: 0,
   };
 }
@@ -243,15 +252,10 @@ export function journeyHomeStats() {
   const path = loadPathProgress();
   const alphabet = loadProgress();
   const streak = Math.max(summary.streakDays, path.streakDays, practiceStreak(alphabet));
-  const today = new Date().toISOString().slice(0, 10);
-  const reviewDue = Object.values(path.skills).filter(
-    (s) => s.nextReviewAt && s.nextReviewAt <= today && s.level !== "mastered",
-  ).length;
   return {
     streakDays: streak,
     xp: path.xp,
     minutesToday: summary.minutesToday,
-    reviewDueHint: reviewDue,
   };
 }
 

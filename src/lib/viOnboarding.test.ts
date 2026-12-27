@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canLeaveViGoals, toggleViGoal, viOnboardingStartHref } from "./viOnboarding";
+import { canLeaveViGoals, toggleViGoal, viOnboardingStartHref, viOnboardingTrack } from "./viOnboarding";
 
 describe("vi onboarding goals", () => {
   it("requires at least one goal", () => {
@@ -15,5 +15,13 @@ describe("vi onboarding goals", () => {
   it("starts family learners on Dinner with Má", () => {
     expect(viOnboardingStartHref(["family"])).toBe("/family-inbox/m/dinner-ma");
     expect(viOnboardingStartHref(["songs"])).toBe("/sing");
+  });
+
+  it("starts beginners on the alphabet and remembers the matching track", () => {
+    expect(viOnboardingStartHref(["alphabet"])).toBe("/alphabet/g/g1");
+    expect(viOnboardingStartHref(["alphabet", "songs"])).toBe("/alphabet/g/g1");
+    expect(viOnboardingTrack(["alphabet", "songs"])).toBe("alphabet");
+    expect(viOnboardingTrack(["family", "alphabet"])).toBe("family_inbox");
+    expect(viOnboardingTrack(["travel"])).toBe("guided");
   });
 });

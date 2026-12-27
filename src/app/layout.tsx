@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, Fraunces, Mali } from "next/font/google";
 import { BottomNav } from "@/components/BottomNav";
 import { GetStartedGuide } from "@/components/GetStartedGuide";
+import { NavMemory } from "@/components/nav/NavMemory";
 import { KeyboardGuideReturnFocus } from "@/components/keyboard/KeyboardGuideReturnFocus";
 import { TextSizeBoot } from "@/components/english/TextSizeBoot";
 import "./globals.css";
@@ -26,9 +27,15 @@ const hand = Mali({
 });
 
 export const metadata: Metadata = {
-  title: "ẤMi Viet — Level 1 Learning Studio",
+  title: "ẤMi Viet: learn Southern Vietnamese",
   description:
-    "Patient AI tutor for Southern Vietnamese: hear, say, write, and link sound to meaning — mastery before advance.",
+    "Learn Southern Vietnamese step by step: letters, tones, words, family messages and karaoke.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -40,6 +47,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${display.variable} ${sans.variable} ${hand.variable} antialiased`}>
         <TextSizeBoot />
+        <NavMemory />
         <KeyboardGuideReturnFocus />
         {children}
         <GetStartedGuide />

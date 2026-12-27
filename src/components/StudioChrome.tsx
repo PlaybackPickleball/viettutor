@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { BrandMark } from "./BrandMark";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { StepStars } from "./StepStars";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
-import { getLetter } from "@/lib/letters";
 import { loadProgress, type LetterProgress } from "@/lib/progress";
 
 type Step = "hear" | "say" | "write" | "object";
@@ -14,7 +13,7 @@ const STEPS: { id: Step; label: string }[] = [
   { id: "hear", label: "Hear" },
   { id: "say", label: "Say" },
   { id: "write", label: "Write" },
-  { id: "object", label: "Link" },
+  { id: "object", label: "Picture" },
 ];
 
 type Props = {
@@ -26,14 +25,7 @@ type Props = {
   progressTick?: number;
 };
 
-export function StudioChrome({
-  letterId,
-  grapheme,
-  step,
-  children,
-  caption,
-  progressTick = 0,
-}: Props) {
+export function StudioChrome({ letterId, grapheme, step, children, caption, progressTick = 0 }: Props) {
   const [letterProgress, setLetterProgress] = useState<LetterProgress | undefined>();
   usePracticeClock(true);
 
@@ -44,20 +36,12 @@ export function StudioChrome({
 
   return (
     <div className="studio-shell scene-wash animate-riseIn">
-      <header className="mb-5 flex items-start justify-between gap-4">
-        <div>
-          <BrandMark />
-          <p className="quiet-label mt-3">
-            Level {getLetter(letterId)?.levelId ?? "—"} · {grapheme}
-          </p>
-        </div>
-        <Link
-          href="/welcome"
-          className="teacher-btn-secondary px-4 py-2 text-sm"
-        >
-          Main screen
-        </Link>
-      </header>
+      <LessonHeader
+        backHref="/practice"
+        backLabel="Practice"
+        title={`Letter ${grapheme}`}
+        titleVi="Luyện chữ cái"
+      />
 
       <StepStars progress={letterProgress} current={step} />
 
@@ -68,10 +52,8 @@ export function StudioChrome({
             <Link
               key={s.id}
               href={`/studio/${letterId}/${s.id}`}
-              className={`flex-1 rounded-xl py-2 text-center text-sm transition ${
-                active
-                  ? "bg-ink text-paper"
-                  : "bg-paper/70 text-ink/45 hover:bg-soft hover:text-ink/70"
+              className={`flex-1 flex min-h-11 items-center justify-center rounded-xl py-2 text-center text-sm transition ${
+                active ? "bg-ink text-paper" : "bg-paper/70 text-ink/75 hover:bg-soft hover:text-ink"
               }`}
             >
               {s.label}
@@ -80,7 +62,7 @@ export function StudioChrome({
         })}
       </nav>
 
-      {caption ? <p className="mb-5 text-base text-ink/70">{caption}</p> : null}
+      {caption ? <p className="mb-5 text-base text-ink/75">{caption}</p> : null}
 
       <main className="flex flex-1 flex-col">{children}</main>
     </div>

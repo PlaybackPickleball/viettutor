@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 type Props = {
   strokes: string[];
   grapheme: string;
-  /** Auto-play Mali stroke demo when the write studio opens. */
+  /** Auto-play How to write it when the write studio opens. */
   autoPlay?: boolean;
 };
 
@@ -48,8 +48,7 @@ export function StrokeDemo({ strokes, grapheme, autoPlay = true }: Props) {
     <div className="mb-6">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
-          <p className="quiet-label">Mali stroke demo</p>
-          <p className="mt-0.5 text-xs text-ink/45">Handwriting model · single-storey Vietnamese</p>
+          <p className="quiet-label">How to write it</p>
         </div>
         <button type="button" className="teacher-btn-secondary py-2 text-sm" onClick={replay}>
           Play demo
@@ -60,7 +59,7 @@ export function StrokeDemo({ strokes, grapheme, autoPlay = true }: Props) {
           key={key}
           viewBox="0 0 200 240"
           className="h-44 w-44 animate-riseIn"
-          aria-label={`Mali stroke order for ${grapheme}`}
+          aria-label={`Stroke order for ${grapheme}`}
         >
           <text
             x="100"

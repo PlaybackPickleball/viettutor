@@ -180,11 +180,11 @@ export function LetterTraceCanvas({
         </button>
       </div>
       {feedback ? (
-        <p className="animate-riseIn text-sm text-ink/70" role="status">
+        <p className="animate-riseIn text-sm text-ink/75" role="status">
           {feedback}
         </p>
       ) : (
-        <p className="text-sm text-ink/45">{idleHint}</p>
+        <p className="text-sm text-ink/75">{idleHint}</p>
       )}
     </div>
   );

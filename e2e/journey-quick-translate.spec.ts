@@ -7,21 +7,24 @@ test.describe("Quick Translator", () => {
     await seedVietnameseLearner(page);
   });
 
-  test("Bottom nav opens Quick Translator without replacing Continue Learning", async ({ page }) => {
+  test("the Translate tab opens the translator and leaves the Home step alone", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByText("ẤMi Viet").first()).toBeVisible({ timeout: 15_000 });
-    const continueCta = page.locator("a.teacher-btn-primary").first();
-    await expect(continueCta).toBeVisible();
+    await page.getByRole("button", { name: /I’m brand new/ }).click();
+    const continueCta = page.locator("[data-home-primary]");
+    const nextStep = await continueCta.getAttribute("href");
     await expect(page.getByText("EN ↔ VI · type or paste")).toHaveCount(0);
     const nav = page.getByRole("navigation", { name: /Primary/i });
-    const translate = nav.getByRole("link", { name: /Quick Translate/i });
+    const translate = nav.getByRole("link", { name: "Translate" });
     await expect(translate).toBeVisible();
     await translate.click();
-    await expect(page.getByRole("heading", { name: /Quick Translator/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Translate/ })).toBeVisible();
     await expect(page.getByLabel(/Text to translate/i)).toBeFocused();
     await expect(translate).toHaveAttribute("aria-current", "page");
     await expect(page.getByLabel("Source language")).toHaveValue("vi");
     await expect(page.getByLabel("Target language")).toHaveValue("en");
+    await nav.getByRole("link", { name: "Home" }).click();
+    await expect(continueCta).toHaveAttribute("href", nextStep ?? "");
   });
 
   test("lesson dictionary, swap, copy, save, and history", async ({ page, context }) => {

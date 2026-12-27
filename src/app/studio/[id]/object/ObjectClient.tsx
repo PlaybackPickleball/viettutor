@@ -33,7 +33,6 @@ export function ObjectClient({ letter }: { letter: LetterLesson }) {
     if (next) setNextUnlocked(isLevelUnlocked(nextState, next.levelId));
   }, [letter.id, letter.levelId, next]);
 
-  const nextLevel = next ? getLevel(next.levelId) : undefined;
   const thisLevel = getLevel(letter.levelId);
 
   return (
@@ -41,13 +40,13 @@ export function ObjectClient({ letter }: { letter: LetterLesson }) {
       letterId={letter.id}
       grapheme={letter.grapheme}
       step="object"
-      caption="Link the sound to one picture — meaning after sound, not instead of it."
+      caption="Connect the sound to a picture."
       progressTick={tick}
     >
       {levelJustDone && letterDone ? (
         <CelebrateBanner
           variant="letter"
-          message={`Level ${letter.levelId} complete${thisLevel ? ` · ${thisLevel.title}` : ""} — next set unlocked.`}
+          message={`Level ${letter.levelId} complete${thisLevel ? `: ${thisLevel.title}` : ""}. The next set is open.`}
         />
       ) : letterDone ? (
         <CelebrateBanner variant="letter" message={praiseForLetterDone(letter.order)} />
@@ -63,18 +62,14 @@ export function ObjectClient({ letter }: { letter: LetterLesson }) {
             Next sound · <span lang="vi">{next.grapheme}</span>
           </Link>
         ) : next && !nextUnlocked ? (
-          <Link href="/" className="teacher-btn-primary w-full text-center">
-            Unlock Level {next.levelId}
-            {nextLevel ? ` · ${nextLevel.title}` : ""} on Home
+          <Link href="/practice" className="teacher-btn-primary w-full text-center">
+            Done for now
           </Link>
         ) : (
-          <Link href="/" className="teacher-btn-primary w-full text-center">
-            Alphabet path complete — Home
+          <Link href="/practice" className="teacher-btn-primary w-full text-center">
+            All letters done
           </Link>
         )}
-        <Link href="/" className="teacher-btn-secondary w-full text-center">
-          Back to dashboard
-        </Link>
       </div>
     </StudioChrome>
   );

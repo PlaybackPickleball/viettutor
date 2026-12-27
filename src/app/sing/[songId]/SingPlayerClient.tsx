@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { BackLink } from "@/components/nav/BackLink";
 import { BrandMark } from "@/components/BrandMark";
 import { KaraokeSongShell } from "@/components/karaoke/KaraokeSongShell";
 import { KaraokePlayer, formatKaraokeTime } from "@/components/KaraokePlayer";
@@ -33,12 +34,7 @@ import {
   pushPracticeHistory,
   saveSongFavorite,
 } from "@/lib/sing/progress";
-import {
-  canPlayAudio,
-  canRecordUgc,
-  rightsAllowLyrics,
-  rightsAllowPlayback,
-} from "@/lib/sing/rights";
+import { canPlayAudio, canRecordUgc, rightsAllowLyrics, rightsAllowPlayback } from "@/lib/sing/rights";
 import { findLineAt, findTokenAt } from "@/lib/sing/timing";
 import type { LyricLine, LyricToken, SingMode } from "@/lib/sing/types";
 import type { ScoreResult } from "@/lib/pronunciation/types";
@@ -149,9 +145,7 @@ export function SingPlayerClient({
     // Hosted licensed asset via rights gate
     if (canPlayAudio(song) && song.audioUrl) {
       try {
-        const res = await fetch(
-          `/api/sing/asset?songId=${encodeURIComponent(song.id)}&type=audio_original`,
-        );
+        const res = await fetch(`/api/sing/asset?songId=${encodeURIComponent(song.id)}&type=audio_original`);
         const data = (await res.json()) as { url?: string; error?: string };
         if (!res.ok || !data.url) {
           setGateError(data.error || "Audio not authorized");
@@ -185,7 +179,7 @@ export function SingPlayerClient({
     return (
       <div className="studio-shell">
         <BrandMark />
-        <p className="mt-6 text-ink/60">This song is not in the karaoke library.</p>
+        <p className="mt-6 text-ink/75">This song is not in the karaoke library.</p>
         <Link href="/sing" className="teacher-btn-secondary mt-4 inline-flex">
           Back to karaoke
         </Link>
@@ -200,7 +194,7 @@ export function SingPlayerClient({
         <h1 className="mt-6 font-display text-2xl text-ink" lang="vi">
           {song.title}
         </h1>
-        <p className="mt-3 text-sm text-ink/60">{song.rights.note}</p>
+        <p className="mt-3 text-sm text-ink/75">{song.rights.note}</p>
         <Link href="/sing" className="teacher-btn-secondary mt-6 w-full text-center">
           Back to library
         </Link>
@@ -210,24 +204,19 @@ export function SingPlayerClient({
 
   // Approved bilingual karaoke document → Sing (karaoke) | Learn (sentence lessons)
   if (karaokeDoc) {
-    return (
-      <KaraokeSongShell song={karaokeDoc} />
-    );
+    return <KaraokeSongShell song={karaokeDoc} />;
   }
 
   const track = song;
   const catalogLines = track.lines;
   const localLines = lyricDraft?.lines ?? [];
-  const lines: LyricLine[] =
-    localLines.length > 0 ? localLines : catalogLines.length > 0 ? catalogLines : [];
+  const lines: LyricLine[] = localLines.length > 0 ? localLines : catalogLines.length > 0 ? catalogLines : [];
   const lyricsOk = rightsAllowLyrics(song) && lines.length > 0;
 
-  const activeLine = lines.length ? findLineAt(lines, t) ?? lines[0] : null;
+  const activeLine = lines.length ? (findLineAt(lines, t) ?? lines[0]) : null;
   const activeTok = lines.length ? findTokenAt(lines, t) : null;
-  const focusLine: LyricLine | null =
-    (focusLineId && lines.find((l) => l.id === focusLineId)) || activeLine;
-  const displayLine =
-    mode === "understand" || mode === "speak" ? focusLine : activeLine;
+  const focusLine: LyricLine | null = (focusLineId && lines.find((l) => l.id === focusLineId)) || activeLine;
+  const displayLine = mode === "understand" || mode === "speak" ? focusLine : activeLine;
 
   function seek(sec: number) {
     setSeekTo(sec);
@@ -272,10 +261,7 @@ export function SingPlayerClient({
   function onSpeakScored(result: ScoreResult) {
     setAttempt((n) => n + 1);
     markSingMode(track.id, "speak", {
-      speakBestScore: Math.max(
-        result.quality ?? 0,
-        getSongProgress(track.id)?.speakBestScore ?? 0,
-      ),
+      speakBestScore: Math.max(result.quality ?? 0, getSongProgress(track.id)?.speakBestScore ?? 0),
     });
   }
 
@@ -360,29 +346,24 @@ export function SingPlayerClient({
       ) : null}
 
       <div className="flex items-start justify-between gap-3">
-        <BrandMark />
-        <Link href="/sing" className="text-sm text-coral underline-offset-2 hover:underline">
-          Library
-        </Link>
+        <BackLink href="/sing" label="Karaoke" />
       </div>
 
-      <p className="quiet-label mt-5">ẤMi Viet Sing</p>
       <h1 className="mt-1 font-display text-2xl text-ink" lang="vi">
         {song.title}
       </h1>
-      <p className="text-sm text-ink/55">
+      <p className="text-sm text-ink/75">
         {song.artist}
-        {song.songwriter ? ` · ${song.songwriter}` : ""} · {song.rights.status}
+        {song.songwriter ? ` · ${song.songwriter}` : ""}
       </p>
-      {gateError ? <p className="mt-2 text-sm text-coral">{gateError}</p> : null}
+      {gateError ? <p className="mt-2 text-sm text-coral-ink">{gateError}</p> : null}
 
       {!playbackUrl ? (
         <section className="ami-card mt-5 px-4 py-5">
           <p className="quiet-label">Audio</p>
           <h2 className="mt-1 font-display text-xl text-ink">Add audio to start</h2>
-          <p className="mt-2 text-sm text-ink/60">
-            This song is licensed for ẤMi Viet. Import an MP3 on this device, or load the VM seed
-            file when developing locally.
+          <p className="mt-2 text-sm text-ink/75">
+            Add your own audio file for this song. It stays on this device.
           </p>
           {isLocalAssetSong(song.id) && process.env.NODE_ENV === "development" ? (
             <button
@@ -424,15 +405,15 @@ export function SingPlayerClient({
             key={m.id}
             type="button"
             onClick={() => selectMode(m.id)}
-            className={`rounded-2xl px-1 py-2.5 text-[11px] font-medium transition ${
-              mode === m.id ? "bg-coral text-paper shadow-soft" : "bg-soft text-ink/70"
+            className={`rounded-2xl px-1 py-2.5 text-xs font-medium transition ${
+              mode === m.id ? "bg-coral-deep text-paper shadow-soft" : "bg-soft text-ink/75"
             }`}
           >
             {m.label}
           </button>
         ))}
       </div>
-      <p className="mt-2 text-xs text-ink/45">{SING_MODES.find((m) => m.id === mode)?.hint}</p>
+      <p className="mt-2 text-xs text-ink/75">{SING_MODES.find((m) => m.id === mode)?.hint}</p>
 
       {(mode === "listen" || mode === "sing") && (
         <section className="ami-card mt-5 px-4 py-5">
@@ -449,7 +430,7 @@ export function SingPlayerClient({
                       onClick={() => void onTapToken(tok)}
                       className={`rounded-xl px-2.5 py-1.5 text-2xl font-medium transition ${
                         active
-                          ? "bg-coral text-paper shadow-soft"
+                          ? "bg-coral-deep text-paper shadow-soft"
                           : picked
                             ? "bg-amber/25 text-ink ring-1 ring-coral/40"
                             : "bg-soft text-ink/80"
@@ -461,16 +442,15 @@ export function SingPlayerClient({
                 })}
               </div>
               <div className="mt-4 border-t border-[#e8d9c8] pt-3">
-                <p className="quiet-label">English subtitle</p>
-                <p className="mt-1 text-lg text-ink/65">
+                <p className="quiet-label">English</p>
+                <p className="mt-1 text-lg text-ink/75">
                   {displayLine.translationEn || "Add an English line in the timing editor."}
                 </p>
               </div>
             </>
           ) : (
-            <p className="text-sm text-ink/55">
-              Paste lyrics you supply in the timing editor, mark start/end while the song plays, then
-              listen with syllable highlight.
+            <p className="text-sm text-ink/75">
+              Add the lyrics below, then mark each line while the song plays.
             </p>
           )}
         </section>
@@ -484,7 +464,7 @@ export function SingPlayerClient({
               <p className="mt-2 font-display text-2xl text-ink" lang="vi">
                 {displayLine.tokens.map((x) => x.text).join(" ")}
               </p>
-              <p className="mt-2 text-ink/65">{displayLine.translationEn}</p>
+              <p className="mt-2 text-ink/75">{displayLine.translationEn}</p>
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {displayLine.tokens.map((tok) => (
                   <button
@@ -492,7 +472,7 @@ export function SingPlayerClient({
                     type="button"
                     onClick={() => void onTapToken(tok)}
                     className={`rounded-xl px-2.5 py-1.5 text-xl ${
-                      selected?.id === tok.id ? "bg-coral text-paper" : "bg-soft text-ink"
+                      selected?.id === tok.id ? "bg-coral-deep text-paper" : "bg-soft text-ink"
                     }`}
                   >
                     {tok.text}
@@ -504,39 +484,29 @@ export function SingPlayerClient({
                   <p className="font-display text-3xl text-ink" lang="vi">
                     {selected.text}
                   </p>
-                  <p className="mt-1 text-lg text-ink/65">
-                    {selected.meaningEn || "Add a meaning when you save vocab."}
-                  </p>
+                  <p className="mt-1 text-lg text-ink/75">{selected.meaningEn || "No meaning yet."}</p>
                   <button
                     type="button"
                     className="teacher-btn-secondary mt-3 py-2 text-sm"
                     onClick={() => void speakVietnamese(selected.text)}
                   >
-                    Hear pronunciation (TTS)
+                    Hear it spoken
                   </button>
                 </div>
               ) : (
-                <p className="mt-4 text-sm text-ink/45">Tap a word above.</p>
+                <p className="mt-4 text-sm text-ink/75">Tap a word above.</p>
               )}
               <div className="mt-4 flex gap-2">
-                <button
-                  type="button"
-                  className="teacher-btn-secondary flex-1"
-                  onClick={() => jumpLine(-1)}
-                >
+                <button type="button" className="teacher-btn-secondary flex-1" onClick={() => jumpLine(-1)}>
                   Previous line
                 </button>
-                <button
-                  type="button"
-                  className="teacher-btn-secondary flex-1"
-                  onClick={() => jumpLine(1)}
-                >
+                <button type="button" className="teacher-btn-secondary flex-1" onClick={() => jumpLine(1)}>
                   Next line
                 </button>
               </div>
             </>
           ) : (
-            <p className="mt-2 text-sm text-ink/50">Add timed lyrics first.</p>
+            <p className="mt-2 text-sm text-ink/75">Add timed lyrics first.</p>
           )}
         </section>
       )}
@@ -544,7 +514,12 @@ export function SingPlayerClient({
       {(mode === "listen" || mode === "sing") && playbackUrl ? (
         <>
           <div className="mt-4 flex items-center justify-center gap-3">
-            <button type="button" className="circle-btn" onClick={() => jumpLine(-1)} aria-label="Previous line">
+            <button
+              type="button"
+              className="circle-btn"
+              onClick={() => jumpLine(-1)}
+              aria-label="Previous line"
+            >
               ‹
             </button>
             <button
@@ -569,7 +544,7 @@ export function SingPlayerClient({
             className="mt-4 w-full accent-[var(--coral)]"
             aria-label="Song position"
           />
-          <p className="mt-1 text-center text-xs text-ink/40">
+          <p className="mt-1 text-center text-xs text-ink/75">
             {formatKaraokeTime(t)} / {formatKaraokeTime(durationSec || song.durationSec)}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -578,7 +553,7 @@ export function SingPlayerClient({
                 key={s}
                 type="button"
                 className={`rounded-xl px-3 py-1.5 text-sm ${
-                  speed === s ? "bg-ink text-paper" : "bg-soft text-ink/70"
+                  speed === s ? "bg-ink text-paper" : "bg-soft text-ink/75"
                 }`}
                 onClick={() => setSpeed(s)}
               >
@@ -587,7 +562,7 @@ export function SingPlayerClient({
             ))}
             <button
               type="button"
-              className="rounded-xl bg-soft px-3 py-1.5 text-sm text-ink/70"
+              className="rounded-xl bg-soft px-3 py-1.5 text-sm text-ink/75"
               disabled={!displayLine}
               onClick={() =>
                 loop || !displayLine
@@ -599,7 +574,7 @@ export function SingPlayerClient({
             </button>
             <button
               type="button"
-              className="rounded-xl bg-soft px-3 py-1.5 text-sm text-ink/70"
+              className="rounded-xl bg-soft px-3 py-1.5 text-sm text-ink/75"
               onClick={() => {
                 seek(0);
                 setPlaying(true);
@@ -613,11 +588,11 @@ export function SingPlayerClient({
 
       {selected && mode !== "understand" && mode !== "improve" ? (
         <section className="ami-card mt-5 animate-pop px-4 py-4">
-          <p className="quiet-label">Tap-to-learn</p>
+          <p className="quiet-label">This word</p>
           <p className="mt-1 font-display text-3xl text-ink" lang="vi">
             {selected.text}
           </p>
-          <p className="mt-1 text-lg text-ink/65">{selected.meaningEn || "—"}</p>
+          <p className="mt-1 text-lg text-ink/75">{selected.meaningEn || "—"}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
@@ -627,7 +602,7 @@ export function SingPlayerClient({
               Hear word
             </button>
             <button type="button" className="teacher-btn-amber py-2 text-sm" onClick={saveSelected}>
-              Save to vocab
+              Save word
             </button>
           </div>
         </section>
@@ -636,8 +611,8 @@ export function SingPlayerClient({
       {mode === "speak" ? (
         <section className="ami-card mt-5 px-4 py-4">
           <p className="quiet-label">Speak</p>
-          <p className="mt-1 text-sm text-ink/60">
-            Music paused. Hear TTS, then speak clearly — singing pitch is never a tone score.
+          <p className="mt-1 text-sm text-ink/75">
+            The music is paused. Listen, then say the line. Spoken tones are not the same as the melody.
           </p>
           {displayLine ? (
             <>
@@ -649,11 +624,11 @@ export function SingPlayerClient({
                 className="teacher-btn-secondary mt-3 w-full"
                 onClick={() => void teachLineSpoken()}
               >
-                {speakLineId === displayLine.id ? "Hear again" : "Hear native model (TTS)"}
+                {speakLineId === displayLine.id ? "Hear again" : "Hear the line"}
               </button>
               {canRecordUgc(song) ? (
                 <div className="mt-4">
-                  <p className="mb-2 text-xs text-ink/45">
+                  <p className="mb-2 text-xs text-ink/75">
                     After you speak, keep your take and Hear teacher — compare by ear (no pitch %).
                   </p>
                   <SingSpeakMic
@@ -667,7 +642,7 @@ export function SingPlayerClient({
               ) : null}
             </>
           ) : (
-            <p className="mt-2 text-sm text-ink/50">Add a timed line first.</p>
+            <p className="mt-2 text-sm text-ink/75">Add a timed line first.</p>
           )}
         </section>
       ) : null}
@@ -675,10 +650,8 @@ export function SingPlayerClient({
       {mode === "sing" && canRecordUgc(song) ? (
         <section className="ami-card mt-5 px-4 py-4">
           <p className="quiet-label">Sing along</p>
-          <p className="mt-1 text-xs text-ink/45">
-            Optional mic take stays on this device. Pitch ≠ Vietnamese tone accuracy.
-          </p>
-          <LocalMicRecorder label="Optional singing take (local only — no pitch score)" />
+          <p className="mt-1 text-xs text-ink/75">Record yourself if you like. It stays on this device.</p>
+          <LocalMicRecorder label="Record your singing (optional)" />
         </section>
       ) : null}
 
@@ -686,7 +659,7 @@ export function SingPlayerClient({
         <section className="ami-card mt-5 px-4 py-4">
           <p className="quiet-label">Improve</p>
           {songVocab.length === 0 ? (
-            <p className="mt-2 text-sm text-ink/50">
+            <p className="mt-2 text-sm text-ink/75">
               Save words from Listen or Understand to review them here.
             </p>
           ) : (
@@ -696,7 +669,7 @@ export function SingPlayerClient({
                   <p className="font-display text-2xl text-ink" lang="vi">
                     {v.expression}
                   </p>
-                  <p className="text-ink/65">{v.meaningEn}</p>
+                  <p className="text-ink/75">{v.meaningEn}</p>
                   <button
                     type="button"
                     className="teacher-btn-secondary mt-2 py-1.5 text-sm"
@@ -710,9 +683,9 @@ export function SingPlayerClient({
           )}
           <Link
             href="/vocab"
-            className="mt-4 inline-block text-sm text-coral underline-offset-2 hover:underline"
+            className="mt-4 inline-block text-sm text-coral-ink underline-offset-2 hover:underline"
           >
-            Open full vocab deck
+            See all saved words
           </Link>
         </section>
       ) : null}
@@ -731,7 +704,7 @@ export function SingPlayerClient({
         </button>
       </div>
 
-      <p className="mt-6 text-[11px] leading-relaxed text-ink/35">{song.rights.note}</p>
+      <p className="mt-6 text-xs leading-relaxed text-ink/75">{song.rights.note}</p>
       <Link href="/sing" className="teacher-btn-secondary mt-6 w-full text-center">
         Back to library
       </Link>

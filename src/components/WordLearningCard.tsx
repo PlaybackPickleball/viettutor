@@ -26,21 +26,21 @@ export function WordLearningCard({ explanation, onSave, saved, onPractice }: Pro
           <p className="font-display text-3xl text-ink" lang="vi">
             {explanation.expression}
           </p>
-          <p className="mt-1 text-lg text-ink/60">{explanation.meaningEn}</p>
+          <p className="mt-1 text-lg text-ink/75">{explanation.meaningEn}</p>
         </div>
         <button type="button" className="circle-btn" onClick={() => listen(false)} aria-label="Listen">
           <SpeakerIcon />
         </button>
       </div>
 
-      {explanation.note ? <p className="mt-3 text-sm text-ink/65">{explanation.note}</p> : null}
+      {explanation.note ? <p className="mt-3 text-sm text-ink/75">{explanation.note}</p> : null}
       {explanation.inContext ? (
-        <p className="mt-2 text-sm text-ink/55">{explanation.inContext}</p>
+        <p className="mt-2 text-sm text-ink/75">{explanation.inContext}</p>
       ) : null}
       {explanation.toneHint ? (
-        <p className="mt-2 text-xs text-ink/45">Tone note: {explanation.toneHint}</p>
+        <p className="mt-2 text-xs text-ink/75">Tone note: {explanation.toneHint}</p>
       ) : null}
-      <p className="mt-2 text-[11px] uppercase tracking-wider text-ink/35">
+      <p className="mt-2 text-xs uppercase tracking-wider text-ink/75">
         Source · {explanation.source}
       </p>
 

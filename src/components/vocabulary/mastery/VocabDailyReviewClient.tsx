@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { ListenAndType } from "@/components/vocabulary/mastery/ListenAndType";
 import { getPackWord, packImageUrl } from "@/lib/vocabulary";
 import {
@@ -23,12 +24,15 @@ export function VocabDailyReviewClient() {
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState<Mode>("listen-type");
   const [done, setDone] = useState(false);
-  const [xpGained, setXpGained] = useState(0);
+  const [reviewed, setReviewed] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     void (async () => {
       await pullMasteryFromServer();
       setIds(dueMasteryWordIds());
+      setLoaded(true);
     })();
   }, []);
 
@@ -37,117 +41,114 @@ export function VocabDailyReviewClient() {
     return id ? getPackWord(id) : null;
   }, [ids, index]);
 
-  function advance(correct: boolean, kind: QuizQuestionKind, listenType = false) {
-    const id = ids[index];
-    if (!id) return;
-    let state = loadMasteryState();
-    const before = state.totalXp;
-    state = listenType
-      ? recordListenAndType(state, id, correct)
-      : recordDailyReviewItem(state, id, correct, kind);
+  function goNext(graded: number) {
+    setReviewed(graded);
+    setRevealed(false);
     if (index + 1 >= ids.length) {
-      state = completeDailyReviewSession(state);
-      saveMasteryState(state);
-      setXpGained((x) => x + (state.totalXp - before));
+      if (graded > 0) saveMasteryState(completeDailyReviewSession(loadMasteryState()));
       setDone(true);
       return;
     }
-    saveMasteryState(state);
-    setXpGained((x) => x + (state.totalXp - before));
-    setIndex((i) => i + 1);
+    setIndex(index + 1);
     setMode(index % 2 === 0 ? "image" : "listen-type");
   }
 
-  if (done) {
-    return (
-      <div className="studio-shell scene-wash animate-riseIn">
-        <BrandMark />
-        <h1 className="mt-6 font-display text-3xl text-ink">Review complete</h1>
-        <p className="mt-2 text-ink/60">
-          {ids.length} word{ids.length === 1 ? "" : "s"} · +{xpGained} XP today
-        </p>
-        <Link href="/" className="teacher-btn-primary mt-6 inline-block w-full text-center">
-          Home
-        </Link>
-      </div>
+  function grade(correct: boolean, kind: QuizQuestionKind) {
+    const id = ids[index];
+    if (!id) return;
+    const state = loadMasteryState();
+    saveMasteryState(
+      kind === "typing"
+        ? recordListenAndType(state, id, correct)
+        : recordDailyReviewItem(state, id, correct, kind),
     );
+    goNext(reviewed + 1);
   }
 
-  if (ids.length === 0) {
-    return (
-      <div className="studio-shell scene-wash animate-riseIn">
-        <BrandMark />
-        <h1 className="mt-6 font-display text-3xl text-ink">Nothing due</h1>
-        <p className="mt-2 text-ink/60">
-          Finish a pack lesson quiz to schedule words for spaced review.
-        </p>
-        <Link href="/vocab/pack" className="teacher-btn-primary mt-6 inline-block w-full text-center">
-          First 100 pack
-        </Link>
-      </div>
-    );
-  }
-
-  if (!word) {
+  if (!loaded) {
     return (
       <div className="studio-shell scene-wash">
-        <BrandMark />
-        <p className="mt-10 text-ink/50">Loading…</p>
+        <LessonHeader backHref="/vocab/pack" backLabel="Words" title="Word review" />
+        <p className="text-ink/75">Loading…</p>
+      </div>
+    );
+  }
+
+  if (done || !word) {
+    return (
+      <div className="studio-shell scene-wash animate-riseIn">
+        <LessonHeader
+          backHref="/vocab/pack"
+          backLabel="Words"
+          title={done ? "Review complete" : "You’re caught up"}
+        />
+        <p className="text-ink/80">
+          {done
+            ? `You reviewed ${reviewed} word${reviewed === 1 ? "" : "s"}.`
+            : "Words come back here after you finish a word lesson."}
+        </p>
+        <LessonAction>
+          <Link href="/vocab/pack" className="teacher-btn-primary w-full text-center">
+            Learn new words
+          </Link>
+        </LessonAction>
       </div>
     );
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <BrandMark />
-          <p className="quiet-label mt-3">
-            Daily Review · {index + 1}/{ids.length}
-          </p>
-          <h1 className="mt-1 font-display text-2xl text-ink">Vocabulary due</h1>
-        </div>
-        <Link href="/" className="teacher-btn-secondary px-3 py-2 text-sm">
-          Home
-        </Link>
-      </header>
+    <div className="studio-shell scene-wash">
+      <LessonHeader
+        backHref="/vocab/pack"
+        backLabel="Words"
+        title="Word review"
+        step={index + 1}
+        total={ids.length}
+      />
 
       {mode === "listen-type" ? (
-        <ListenAndType word={word} onResult={(ok) => advance(ok, "typing", true)} />
+        <ListenAndType
+          key={word.id}
+          word={word}
+          onResult={(ok) => grade(ok, "typing")}
+          onSkip={() => goNext(reviewed)}
+        />
       ) : (
-        <div>
-          <div className="relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-2xl bg-paper">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={packImageUrl(word)}
-              alt=""
-              width={1254}
-              height={1254}
-              className="absolute inset-0 h-full w-full object-contain object-center p-4"
-            />
-          </div>
-          <p className="mt-3 text-center text-sm text-ink/55">What is this in Vietnamese?</p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              className="teacher-btn-primary"
-              onClick={() => advance(true, "image")}
-            >
-              I know it
-            </button>
-            <button
-              type="button"
-              className="teacher-btn-secondary"
-              onClick={() => advance(false, "image")}
-            >
-              Again
-            </button>
-          </div>
-          <p className="mt-3 text-center font-display text-xl text-ink" lang="vi">
-            {word.vi}
-          </p>
-          <p className="text-center text-sm text-ink/45">{word.en}</p>
-        </div>
+        <section aria-live="polite">
+          <h2 className="font-display text-lg text-ink">What is this in Vietnamese?</h2>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={packImageUrl(word)}
+            alt=""
+            width={1254}
+            height={1254}
+            className="mx-auto mt-3 aspect-square w-full max-w-[13rem] rounded-2xl bg-paper object-contain p-2"
+          />
+          {revealed ? (
+            <p className="mt-3 text-center">
+              <span className="block font-display text-2xl text-ink" lang="vi">
+                {word.vi}
+              </span>
+              <span className="text-ink/80">{word.en}</span>
+            </p>
+          ) : null}
+          <LessonAction>
+            {revealed ? (
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" className="teacher-btn-secondary" onClick={() => grade(false, "image")}>
+                  Again
+                </button>
+                <button type="button" className="teacher-btn-primary" onClick={() => grade(true, "image")}>
+                  I remember
+                </button>
+              </div>
+            ) : (
+              <button type="button" className="teacher-btn-primary w-full" onClick={() => setRevealed(true)}>
+                Show answer
+              </button>
+            )}
+          </LessonAction>
+        </section>
       )}
     </div>
   );

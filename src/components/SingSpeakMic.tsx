@@ -180,7 +180,7 @@ export function SingSpeakMic({
               style={{ width: `${Math.min(100, level * 220)}%` }}
             />
           </div>
-          <p className="mt-2 text-center text-sm text-ink/55">{status}</p>
+          <p className="mt-2 text-center text-sm text-ink/75">{status}</p>
           <button
             type="button"
             className="teacher-btn-secondary mt-3 w-full"
@@ -190,8 +190,8 @@ export function SingSpeakMic({
           </button>
         </div>
       )}
-      {error ? <p className="mt-2 text-sm text-coral">{error}</p> : null}
-      {status && !recording ? <p className="mt-2 text-sm text-ink/50">{status}</p> : null}
+      {error ? <p className="mt-2 text-sm text-coral-ink">{error}</p> : null}
+      {status && !recording ? <p className="mt-2 text-sm text-ink/75">{status}</p> : null}
       {result ? (
         <div className="mt-3">
           <FeedbackCue

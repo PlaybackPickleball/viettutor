@@ -1,10 +1,10 @@
 import type { InboxAudioStatus } from "@/lib/familyInbox/types";
 
 const LABEL: Record<InboxAudioStatus, string> = {
-  native_reviewed: "Teacher-reviewed Southern clip",
-  native_unreviewed: "Native clip · pending Southern teacher review",
+  native_reviewed: "Recorded voice, checked by a teacher",
+  native_unreviewed: "Recorded voice",
   tts_fallback: "Synthetic voice",
-  missing: "Audio missing",
+  missing: "Audio not available",
 };
 
 export function AudioTraceBadge({
@@ -16,7 +16,7 @@ export function AudioTraceBadge({
 }) {
   void _traceNote;
   return (
-    <p className={`mt-2 text-xs ${status === "native_reviewed" ? "text-ink/45" : "text-coral/90"}`} role="status">
+    <p className={`mt-2 text-xs text-ink/75`} role="status">
       {LABEL[status]}
     </p>
   );

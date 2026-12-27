@@ -49,7 +49,7 @@ describe("hear-write combos", () => {
     const fresh = defaultHearWriteProgress();
     expect(unlockRequirementLabel(fresh, 1)).toBeNull();
     const label = unlockRequirementLabel(fresh, 2);
-    expect(label).toMatch(/Master \d+ on /i);
-    expect(label).toMatch(/\(0\//);
+    expect(label).toMatch(/Get \d+ right with /i);
+    expect(label).toMatch(/\(0 of /);
   });
 });

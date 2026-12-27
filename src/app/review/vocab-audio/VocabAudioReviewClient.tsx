@@ -193,7 +193,7 @@ export function VocabAudioReviewClient() {
   if (!ready) {
     return (
       <div className="studio-shell">
-        <p className="text-ink/50">Loading…</p>
+        <p className="text-ink/75">Loading…</p>
       </div>
     );
   }
@@ -206,7 +206,7 @@ export function VocabAudioReviewClient() {
           <h1 className="mt-3 font-display text-2xl font-semibold text-ink">
             Vocabulary audio review
           </h1>
-          <p className="mt-1 max-w-xl text-sm text-ink/60">
+          <p className="mt-1 max-w-xl text-sm text-ink/75">
             100 First-pack clips (male 10 + female 90). Mapped by original pack ID, not file
             position. Silence-split estimates only — not linguistic validation.
           </p>
@@ -234,7 +234,7 @@ export function VocabAudioReviewClient() {
             </>
           )}
         </p>
-        <p className="mt-2 text-ink/55">
+        <p className="mt-2 text-ink/75">
           Flag status: {VOCAB_PACK_AUDIO_ENABLED ? "ENABLED for learners" : "disabled for learners"}{" "}
           · flagged rows: {flaggedCount}/100
         </p>
@@ -253,7 +253,7 @@ export function VocabAudioReviewClient() {
             key={id}
             type="button"
             className={`rounded-md px-3 py-1.5 text-sm ${
-              filter === id ? "bg-coral/20 text-ink ring-1 ring-coral/50" : "bg-ink/5 text-ink/60"
+              filter === id ? "bg-coral/20 text-ink ring-1 ring-coral/50" : "bg-ink/5 text-ink/75"
             }`}
             onClick={() => setFilter(id)}
           >
@@ -271,17 +271,17 @@ export function VocabAudioReviewClient() {
           return (
             <li key={clip.wordId} className="ami-card px-4 py-4">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="min-w-[3.5rem] font-mono text-sm text-ink/50">
+                <span className="min-w-[3.5rem] font-mono text-sm text-ink/75">
                   #{String(clip.packId).padStart(3, "0")}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-display text-xl text-ink" lang="vi">
                     {clip.vi}
                   </p>
-                  <p className="text-sm text-ink/55">
+                  <p className="text-sm text-ink/75">
                     {clip.en} · {clip.voice} · {clip.filename}
                   </p>
-                  <p className="text-xs text-ink/40">
+                  <p className="text-xs text-ink/75">
                     speech {start.toFixed(3)}s–{end.toFixed(3)}s ({(end - start).toFixed(3)}s)
                     {clip.meanVolumeDb != null ? ` · mean ${clip.meanVolumeDb.toFixed(1)} dB` : ""}
                   </p>
@@ -300,7 +300,7 @@ export function VocabAudioReviewClient() {
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                <span className="text-ink/50">Start</span>
+                <span className="text-ink/75">Start</span>
                 <button
                   type="button"
                   className="teacher-btn-secondary px-2 py-1"
@@ -315,7 +315,7 @@ export function VocabAudioReviewClient() {
                 >
                   +40ms
                 </button>
-                <span className="ml-2 text-ink/50">End</span>
+                <span className="ml-2 text-ink/75">End</span>
                 <button
                   type="button"
                   className="teacher-btn-secondary px-2 py-1"
@@ -330,7 +330,7 @@ export function VocabAudioReviewClient() {
                 >
                   +40ms
                 </button>
-                <span className="text-ink/40">
+                <span className="text-ink/75">
                   nudge {nudgeVal.startMs}/{nudgeVal.endMs} ms
                 </span>
                 {(nudgeVal.startMs !== 0 || nudgeVal.endMs !== 0) && (
@@ -356,7 +356,7 @@ export function VocabAudioReviewClient() {
                       key={opt.id}
                       type="button"
                       className={`rounded-md px-2.5 py-1 text-xs ${
-                        on ? "bg-coral/20 text-ink ring-1 ring-coral/50" : "bg-ink/5 text-ink/60"
+                        on ? "bg-coral/20 text-ink ring-1 ring-coral/50" : "bg-ink/5 text-ink/75"
                       }`}
                       onClick={() => toggleFlag(clip.wordId, opt.id)}
                     >
@@ -365,13 +365,13 @@ export function VocabAudioReviewClient() {
                   );
                 })}
                 {clip.autoFlags.length > 0 ? (
-                  <span className="self-center text-xs text-amber">
+                  <span className="self-center text-xs text-coral-ink">
                     auto: {clip.autoFlags.join(", ")}
                   </span>
                 ) : null}
               </div>
 
-              <label className="mt-3 block text-xs text-ink/50">
+              <label className="mt-3 block text-xs text-ink/75">
                 Note
                 <input
                   className="ami-card mt-1 w-full px-3 py-2 text-sm text-ink"

@@ -50,8 +50,8 @@ export function TypingExerciseCard({ exercise, indexLabel, onPassed, continueLab
       <p className="mt-2 font-hand text-5xl text-ink" lang="vi">
         {exercise.expected}
       </p>
-      {exercise.meaning ? <p className="mt-1 text-sm text-ink/60">{exercise.meaning}</p> : null}
-      <p className="mt-2 text-sm text-ink/50">
+      {exercise.meaning ? <p className="mt-1 text-sm text-ink/75">{exercise.meaning}</p> : null}
+      <p className="mt-2 text-sm text-ink/75">
         On a Vietnamese Telex keyboard, this is typed as{" "}
         <span className="font-medium text-ink">{exercise.telex}</span>.
       </p>
@@ -112,7 +112,7 @@ export function TypingExerciseCard({ exercise, indexLabel, onPassed, continueLab
         </p>
       ) : null}
       {rawTelex ? (
-        <Link href="/keyboard?from=/keyboard/telex" className="mt-2 inline-flex min-h-12 items-center text-base font-medium text-coral underline-offset-2 hover:underline">
+        <Link href="/keyboard?from=/keyboard/telex" className="mt-2 inline-flex min-h-12 items-center text-base font-medium text-coral-ink underline-offset-2 hover:underline">
           Open keyboard setup
         </Link>
       ) : null}

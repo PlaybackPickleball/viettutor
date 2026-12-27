@@ -5,15 +5,15 @@ export const SING_MODES: {
   label: string;
   hint: string;
 }[] = [
-  { id: "listen", label: "Listen", hint: "Follow the glow — seek, loop, and hear the song." },
+  { id: "listen", label: "Listen", hint: "Follow the words as the song plays." },
   {
     id: "understand",
     label: "Understand",
-    hint: "Line lesson: meaning, translation, and word structure.",
+    hint: "See what each line and word means.",
   },
-  { id: "sing", label: "Sing", hint: "Karaoke practice — pitch is not a tone score." },
-  { id: "speak", label: "Speak", hint: "Music off — speak clearly; compare with TTS." },
-  { id: "improve", label: "Improve", hint: "Review saved words and retry weak phrases." },
+  { id: "sing", label: "Sing", hint: "Sing along with the words." },
+  { id: "speak", label: "Speak", hint: "Say each line without the music." },
+  { id: "improve", label: "Improve", hint: "Go over the words you saved." },
 ];
 
 export function normalizeStoredMode(raw: string | undefined): SingMode | undefined {
