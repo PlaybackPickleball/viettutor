@@ -140,22 +140,22 @@ function tipFor(
   verdict: ContourVerdict,
 ): string {
   if (verdict === "inconclusive") {
-    return "Pitch wasn’t clear enough to judge — retry when ready (no grade for this take).";
+    return "We couldn’t hear the pitch clearly. Please retry (no grade for this take).";
   }
   if (verdict === "plausible") {
     switch (toneId) {
       case "ngang":
-        return "Pitch stayed relatively steady — keep that level feel.";
+        return "Your voice stayed fairly level, like the model.";
       case "sac":
       case "nga":
-        return "Rising contour looks plausible — listen once more to lock it in.";
+        return "Your voice seems to rise, like the model.";
       case "huyen":
       case "nang":
-        return "Falling / low finish looks plausible — compare with the teacher take.";
+        return "Your voice seems to fall, like the model.";
       case "hoi":
-        return "Dip-then-rise shape looks plausible (Southern hỏi/ngã may merge).";
+        return "Your voice seems to dip and rise, like the model.";
       default:
-        return "Contour looks plausible — keep practicing with the teacher audio.";
+        return "Your voice seems close to the model.";
     }
   }
   switch (toneId) {

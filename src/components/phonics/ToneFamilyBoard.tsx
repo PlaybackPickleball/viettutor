@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { speakVietnamese, stopSpeaking } from "@/lib/audio";
+import { useEffect, useRef, useState } from "react";
+import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
 import type { ToneCard } from "@/lib/phonics";
 import { LocalMicRecorder } from "@/components/LocalMicRecorder";
 import { WordArt } from "@/components/phonics/WordArt";
@@ -12,37 +12,32 @@ type Props = {
   cards: ToneCard[];
   onHeardAll?: () => void;
   onAttempt?: () => void;
+  onContinueWithoutAudio?: () => void;
 };
 
-export function ToneFamilyBoard({ cards, onHeardAll, onAttempt }: Props) {
+export function ToneFamilyBoard({ cards, onHeardAll, onAttempt, onContinueWithoutAudio }: Props) {
   const [activeId, setActiveId] = useState(cards[0]?.id);
   const [heard, setHeard] = useState<Record<string, boolean>>({});
-  const [busy, setBusy] = useState(false);
+  const [playRequest, setPlayRequest] = useState(0);
+  const player = useRef<ListenControlsHandle | null>(null);
 
   const active = cards.find((c) => c.id === activeId) ?? cards[0];
 
-  async function play(card: ToneCard) {
-    setActiveId(card.id);
-    setBusy(true);
-    onAttempt?.();
-    try {
-      await speakVietnamese(card.utterance);
-      const next = { ...heard, [card.id]: true };
-      setHeard(next);
-      if (cards.every((c) => next[c.id])) onHeardAll?.();
-    } catch {
-      const next = { ...heard, [card.id]: true };
-      setHeard(next);
-      if (cards.every((c) => next[c.id])) onHeardAll?.();
-    } finally {
-      setBusy(false);
-    }
+  // The player remounts for each tone, so play once the tapped tone is on screen.
+  useEffect(() => {
+    if (playRequest > 0) void player.current?.play();
+  }, [playRequest]);
+
+  function onHeard(id: string) {
+    const next = { ...heard, [id]: true };
+    setHeard(next);
+    if (cards.every((c) => next[c.id])) onHeardAll?.();
   }
 
   return (
     <div className="flex flex-col gap-5">
       <div className="ami-card px-4 py-5 text-center">
-        <p className="quiet-label">Six tones · Southern</p>
+        <p className="quiet-label">Six tones</p>
         {active ? (
           <>
             {resolveWordArt(active.written) ? (
@@ -86,8 +81,11 @@ export function ToneFamilyBoard({ cards, onHeardAll, onAttempt }: Props) {
             <li key={card.id}>
               <button
                 type="button"
-                disabled={busy}
-                onClick={() => void play(card)}
+                onClick={() => {
+                  setActiveId(card.id);
+                  onAttempt?.();
+                  setPlayRequest((n) => n + 1);
+                }}
                 className={`flex w-full flex-col items-center rounded-2xl px-2 py-3 transition ${
                   on
                     ? "bg-coral-deep text-paper shadow-soft"
@@ -127,26 +125,19 @@ export function ToneFamilyBoard({ cards, onHeardAll, onAttempt }: Props) {
         })}
       </ul>
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className="teacher-btn-primary"
-          disabled={busy || !active}
-          onClick={() => active && void play(active)}
-        >
-          Listen
-        </button>
-        <button type="button" className="teacher-btn-secondary" onClick={() => stopSpeaking()}>
-          Stop
-        </button>
-      </div>
+      {active ? (
+        <ListenControls
+          key={active.id}
+          ref={player}
+          text={active.utterance}
+          onListened={() => onHeard(active.id)}
+          onContinueWithoutAudio={onContinueWithoutAudio}
+        />
+      ) : null}
 
       <div className="ami-card px-4 py-4">
         <p className="quiet-label">Compare</p>
-        <p className="mt-1 text-sm text-ink/75">
-          Record and replay. Contours are teaching hints — not scored pitch grades. No cross-dialect
-          grading.
-        </p>
+        <p className="mt-1 text-sm text-ink/75">Record yourself and compare by ear. This is optional.</p>
         <LocalMicRecorder label="Record this tone" />
       </div>
     </div>

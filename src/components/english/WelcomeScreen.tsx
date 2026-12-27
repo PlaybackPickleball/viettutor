@@ -10,10 +10,7 @@ import {
   setActiveCourse,
   type ExperienceId,
 } from "@/lib/experience/store";
-import {
-  isViOnboardingComplete,
-  markViOnboardingSkippedForReturner,
-} from "@/lib/viOnboarding";
+import { isViOnboardingComplete, markViOnboardingSkippedForReturner } from "@/lib/viOnboarding";
 import { ENGLISH_COURSE_ENABLED } from "@/lib/experience/englishCourse";
 
 export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => void }) {
@@ -59,7 +56,7 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
       router.push("/en");
       setPending(null);
     } catch {
-      setError("Couldn’t save your choice. Progress on this device is safe — retry.");
+      setError("We couldn’t save your choice. Your progress is safe. Try again.");
       setPending(null);
     }
   }
@@ -86,10 +83,7 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
             : "Southern Vietnamese you can hear, say, and write."}
         </p>
         {ENGLISH_COURSE_ENABLED ? (
-          <p
-            className="mt-3 text-sm text-ink/75 animate-riseIn [animation-delay:140ms]"
-            lang="vi"
-          >
+          <p className="mt-3 text-sm text-ink/75 animate-riseIn [animation-delay:140ms]" lang="vi">
             Chọn một đường. Đổi sau không xóa tiến độ.
           </p>
         ) : null}
@@ -110,20 +104,13 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
                 {returningVi ? "Continue Vietnamese" : "Learn Vietnamese"}
               </span>
               <span className="text-sm font-normal text-paper/85">
-                {returningVi
-                  ? "Back to your Vietnamese dashboard"
-                  : "For English speakers · first playable lesson after a short setup"}
+                {returningVi ? "Pick up where you left off" : "A short setup, then your first lesson"}
               </span>
             </span>
             <span aria-hidden className="text-lg opacity-80">
               {pending === "en_to_vi" ? "…" : "→"}
             </span>
           </button>
-          {returningVi ? (
-            <p className="px-1 text-xs text-ink/75">
-              Progress on this device — skip setup and jump back in.
-            </p>
-          ) : null}
 
           {ENGLISH_COURSE_ENABLED ? (
             <button
@@ -150,10 +137,18 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
             data-keyboard-guide-entry=""
             className="mt-1 flex min-h-12 items-center gap-3 rounded-2xl px-2 text-left text-ink"
           >
-            <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-soft ring-1 ring-[#e8d9c8]" aria-hidden>
+            <span
+              className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-soft ring-1 ring-[#e8d9c8]"
+              aria-hidden
+            >
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
                 <rect x="2.5" y="6" width="19" height="12" rx="2.2" stroke="currentColor" strokeWidth="1.7" />
-                <path d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M7.5 14h9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                <path
+                  d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M7.5 14h9"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                />
               </svg>
             </span>
             <span>

@@ -8,13 +8,10 @@ export function AverageReportCard({ report }: Props) {
   if (!report.scoringAvailable || report.averageQuality == null) {
     return (
       <div className="ami-card animate-pop px-4 py-4" role="status">
-        <p className="quiet-label mb-2">Compare set complete</p>
+        <p className="quiet-label mb-2">Takes finished</p>
         <p className="font-display text-3xl text-coral-ink">{report.count} takes</p>
-        <p className="mt-1 text-sm text-ink/75">Listen → record → compare cycles</p>
+        <p className="mt-1 text-sm text-ink/75">Listened, recorded, and compared</p>
         <p className="mt-4 text-sm leading-relaxed text-ink/80">{report.tip}</p>
-        <p className="mt-2 text-xs text-ink/75">
-          No invented average — automatic scoring waits for a validated provider.
-        </p>
       </div>
     );
   }

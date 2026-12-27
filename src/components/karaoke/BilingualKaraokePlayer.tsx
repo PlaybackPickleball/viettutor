@@ -17,10 +17,7 @@ import {
 } from "@/lib/karaoke/engine";
 import { AiSayInput } from "@/components/karaoke/AiSayInput";
 import { SingSpeakMic } from "@/components/SingSpeakMic";
-import {
-  loadPathProgress,
-  pathStatusForWritten,
-} from "@/lib/phonics/learningPath";
+import { loadPathProgress, pathStatusForWritten } from "@/lib/phonics/learningPath";
 import { bumpSingVocab, markSingMode, pushPracticeHistory } from "@/lib/sing/progress";
 import { ensureVocabSaved, findVocabByExpression } from "@/lib/vocab/store";
 
@@ -29,17 +26,17 @@ const MODES: { id: KaraokeMode; label: string; hint: string }[] = [
   {
     id: "learn",
     label: "Learn",
-    hint: "Tap any lyric word — AI says it. Glosses + translation shown.",
+    hint: "Tap a word to hear it and see what it means.",
   },
   {
     id: "sing",
     label: "Sing",
-    hint: "Sing along — tap a lyric word anytime to hear AI say it.",
+    hint: "Sing along. Tap a word any time to hear it spoken.",
   },
   {
     id: "practice",
     label: "Practice",
-    hint: "Tap a lyric word to hear it, or hear the whole phrase.",
+    hint: "Hear a word or the whole line, then say it.",
   },
 ];
 
@@ -54,7 +51,11 @@ type Props = {
  * Modular bilingual karaoke engine: HTMLAudio clock + rAF via KaraokePlayer,
  * progressive word fill, Learn / Sing / Practice.
  */
-export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce: externalSeekNonce = 0 }: Props) {
+export function BilingualKaraokePlayer({
+  song,
+  initialSeekSec = null,
+  seekNonce: externalSeekNonce = 0,
+}: Props) {
   const [mode, setMode] = useState<KaraokeMode>("learn");
   const [playing, setPlaying] = useState(false);
   const [tSec, setTSec] = useState(0);
@@ -97,9 +98,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
     const existing = findVocabByExpression(selected.text);
     setSaveFailed(false);
     if (existing) {
-      setWordBadge(
-        path.level !== "unseen" ? path.labelEn : "Saved on this device",
-      );
+      setWordBadge(path.level !== "unseen" ? path.labelEn : "Saved on this device");
       return;
     }
     setWordBadge(path.level !== "unseen" ? path.labelEn : null);
@@ -112,8 +111,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
   }
 
   /** Line under the playhead, or nearest phrase when between lines / paused. */
-  const practiceLine =
-    activeLine ?? phraseForRewind(song.lines, tMs) ?? song.lines[0] ?? null;
+  const practiceLine = activeLine ?? phraseForRewind(song.lines, tMs) ?? song.lines[0] ?? null;
 
   async function hearWord(token: LyricToken | string, opts?: { slow?: boolean }) {
     const word = typeof token === "string" ? token.trim() : token.text.trim();
@@ -191,8 +189,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
 
   const vocalsStartSec = vocalsStartAudioSec(song);
   const hasIntro = songHasIntro(song);
-  const inIntro =
-    hasIntro && vocalsStartSec != null && tSec < vocalsStartSec - 0.35;
+  const inIntro = hasIntro && vocalsStartSec != null && tSec < vocalsStartSec - 0.35;
 
   /** Jump past instrumental intro to the first lyric / vocals. */
   function skipIntro() {
@@ -268,8 +265,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
               setMode(m.id);
               if (m.id === "practice") setPlaying(false);
               // Map karaoke surfaces onto legacy sing progress stamps.
-              const stamp =
-                m.id === "learn" ? "understand" : m.id === "sing" ? "sing" : "speak";
+              const stamp = m.id === "learn" ? "understand" : m.id === "sing" ? "sing" : "speak";
               markSingMode(song.id, stamp);
               pushPracticeHistory({
                 songId: song.id,
@@ -295,20 +291,14 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
           selectedId={selected?.id ?? null}
           speakingId={speakingId}
           onTapToken={(tok) => void onTapToken(tok)}
-          onHearPhrase={
-            mode === "practice" ? (line) => void hearFullSentence(line) : undefined
-          }
+          onHearPhrase={mode === "practice" ? (line) => void hearFullSentence(line) : undefined}
         />
       </div>
 
       {mode !== "practice" ? (
         <>
           {inIntro ? (
-            <button
-              type="button"
-              className="teacher-btn-primary mt-4 w-full"
-              onClick={skipIntro}
-            >
+            <button type="button" className="teacher-btn-primary mt-4 w-full" onClick={skipIntro}>
               Skip intro · jump to song
             </button>
           ) : null}
@@ -449,7 +439,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
                   {practiceLine.textVi}
                 </p>
                 <p className="mt-1 text-ink/75">{practiceLine.translationEn}</p>
-                <p className="mt-2 text-xs text-coral-ink">Tap sentence · AI reads the whole line</p>
+                <p className="mt-2 text-xs text-coral-ink">Tap the line to hear it</p>
               </button>
               <div className="mt-3">
                 <AiSayInput
@@ -479,11 +469,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
                 Hear sentence slowly
               </button>
               {hasIntro ? (
-                <button
-                  type="button"
-                  className="teacher-btn-secondary mt-2 w-full"
-                  onClick={skipIntro}
-                >
+                <button type="button" className="teacher-btn-secondary mt-2 w-full" onClick={skipIntro}>
                   Skip intro · jump to first phrase
                 </button>
               ) : null}
@@ -525,7 +511,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
                   onScored={() => undefined}
                 />
               </div>
-              <LocalMicRecorder label="Optional singing take (local only)" />
+              <LocalMicRecorder label="Record your singing (optional)" />
             </>
           ) : (
             <p className="mt-2 text-sm text-ink/75">No lyric sentence available.</p>
@@ -567,15 +553,11 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
                   Hear slowly
                 </button>
                 <button type="button" className="teacher-btn-amber py-2 text-sm" onClick={saveSelected}>
-                  {saveFailed
-                    ? "Retry save"
-                    : findVocabByExpression(selected.text)
-                      ? "Saved"
-                      : "Save word"}
+                  {saveFailed ? "Retry save" : findVocabByExpression(selected.text) ? "Saved" : "Save word"}
                 </button>
                 {findVocabByExpression(selected.text) ? (
                   <Link href="/vocab" className="teacher-btn-secondary py-2 text-sm">
-                    View deck
+                    See saved words
                   </Link>
                 ) : null}
               </div>

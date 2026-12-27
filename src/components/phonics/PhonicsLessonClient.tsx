@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
+import { ListenControls } from "@/components/ListenControls";
 import { SyllableBuilder } from "@/components/phonics/SyllableBuilder";
 import { ToneFamilyBoard } from "@/components/phonics/ToneFamilyBoard";
 import { LocalMicRecorder } from "@/components/LocalMicRecorder";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
-import { speakVietnamese, stopSpeaking } from "@/lib/audio";
 import {
   getNextPhonicsLesson,
   getPhonicsLesson,
@@ -25,13 +26,14 @@ import { resolveWordArt } from "@/lib/phonics/wordArt";
 export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
   const [progress, setProgress] = useState<PhonicsProgressState | null>(null);
   const [ready, setReady] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  /** Moved on after an audio failure. The lesson stays unfinished. */
+  const [skipped, setSkipped] = useState(false);
   usePracticeClock(true);
 
   useEffect(() => {
     setProgress(loadPhonicsProgress());
     setReady(false);
-    setFeedback(null);
+    setSkipped(false);
   }, [lesson.id]);
 
   const next = getNextPhonicsLesson(lesson.id);
@@ -40,24 +42,24 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
 
   const reviewLessons = useMemo(() => {
     if (!lesson.reviewOf?.length) return [];
-    return lesson.reviewOf
-      .map((id) => getPhonicsLesson(id))
-      .filter((l): l is PhonicsLesson => Boolean(l));
+    return lesson.reviewOf.map((id) => getPhonicsLesson(id)).filter((l): l is PhonicsLesson => Boolean(l));
   }, [lesson.reviewOf]);
 
   function attempt() {
     setProgress(markLessonAttempted(loadPhonicsProgress(), lesson.id));
   }
 
+  function skipAudio() {
+    setSkipped(true);
+  }
+
   function complete() {
-    setReady(true);
     setProgress(markLessonComplete(loadPhonicsProgress(), lesson.id));
   }
 
   if (!progress) {
     return (
       <div className="studio-shell scene-wash">
-        <BrandMark />
         <p className="mt-10 text-ink/75">Loading lesson…</p>
       </div>
     );
@@ -66,9 +68,8 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
   if (!unlocked) {
     return (
       <div className="studio-shell scene-wash">
-        <BrandMark />
-        <p className="mt-8 font-display text-2xl text-ink">Lesson locked</p>
-        <p className="mt-2 text-ink/75">Finish the previous Đánh Vần lesson to continue.</p>
+        <LessonHeader backHref="/danh-van" backLabel="Đánh Vần" title="This lesson opens later" />
+        <p className="text-ink/80">Finish the lesson before it first.</p>
         <Link href="/danh-van" className="teacher-btn-primary mt-6 w-full text-center">
           Back to Đánh Vần
         </Link>
@@ -78,21 +79,12 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
 
   return (
     <div className="studio-shell scene-wash animate-riseIn">
-      <header className="mb-5 flex items-start justify-between gap-3">
-        <div>
-          <BrandMark />
-          <p className="quiet-label mt-3">
-            Lesson {lesson.order} · Đánh Vần
-          </p>
-          <h1 className="mt-1 font-display text-2xl text-ink">{lesson.titleEn}</h1>
-          <p className="text-sm text-ink/75" lang="vi">
-            {lesson.titleVi}
-          </p>
-        </div>
-        <Link href="/danh-van" className="teacher-btn-secondary px-4 py-2 text-sm">
-          All lessons
-        </Link>
-      </header>
+      <LessonHeader
+        backHref="/danh-van"
+        backLabel="Đánh Vần"
+        title={lesson.titleEn}
+        titleVi={lesson.titleVi}
+      />
 
       <p className="mb-2 text-base text-ink/75">{lesson.explanationEn}</p>
       <p className="mb-2 text-sm text-ink/75" lang="vi">
@@ -133,6 +125,7 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
           meaningEn={lesson.meaningEn}
           onAttempt={attempt}
           onComplete={() => setReady(true)}
+          onContinueWithoutAudio={skipAudio}
         />
       ) : null}
 
@@ -141,13 +134,15 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
           <ToneFamilyBoard
             cards={lesson.toneFamily}
             onAttempt={attempt}
-            onHeardAll={() => setReady(true)}
+            onHeardAll={lesson.kind === "listen-tone" ? undefined : () => setReady(true)}
+            onContinueWithoutAudio={skipAudio}
           />
           {lesson.kind === "listen-tone" ? (
             <ToneQuiz
               cards={lesson.toneFamily}
               onAttempt={attempt}
               onSolved={() => setReady(true)}
+              onContinueWithoutAudio={skipAudio}
             />
           ) : null}
         </>
@@ -159,6 +154,7 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
           options={lesson.options ?? []}
           onAttempt={attempt}
           onSolved={() => setReady(true)}
+          onContinueWithoutAudio={skipAudio}
         />
       ) : null}
 
@@ -167,14 +163,13 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
           words={lesson.readWords}
           onAttempt={attempt}
           onHeardAll={() => setReady(true)}
+          onContinueWithoutAudio={skipAudio}
         />
       ) : null}
 
       {(lesson.kind === "free-build" || lesson.kind === "review") && reviewLessons.length ? (
         <div className="space-y-3">
-          <p className="text-sm text-ink/75">
-            Open any verified lesson below. Sequences stay authored — nothing is invented.
-          </p>
+          <p className="text-sm text-ink/75">Open any lesson you want to go over again.</p>
           <ul className="space-y-2">
             {reviewLessons.map((item) => (
               <li key={item.id}>
@@ -201,42 +196,46 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
             ))}
           </ul>
           <button type="button" className="teacher-btn-secondary w-full" onClick={() => setReady(true)}>
-            I reviewed these — continue
+            I’ve reviewed these
           </button>
         </div>
       ) : null}
 
-      {feedback ? <p className="mt-4 text-sm text-ink/75">{feedback}</p> : null}
-
-      <div className="mt-auto flex flex-col gap-3 pt-8">
-        <button
-          type="button"
-          className={`teacher-btn-primary w-full ${ready || done ? "" : "opacity-40"}`}
-          disabled={!ready && !done}
-          onClick={() => {
-            complete();
-            setFeedback("Lesson stamped. Progress saved on this device.");
-          }}
-        >
-          {done ? "Completed ★" : "Mark lesson complete"}
-        </button>
-        {next ? (
-          <Link
-            href={`/danh-van/lesson/${next.id}`}
-            className={`teacher-btn-secondary w-full text-center ${
-              done || ready ? "" : "pointer-events-none opacity-40"
-            }`}
-          >
-            Next: {next.titleEn}
-          </Link>
+      <LessonAction>
+        {done ? (
+          <>
+            <p className="text-center text-sm text-ink/80" role="status">
+              Lesson done.
+            </p>
+            <Link
+              href={next ? `/danh-van/lesson/${next.id}` : "/danh-van"}
+              className="teacher-btn-primary w-full text-center"
+            >
+              {next ? `Next: ${next.titleEn}` : "Back to Đánh Vần"}
+            </Link>
+          </>
+        ) : skipped && !ready ? (
+          <>
+            <p className="text-center text-sm text-ink/80" role="status">
+              The sound didn’t play, so this lesson isn’t marked as done. You can come back to it.
+            </p>
+            <Link href="/danh-van" className="teacher-btn-primary w-full text-center">
+              Continue
+            </Link>
+          </>
         ) : (
-          <Link href="/danh-van" className="teacher-btn-secondary w-full text-center">
-            Back to Đánh Vần home
-          </Link>
+          <button type="button" className="teacher-btn-primary w-full" disabled={!ready} onClick={complete}>
+            Finish lesson
+          </button>
         )}
-      </div>
+      </LessonAction>
     </div>
   );
+}
+
+function pickOther<T>(items: T[], current?: T): T {
+  const others = items.length > 1 ? items.filter((item) => item !== current) : items;
+  return others[Math.floor(Math.random() * others.length)] ?? items[0]!;
 }
 
 function RecognitionDrill({
@@ -244,81 +243,68 @@ function RecognitionDrill({
   options,
   onAttempt,
   onSolved,
+  onContinueWithoutAudio,
 }: {
   steps: NonNullable<PhonicsLesson["steps"]>;
   options: string[];
   onAttempt: () => void;
   onSolved: () => void;
+  onContinueWithoutAudio: () => void;
 }) {
-  const [prompt, setPrompt] = useState(steps[0]);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [prompt, setPrompt] = useState(steps[0]!);
   const [selected, setSelected] = useState<string | null>(null);
-  const [solved, setSolved] = useState(false);
+  const solved = selected === prompt.display;
 
-  async function playPrompt() {
-    onAttempt();
-    const step = steps[Math.floor(Math.random() * steps.length)] ?? steps[0];
-    setPrompt(step);
-    setMsg(null);
-    setSelected(null);
-    setSolved(false);
-    try {
-      await speakVietnamese(step.utterance);
-    } catch {
-      /* continue */
-    }
-  }
+  useEffect(() => setPrompt(pickOther(steps)), [steps]);
 
   function choose(opt: string) {
     if (solved) return;
     onAttempt();
     setSelected(opt);
-    if (opt === prompt.display) {
-      setMsg("Correct — teaching sound matched.");
-      setSolved(true);
-      onSolved();
-    } else {
-      setMsg(`Not ${opt}. That teaching sound was ${prompt.utterance}.`);
-    }
+    if (opt === prompt.display) onSolved();
   }
 
   return (
     <div className="space-y-4">
-      <button type="button" className="teacher-btn-primary w-full" onClick={() => void playPrompt()}>
-        Play teaching sound
-      </button>
+      <p className="font-medium text-ink">Which letters make this sound?</p>
+      <ListenControls
+        key={prompt.display}
+        text={prompt.utterance}
+        onListened={onAttempt}
+        onContinueWithoutAudio={onContinueWithoutAudio}
+      />
       <div className="grid grid-cols-4 gap-2">
-        {options.map((opt) => {
-          const gloss = steps.find((s) => s.display === opt)?.glossEn;
-          const isSelected = selected === opt;
-          return (
-            <button
-              key={opt}
-              type="button"
-              aria-pressed={isSelected}
-              className={`ami-card flex flex-col items-center py-3 transition ${
-                isSelected
-                  ? "bg-coral/15 ring-2 ring-coral border-coral shadow-[0_0_0_1px_rgba(224,122,74,0.45)]"
-                  : "hover:bg-paper hover:ring-1 hover:ring-coral/30"
-              }`}
-              onClick={() => choose(opt)}
-            >
-              <span className="font-hand text-3xl text-ink" lang="vi">
-                {opt}
-              </span>
-              {gloss ? (
-                <span className="mt-1 px-1 text-center text-xs leading-tight text-ink/75" lang="en">
-                  {gloss}
-                </span>
-              ) : null}
-            </button>
-          );
-        })}
+        {options.map((opt) => (
+          <button
+            key={opt}
+            type="button"
+            aria-pressed={selected === opt}
+            className={`ami-card flex flex-col items-center py-3 ${selected === opt ? "bg-coral/15 ring-2 ring-coral" : ""}`}
+            onClick={() => choose(opt)}
+          >
+            <span className="font-hand text-3xl text-ink" lang="vi">
+              {opt}
+            </span>
+          </button>
+        ))}
       </div>
-      {msg ? <p className="text-sm text-ink/75">{msg}</p> : null}
-      <button type="button" className="teacher-btn-secondary" onClick={() => stopSpeaking()}>
-        Stop
-      </button>
+      {selected ? (
+        <p className="text-ink/80" role="status">
+          {solved ? `Correct. That was ${prompt.display}.` : "Not that one. Listen again and try another."}
+        </p>
+      ) : null}
+      {solved ? (
+        <button
+          type="button"
+          className="text-link"
+          onClick={() => {
+            setPrompt(pickOther(steps, prompt));
+            setSelected(null);
+          }}
+        >
+          Try another sound
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -327,64 +313,67 @@ function ToneQuiz({
   cards,
   onAttempt,
   onSolved,
+  onContinueWithoutAudio,
 }: {
   cards: NonNullable<PhonicsLesson["toneFamily"]>;
   onAttempt: () => void;
   onSolved: () => void;
+  onContinueWithoutAudio: () => void;
 }) {
-  const [answer, setAnswer] = useState(cards[0]);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [answer, setAnswer] = useState(cards[0]!);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const solved = selectedId === answer.id;
 
-  async function play() {
-    onAttempt();
-    const card = cards[Math.floor(Math.random() * cards.length)] ?? cards[0];
-    setAnswer(card);
-    setMsg(null);
-    setSelectedId(null);
-    try {
-      await speakVietnamese(card.utterance);
-    } catch {
-      /* */
-    }
-  }
+  useEffect(() => setAnswer(pickOther(cards)), [cards]);
 
   return (
-    <div className="mt-6 space-y-3 ami-card px-4 py-4">
-      <p className="quiet-label">Quick listen quiz</p>
-      <button type="button" className="teacher-btn-primary w-full" onClick={() => void play()}>
-        Play a tone
-      </button>
+    <div className="ami-card mt-6 space-y-3 px-4 py-4">
+      <p className="font-medium text-ink">Which tone do you hear?</p>
+      <ListenControls
+        key={answer.id}
+        text={answer.utterance}
+        onListened={onAttempt}
+        onContinueWithoutAudio={onContinueWithoutAudio}
+      />
       <div className="grid grid-cols-3 gap-2">
-        {cards.map((card) => {
-          const selected = selectedId === card.id;
-          return (
-            <button
-              key={card.id}
-              type="button"
-              aria-pressed={selected}
-              className={`rounded-2xl py-3 text-sm transition ${
-                selected
-                  ? "bg-coral/15 ring-2 ring-coral border border-coral"
-                  : "bg-soft hover:ring-1 hover:ring-coral/30"
-              }`}
-              onClick={() => {
-                onAttempt();
-                setSelectedId(card.id);
-                if (card.id === answer.id) {
-                  setMsg(`Yes — ${card.nameVi} (${card.written}).`);
-                  onSolved();
-                } else {
-                  setMsg(`That was ${answer.nameVi} · ${answer.written}.`);
-                }
-              }}
-            >
-              {card.nameVi}
-            </button>
-          );
-        })}
+        {cards.map((card) => (
+          <button
+            key={card.id}
+            type="button"
+            aria-pressed={selectedId === card.id}
+            className={`rounded-2xl py-3 text-sm ${
+              selectedId === card.id ? "bg-coral/15 ring-2 ring-coral" : "bg-soft"
+            }`}
+            onClick={() => {
+              if (solved) return;
+              onAttempt();
+              setSelectedId(card.id);
+              if (card.id === answer.id) onSolved();
+            }}
+          >
+            {card.nameVi}
+          </button>
+        ))}
       </div>
-      {msg ? <p className="text-sm text-ink/75">{msg}</p> : null}
+      {selectedId ? (
+        <p className="text-ink/80" role="status">
+          {solved
+            ? `Correct. That was ${answer.nameVi}, as in ${answer.written}.`
+            : "Not that one. Listen again and try another."}
+        </p>
+      ) : null}
+      {solved ? (
+        <button
+          type="button"
+          className="text-link"
+          onClick={() => {
+            setAnswer(pickOther(cards, answer));
+            setSelectedId(null);
+          }}
+        >
+          Try another tone
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -393,20 +382,17 @@ function ReadWords({
   words,
   onAttempt,
   onHeardAll,
+  onContinueWithoutAudio,
 }: {
   words: NonNullable<PhonicsLesson["readWords"]>;
   onAttempt: () => void;
   onHeardAll: () => void;
+  onContinueWithoutAudio: () => void;
 }) {
   const [heard, setHeard] = useState<Record<string, boolean>>({});
 
-  async function play(vi: string) {
+  function onHeard(vi: string) {
     onAttempt();
-    try {
-      await speakVietnamese(vi);
-    } catch {
-      /* */
-    }
     const next = { ...heard, [vi]: true };
     setHeard(next);
     if (words.every((w) => next[w.vi])) onHeardAll();
@@ -414,41 +400,42 @@ function ReadWords({
 
   return (
     <div className="space-y-3">
+      <p className="text-sm text-ink/80">Read each word aloud, then listen to check.</p>
       <ul className="space-y-2">
         {words.map((w) => (
-          <li key={w.vi}>
-            <button
-              type="button"
-              onClick={() => void play(w.vi)}
-              className={`ami-card flex w-full items-center justify-between px-4 py-3 text-left ${
-                heard[w.vi] ? "ring-1 ring-coral/35" : ""
-              }`}
-            >
-              {resolveWordArt(w.vi) ? (
-                <WordGloss
-                  vi={w.vi}
-                  en={w.en}
-                  size="sm"
-                  stacked={false}
-                  viClassName="font-hand text-3xl text-ink"
-                  enClassName="mt-1 text-sm leading-snug text-ink/75"
-                />
-              ) : (
-                <span>
-                  <span className="font-hand text-3xl text-ink" lang="vi">
-                    {w.vi}
-                  </span>
-                  <span className="mt-1 block text-sm leading-snug text-ink/75" lang="en">
-                    {w.en}
-                  </span>
+          <li
+            key={w.vi}
+            className={`ami-card flex items-center justify-between gap-3 px-4 py-3 ${
+              heard[w.vi] ? "ring-1 ring-coral/35" : ""
+            }`}
+          >
+            {resolveWordArt(w.vi) ? (
+              <WordGloss
+                vi={w.vi}
+                en={w.en}
+                size="sm"
+                stacked={false}
+                viClassName="font-hand text-3xl text-ink"
+                enClassName="mt-1 text-sm leading-snug text-ink/75"
+              />
+            ) : (
+              <span>
+                <span className="font-hand text-3xl text-ink" lang="vi">
+                  {w.vi}
                 </span>
-              )}
-              <span className="text-coral-ink text-sm">Listen</span>
-            </button>
+                <span className="mt-1 block text-sm leading-snug text-ink/75">{w.en}</span>
+              </span>
+            )}
+            <ListenControls
+              text={w.vi}
+              compact
+              onListened={() => onHeard(w.vi)}
+              onContinueWithoutAudio={onContinueWithoutAudio}
+            />
           </li>
         ))}
       </ul>
-      <LocalMicRecorder label="Record a reading" />
+      <LocalMicRecorder label="Record yourself reading (optional)" />
     </div>
   );
 }

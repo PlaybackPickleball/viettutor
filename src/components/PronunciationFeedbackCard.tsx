@@ -32,7 +32,7 @@ export function PronunciationFeedbackCard({
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="quiet-label">Speech check</span>
         <span className="rounded-md bg-ink/10 px-2 py-0.5 text-xs uppercase tracking-wider text-ink/75">
-          {feedback.experimentalLabel ?? "Deepgram transcription"}
+          {feedback.experimentalLabel ?? "What we heard"}
         </span>
         {decided ? (
           <span
@@ -79,10 +79,7 @@ export function PronunciationFeedbackCard({
         {feedback.tip || "Unable to assess reliably — please try again."}
       </p>
 
-      <p className="mt-2 text-xs text-ink/75">
-        This is a transcription match check, not a pronunciation accuracy score. Tone scores stay
-        off until a specialized model is validated.
-      </p>
+      <p className="mt-2 text-xs text-ink/75">This checks the words we heard, not your accent or tones.</p>
 
       <div className="mt-4 space-y-3">
         {onPlayNative || nativeUrl ? (
@@ -91,12 +88,8 @@ export function PronunciationFeedbackCard({
             {nativeUrl ? (
               <audio controls src={nativeUrl} className="w-full" />
             ) : onPlayNative ? (
-              <button
-                type="button"
-                className="teacher-btn-secondary py-2 text-sm"
-                onClick={onPlayNative}
-              >
-                Play native
+              <button type="button" className="teacher-btn-secondary py-2 text-sm" onClick={onPlayNative}>
+                Play the model
               </button>
             ) : null}
           </div>
@@ -111,11 +104,7 @@ export function PronunciationFeedbackCard({
       </div>
 
       {onTryAgain ? (
-        <button
-          type="button"
-          className="teacher-btn-primary mt-4 w-full"
-          onClick={onTryAgain}
-        >
+        <button type="button" className="teacher-btn-primary mt-4 w-full" onClick={onTryAgain}>
           Try Again
         </button>
       ) : null}

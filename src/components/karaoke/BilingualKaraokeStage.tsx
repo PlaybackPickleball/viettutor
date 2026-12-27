@@ -42,7 +42,7 @@ export function BilingualKaraokeStage({
   showWordGlosses,
   showSentenceTranslation,
   machineTranslated = false,
-  tapHint = "Tap any lyric word to hear AI say it",
+  tapHint = "Tap a word to hear it spoken",
 }: Props) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const activeLine = findLineAtMs(song.lines, currentMs) ?? song.lines[0] ?? null;
@@ -62,9 +62,7 @@ export function BilingualKaraokeStage({
       ref={scrollerRef}
       className="ami-card max-h-[min(52vh,28rem)] overflow-y-auto scroll-smooth px-3 py-4"
     >
-      <p className="mb-3 text-center text-xs text-ink/75">
-        {tapHint}
-      </p>
+      <p className="mb-3 text-center text-xs text-ink/75">{tapHint}</p>
       <ul className="space-y-6">
         {song.lines.map((line) => {
           const isActive = activeLine?.id === line.id;
@@ -74,9 +72,7 @@ export function BilingualKaraokeStage({
             <li
               key={line.id}
               data-line-id={line.id}
-              className={`rounded-2xl px-2 py-3 transition ${
-                isActive ? "bg-coral/10" : "bg-transparent"
-              }`}
+              className={`rounded-2xl px-2 py-3 transition ${isActive ? "bg-coral/10" : "bg-transparent"}`}
             >
               <div className="flex flex-wrap items-start justify-center gap-x-1 gap-y-2" lang="vi">
                 {glosses.map((g) => {
@@ -91,10 +87,7 @@ export function BilingualKaraokeStage({
                     (m) => m.contextualEnglish && m.contextualEnglish !== first.contextualEnglish,
                   );
                   return (
-                    <span
-                      key={g.id}
-                      className="inline-flex max-w-[min(100%,11rem)] flex-col items-center"
-                    >
+                    <span key={g.id} className="inline-flex max-w-[min(100%,11rem)] flex-col items-center">
                       <span className="inline-flex flex-nowrap items-start justify-center">
                         {members.map((tok) => (
                           <span key={tok.id} className="inline-flex flex-col items-center">
@@ -136,7 +129,7 @@ export function BilingualKaraokeStage({
                         </button>
                       ) : null}
                       {speaking ? (
-                        <span className="mt-0.5 text-xs font-medium text-coral-ink">AI…</span>
+                        <span className="mt-0.5 text-xs font-medium text-coral-ink">Speaking…</span>
                       ) : null}
                     </span>
                   );
@@ -152,9 +145,7 @@ export function BilingualKaraokeStage({
                 </p>
               ) : null}
               {showLineTranslation && machineTranslated && line.translationEn ? (
-                <p className="mt-1 text-center text-xs uppercase tracking-wide text-ink/75">
-                  Machine translated
-                </p>
+                <p className="mt-1 text-center text-xs text-ink/75">Machine translated</p>
               ) : null}
               {mode === "practice" && onHearPhrase ? (
                 <button
@@ -164,15 +155,16 @@ export function BilingualKaraokeStage({
                   }`}
                   onClick={() => onHearPhrase(line)}
                 >
-                  Hear whole phrase (AI)
+                  Hear the whole line
                 </button>
               ) : null}
-              {isActive && activeTok && mode === "learn" ? (
+              {isActive &&
+              activeTok &&
+              mode === "learn" &&
+              activeTok.token.toneMetadata.label !== "unknown" ? (
                 <p className="mt-1 text-center text-xs text-ink/75">
-                  Tone: {activeTok.token.toneMetadata.label}
-                  {activeTok.token.toneMetadata.note
-                    ? ` · ${activeTok.token.toneMetadata.note}`
-                    : ""}
+                  Spoken tone: {activeTok.token.toneMetadata.label}
+                  {activeTok.token.toneMetadata.note ? ` · ${activeTok.token.toneMetadata.note}` : ""}
                 </p>
               ) : null}
             </li>

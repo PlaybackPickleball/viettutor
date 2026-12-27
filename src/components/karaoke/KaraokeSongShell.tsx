@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { BilingualKaraokePlayer } from "@/components/karaoke/BilingualKaraokePlayer";
 import { LearnTheLyrics } from "@/components/karaoke/LearnTheLyrics";
 import type { KaraokeSong } from "@/lib/karaoke/types";
@@ -35,19 +34,9 @@ export function KaraokeSongShell({ song }: Props) {
 
   return (
     <div className="studio-shell scene-wash animate-riseIn">
-      <div className="flex items-start justify-between gap-3">
-        <BrandMark />
-        <Link href="/sing" className="text-sm text-coral-ink underline-offset-2 hover:underline">
-          Library
-        </Link>
-      </div>
-      <p className="quiet-label mt-5">ẤMi Viet Sing</p>
-      <h1 className="mt-1 font-display text-2xl text-ink" lang="vi">
-        {song.title}
-      </h1>
-      <p className="text-sm text-ink/75">{song.artist}</p>
+      <LessonHeader backHref="/sing" backLabel="Karaoke" title={song.title} titleVi={song.artist} />
 
-      <div className="mt-4 grid grid-cols-2 gap-2" role="tablist" aria-label="Song surface">
+      <div className="mt-4 grid grid-cols-2 gap-2" role="tablist" aria-label="Sing or learn">
         <button
           type="button"
           role="tab"
@@ -72,33 +61,14 @@ export function KaraokeSongShell({ song }: Props) {
         </button>
       </div>
       <p className="mt-2 text-xs text-ink/75">
-        {surface === "sing"
-          ? "Karaoke with progressive word fill — Learn / Sing / Practice inside."
-          : "Sentence-by-sentence study from the real lyrics — tap words, Đánh Vần, record."}
+        {surface === "sing" ? "Follow the words and sing along." : "Go through the song one line at a time."}
       </p>
 
       {surface === "sing" ? (
-        <BilingualKaraokePlayer
-          song={song}
-          initialSeekSec={singSeekSec}
-          seekNonce={singSeekNonce}
-        />
+        <BilingualKaraokePlayer song={song} initialSeekSec={singSeekSec} seekNonce={singSeekNonce} />
       ) : (
         <LearnTheLyrics song={song} onReturnToSing={returnToSing} />
       )}
-
-      <p className="mt-6 text-xs leading-relaxed text-ink/75">
-        Preprocessed approved timings — lyrics are not invented.{" "}
-        <Link
-          href={`/sing/admin/align/${song.id}`}
-          className="text-coral-ink underline-offset-2 hover:underline"
-        >
-          Admin alignment
-        </Link>
-      </p>
-      <Link href="/sing" className="teacher-btn-secondary mt-4 w-full text-center">
-        Back to library
-      </Link>
     </div>
   );
 }

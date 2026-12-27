@@ -34,7 +34,7 @@ export function HearClient({ letter }: { letter: LetterLesson }) {
       letterId={letter.id}
       grapheme={letter.grapheme}
       step="hear"
-      caption="Listen first. No mic yet — just the teacher’s model."
+      caption="Listen first. You’ll say it next."
       progressTick={tick}
     >
       {justEarned ? <CelebrateBanner message={praiseForStep("hear", letter.order)} /> : null}

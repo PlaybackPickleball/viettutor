@@ -5,17 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import { LocalMicRecorder } from "@/components/LocalMicRecorder";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
 import { resolveSequence, sequenceLabel } from "@/lib/phonics";
-import {
-  loadPathProgress,
-  pathStatusForWritten,
-  type PathItemLearnStatus,
-} from "@/lib/phonics/learningPath";
+import { loadPathProgress, pathStatusForWritten, type PathItemLearnStatus } from "@/lib/phonics/learningPath";
 import type { LyricLine, LyricToken } from "@/lib/karaoke/types";
-import {
-  ensureVocabSaved,
-  findVocabByExpression,
-  type SavedVocabItem,
-} from "@/lib/vocab/store";
+import { ensureVocabSaved, findVocabByExpression, type SavedVocabItem } from "@/lib/vocab/store";
 
 type Props = {
   token: LyricToken;
@@ -91,8 +83,7 @@ export function WordLessonPanel({ token, line, songId, onSavedVocab, onClose }: 
     }
   }
 
-  const studied =
-    (pathStatus && pathStatus.level !== "unseen") || Boolean(vocabItem);
+  const studied = (pathStatus && pathStatus.level !== "unseen") || Boolean(vocabItem);
 
   return (
     <div className="ami-card mt-4 px-4 py-4 animate-riseIn">
@@ -104,9 +95,7 @@ export function WordLessonPanel({ token, line, songId, onSavedVocab, onClose }: 
           </p>
           {studied ? (
             <p className="mt-2 inline-flex rounded-full bg-coral/15 px-2.5 py-0.5 text-xs font-medium text-coral-ink ring-1 ring-coral/40">
-              {pathStatus && pathStatus.level !== "unseen"
-                ? pathStatus.labelEn
-                : "Saved · in review"}
+              {pathStatus && pathStatus.level !== "unseen" ? pathStatus.labelEn : "Saved · in review"}
             </p>
           ) : null}
         </div>
@@ -130,9 +119,7 @@ export function WordLessonPanel({ token, line, songId, onSavedVocab, onClose }: 
             {tone}
           </dd>
         </div>
-        {token.toneMetadata?.note ? (
-          <p className="text-xs text-ink/75">{token.toneMetadata.note}</p>
-        ) : null}
+        {token.toneMetadata?.note ? <p className="text-xs text-ink/75">{token.toneMetadata.note}</p> : null}
       </dl>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -160,7 +147,7 @@ export function WordLessonPanel({ token, line, songId, onSavedVocab, onClose }: 
         </button>
         {vocabItem ? (
           <Link href="/vocab" className="teacher-btn-secondary py-2 text-sm">
-            View deck
+            See saved words
           </Link>
         ) : null}
       </div>
@@ -197,14 +184,14 @@ export function WordLessonPanel({ token, line, songId, onSavedVocab, onClose }: 
           </>
         ) : (
           <p className="mt-1 text-sm text-ink/75">
-            No verified Đánh Vần sequence for this syllable yet — listen and compare by ear.
+            We don’t have the spelling steps for this word yet. Listen to it instead.
           </p>
         )}
       </div>
 
       <div className="mt-4 border-t border-[#e8d9c8] pt-4">
         <p className="quiet-label">Practice</p>
-        <p className="mt-1 text-xs text-ink/75">Record and replay — no automatic score.</p>
+        <p className="mt-1 text-xs text-ink/75">Record yourself and compare by ear.</p>
         <LocalMicRecorder label={`Record “${token.text}”`} />
       </div>
 

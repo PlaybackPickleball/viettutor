@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { requestMyKaraokeAutoAlign } from "@/lib/myKaraoke/autoAlignClient";
 import { readAudioSongMeta, stripVietnameseAccents } from "@/lib/myKaraoke/audioMeta";
 import {
@@ -225,8 +225,7 @@ export function MyKaraokeCreateClient() {
   async function onAudioPick(file: File | null) {
     setAudioError(null);
     if (!file) return;
-    const okType =
-      file.type.includes("audio") || /\.(mp3|m4a|wav|ogg|aac|webm)$/i.test(file.name);
+    const okType = file.type.includes("audio") || /\.(mp3|m4a|wav|ogg|aac|webm)$/i.test(file.name);
     if (!okType) {
       setAudioError(
         "That file type isn’t supported. Use MP3, M4A, WAV, OGG, AAC, or WebM. Your lyrics were kept.",
@@ -280,8 +279,7 @@ export function MyKaraokeCreateClient() {
           return song.id;
         }
         song = result.song;
-        const needsAuto =
-          autoTime && (!hasTiming || !built.some((line) => (line.words?.length ?? 0) > 0));
+        const needsAuto = autoTime && (!hasTiming || !built.some((line) => (line.words?.length ?? 0) > 0));
         if (needsAuto) {
           setBusyLabel("Auto-timing like catalog karaoke…");
           const align = await requestMyKaraokeAutoAlign({
@@ -339,17 +337,8 @@ export function MyKaraokeCreateClient() {
 
   return (
     <div className="studio-shell scene-wash animate-riseIn pb-16">
-      <div className="flex items-start justify-between gap-3">
-        <BrandMark />
-        <Link href="/sing/my" className="text-sm text-ink/75 underline-offset-2 hover:underline">
-          My Karaoke
-        </Link>
-      </div>
-
-      <h1 className="mt-6 font-display text-3xl text-ink">Upload song + lyrics</h1>
-      <p className="mt-2 text-sm leading-relaxed text-ink/75">
-        Choose audio, find lyrics, then sing. The song stays on this device.
-      </p>
+      <LessonHeader backHref="/sing/my" backLabel="My songs" title="Add a song" />
+      <p className="text-ink/80">Choose the audio, find the lyrics, then sing.</p>
 
       <p className="quiet-label mt-6">1 · Audio</p>
       <input
@@ -404,8 +393,8 @@ export function MyKaraokeCreateClient() {
             </span>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-ink/75">
-            Search using the song title and artist. Copy the lyrics or download a synchronized .LRC
-            file when available, then return here to import it.
+            Search using the song title and artist. Copy the lyrics or download a synchronized .LRC file when
+            available, then return here to import it.
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <a
@@ -430,8 +419,8 @@ export function MyKaraokeCreateClient() {
           <details className="mt-4 rounded-2xl bg-soft/70 px-3 py-3 text-sm text-ink/75">
             <summary className="cursor-pointer font-medium text-ink">What is an LRC file?</summary>
             <p className="mt-2 leading-relaxed">
-              An LRC file contains song lyrics with timestamps. It allows ÁMi Viet to highlight lyrics
-              as your music plays, without requiring you to manually synchronize every sentence.
+              An LRC file contains song lyrics with timestamps. It allows ẤMi Viet to highlight lyrics as your
+              music plays, without requiring you to manually synchronize every sentence.
             </p>
           </details>
 
@@ -466,10 +455,14 @@ export function MyKaraokeCreateClient() {
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2 text-xs">
                     {hit.syncedLyrics ? (
-                      <span className="rounded-full bg-paper px-2 py-1 text-jade">Synced lyrics available</span>
+                      <span className="rounded-full bg-paper px-2 py-1 text-jade">
+                        Synced lyrics available
+                      </span>
                     ) : null}
                     {hit.plainLyrics ? (
-                      <span className="rounded-full bg-paper px-2 py-1 text-ink/75">Plain lyrics available</span>
+                      <span className="rounded-full bg-paper px-2 py-1 text-ink/75">
+                        Plain lyrics available
+                      </span>
                     ) : null}
                   </div>
                   <div className="mt-3 flex gap-2">
@@ -646,8 +639,8 @@ export function MyKaraokeCreateClient() {
           disabled={!audioFile}
         />
         <span>
-          Auto-time with audio when lyrics are not already synchronized. Skip this if you imported a
-          timed LRC file.
+          Match the words to the music automatically. This sends the audio file to be timed. You don’t need it
+          if your lyrics already have times.
         </span>
       </label>
 
@@ -658,9 +651,7 @@ export function MyKaraokeCreateClient() {
           checked={permissionAck}
           onChange={(e) => setAck(e.target.checked)}
         />
-        <span>
-          Use songs you purchased or already own. This is for your own learning.
-        </span>
+        <span>Use songs you purchased or already own. This is for your own learning.</span>
       </label>
 
       {formError ? <p className="mt-3 text-sm text-coral-ink">{formError}</p> : null}
@@ -672,7 +663,8 @@ export function MyKaraokeCreateClient() {
           disabled={busy}
           onClick={() => {
             const next = lines.length ? lines : withLineIds(parsePlainLyrics(rawVi, rawEn));
-            if (next.length) markLyricsReady(next, hasTiming && lines.length > 0, `${next.length} lines ready.`);
+            if (next.length)
+              markLyricsReady(next, hasTiming && lines.length > 0, `${next.length} lines ready.`);
             else setFormError("Add Vietnamese lyrics so you can sing along.");
           }}
         >

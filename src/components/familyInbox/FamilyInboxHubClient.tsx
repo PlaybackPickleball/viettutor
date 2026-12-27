@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { listInboxMissions } from "@/lib/familyInbox/missions";
 import {
   inboxOverall,
   inboxReviewDue,
   loadFamilyInbox,
-  markInboxReviewed,
   resolveInboxContinue,
   type FamilyInboxState,
 } from "@/lib/familyInbox/progress";
@@ -24,8 +24,8 @@ export function FamilyInboxHubClient() {
   if (!state) {
     return (
       <div className="studio-shell scene-wash" role="status">
-        <BrandMark />
-        <p className="mt-10 text-ink/75">Loading inbox…</p>
+        <LessonHeader backHref="/learn" backLabel="Learn" title="Family Inbox" titleVi="Tin nhắn gia đình" />
+        <p className="text-ink/75">Loading messages…</p>
       </div>
     );
   }
@@ -37,63 +37,28 @@ export function FamilyInboxHubClient() {
 
   return (
     <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
-      <header className="mb-6">
-        <BrandMark />
-        <p className="quiet-label mt-3">Main Vietnamese demo · heritage adults</p>
-        <h1 className="mt-1 font-display text-3xl text-ink">Tin nhắn gia đình</h1>
-        <p className="mt-1 font-display text-xl text-ink/75">Family Inbox</p>
-        <p className="mt-2 text-ink/75">
-          Simulated chats with a fictional family · Hear → Decode → Reply · Southern first
-        </p>
-      </header>
-
-      <section className="ami-card px-4 py-5">
-        <p className="quiet-label">Continue</p>
-        <p className="mt-1 font-display text-xl text-ink">{cont.titleEn}</p>
-        <p className="mt-1 text-sm text-ink/75">
-          {prog.completed}/{prog.total} messages · ~2 min each
-        </p>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-ink/10">
-          <div
-            className="h-full rounded-full bg-coral transition-all motion-reduce:transition-none"
-            style={{ width: `${prog.pct}%` }}
-          />
-        </div>
-        <Link href={cont.href} className="teacher-btn-primary mt-4 w-full text-center">
-          {cont.ctaKind === "resume"
-            ? "Resume"
-            : cont.ctaKind === "start_next"
-              ? "Next message"
-              : "Try a family message"}
-        </Link>
-      </section>
+      <LessonHeader backHref="/learn" backLabel="Learn" title="Family Inbox" titleVi="Tin nhắn gia đình" />
+      <p className="text-ink/80">
+        Read a message from a Vietnamese family, hear it, and write back. The family is made up, and nothing
+        is really sent.
+      </p>
+      <p className="mt-3 text-sm text-ink/80">
+        {prog.completed} of {prog.total} messages answered · about 2 min each
+      </p>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/10">
+        <div
+          className="h-full rounded-full bg-coral transition-all motion-reduce:transition-none"
+          style={{ width: `${prog.pct}%` }}
+        />
+      </div>
 
       {due.length > 0 ? (
-        <section className="ami-card mt-4 px-4 py-4" aria-labelledby="inbox-review">
-          <p className="quiet-label" id="inbox-review">
-            Review due
-          </p>
-          <ul className="mt-2 space-y-2">
-            {due.map((d) => (
-              <li key={d.missionId} className="flex items-center justify-between gap-2">
-                <Link
-                  href={`/family-inbox/m/${d.missionId}`}
-                  className="font-medium text-ink underline"
-                  onClick={() => {
-                    markInboxReviewed(browserStore(), d.missionId);
-                    setState(loadFamilyInbox(browserStore()));
-                  }}
-                >
-                  {d.titleEn}
-                </Link>
-                <span className="text-xs text-coral-ink">Due</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Link href="/danh-van/review" className="text-link mt-3 self-start">
+          {due.length} message{due.length === 1 ? "" : "s"} ready to review
+        </Link>
       ) : null}
 
-      <ol className="mt-8 space-y-3">
+      <ol className="mt-5 space-y-3">
         {missions.map((m, idx) => {
           const done = Boolean(state.missions[m.id]?.completed);
           const unlocked = idx === 0 || Boolean(state.missions[missions[idx - 1]!.id]?.completed);
@@ -111,7 +76,7 @@ export function FamilyInboxHubClient() {
                   href={`/family-inbox/m/${m.id}`}
                   className="teacher-btn-secondary mt-3 w-full text-center text-sm"
                 >
-                  {done ? "Review message" : m.id === cont.missionId ? "Continue" : "Open"}
+                  {done ? "Read again" : "Open"}
                 </Link>
               ) : (
                 <p className="mt-2 text-xs text-ink/75">Finish the previous message first.</p>
@@ -121,18 +86,12 @@ export function FamilyInboxHubClient() {
         })}
       </ol>
 
-      <section className="mt-8 border-t border-[#e0d0bc] pt-6 space-y-3">
-        <p className="quiet-label">Other paths</p>
-        <Link href="/alphabet" className="teacher-btn-secondary w-full text-center block">
-          Brand new? Start Alphabet
+      <LessonAction>
+        <Link href={cont.href} className="teacher-btn-primary w-full text-center">
+          {cont.ctaKind === "resume" ? "Continue" : prog.completed === prog.total ? "Read again" : "Open"}:{" "}
+          {cont.titleEn}
         </Link>
-        <Link href="/learn/u1-l01" className="block text-center text-sm font-medium text-coral-ink underline">
-          Optional · Saigon café Xin chào preview
-        </Link>
-        <p className="text-xs text-ink/75">
-          No real texts, contacts, or outbound messages. Messages are not gated behind alphabet.
-        </p>
-      </section>
+      </LessonAction>
     </div>
   );
 }

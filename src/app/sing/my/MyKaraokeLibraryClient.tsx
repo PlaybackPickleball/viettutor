@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { deleteMyKaraokeSong, listMyKaraokeSongs } from "@/lib/myKaraoke/store";
 import type { MyKaraokeSongMeta } from "@/lib/myKaraoke/types";
 
@@ -33,28 +33,16 @@ export function MyKaraokeLibraryClient() {
 
   return (
     <div className="studio-shell scene-wash animate-riseIn">
-      <div className="flex items-start justify-between gap-3">
-        <BrandMark />
-        <Link href="/sing" className="text-sm text-ink/75 underline-offset-2 hover:underline">
-          Karaoke library
-        </Link>
-      </div>
-
-      <h1 className="mt-6 font-display text-3xl text-ink">My Karaoke</h1>
-      <p className="mt-2 text-sm leading-relaxed text-ink/75">
-        Turn your own Vietnamese audio and lyrics into a private sing-along with English under the
-        lines and spoken word practice. Everything stays on this device — no upload, no public
-        library.
-      </p>
+      <LessonHeader backHref="/sing" backLabel="Karaoke" title="My songs" />
+      <p className="text-ink/80">Your songs and lyrics are saved on this device.</p>
 
       <Link href="/sing/my/new" className="teacher-btn-primary mt-6 inline-flex w-full justify-center">
-        Create karaoke
+        Add a song
       </Link>
 
       {songs.length === 0 ? (
         <p className="ami-card mt-6 px-4 py-5 text-sm text-ink/75">
-          No private songs yet. Import audio you have permission to use, paste lyrics, then sync by
-          tapping Next Line while the song plays.
+          No songs yet. Add a song you own and paste its lyrics.
         </p>
       ) : (
         <ul className="mt-6 space-y-3">
@@ -62,8 +50,8 @@ export function MyKaraokeLibraryClient() {
             <li key={s.id} className="ami-card px-4 py-4">
               <Link href={`/sing/my/${s.id}`} className="block">
                 <p className="quiet-label">
-                  {s.hasTiming ? "Synced" : "Untimed"}
-                  {s.audioFileName ? " · audio on device" : " · lyrics only"}
+                  {s.hasTiming ? "Ready to sing" : "Words not matched yet"}
+                  {s.audioFileName ? "" : " · no audio yet"}
                 </p>
                 <p className="mt-1 font-display text-xl text-ink" lang="vi">
                   {s.title}
