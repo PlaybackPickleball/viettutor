@@ -109,7 +109,7 @@ export function ScanClient() {
     <div className="studio-shell scene-wash animate-riseIn">
       <BrandMark />
       <h1 className="mt-6 font-display text-3xl text-ink">Scan & Read</h1>
-      <p className="mt-2 text-ink/60">
+      <p className="mt-2 text-ink/75">
         Photograph Vietnamese, then drag the box onto the words you want to learn.
       </p>
 
@@ -117,7 +117,7 @@ export function ScanClient() {
         {preview ? (
           <ScanCropper src={preview} crop={crop} onChange={setCrop} />
         ) : (
-          <div className="flex h-48 items-center justify-center bg-soft px-4 text-center text-sm text-ink/45">
+          <div className="flex h-48 items-center justify-center bg-soft px-4 text-center text-sm text-ink/75">
             Camera preview or uploaded image appears here
           </div>
         )}
@@ -144,7 +144,7 @@ export function ScanClient() {
         </div>
       ) : null}
 
-      <p className="mt-3 text-sm text-ink/50">
+      <p className="mt-3 text-sm text-ink/75">
         {preview
           ? "Drag the coral box (or its corners) over only the Vietnamese text — ignore browser tabs, ads, or other UI."
           : "Take a photo or upload, then select the text area."}
@@ -196,10 +196,10 @@ export function ScanClient() {
         Try demo sentence (no photo)
       </Link>
 
-      {note ? <p className="mt-3 text-sm text-ink/55">{note}</p> : null}
-      {error ? <p className="mt-3 text-sm text-coral">{error}</p> : null}
+      {note ? <p className="mt-3 text-sm text-ink/75">{note}</p> : null}
+      {error ? <p className="mt-3 text-sm text-coral-ink">{error}</p> : null}
 
-      <p className="mt-6 text-xs text-ink/40">
+      <p className="mt-6 text-xs text-ink/75">
         Only the area inside the box is sent for AI reading. Closer crops of signs and menus work
         best — always fix diacritics on the next screen before studying.
       </p>

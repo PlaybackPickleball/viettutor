@@ -20,13 +20,13 @@ export function SentencesHubClient() {
     <div className="studio-shell scene-wash animate-riseIn">
       <BrandMark />
       <h1 className="mt-6 font-display text-3xl text-ink">100 Essential Sentences</h1>
-      <p className="mt-2 text-ink/60">
+      <p className="mt-2 text-ink/75">
         After First 100 Words — Phase 1: lessons 1–5 (50 sentences). Southern Vietnamese.
       </p>
-      <p className="mt-3 rounded-2xl bg-soft px-3 py-2.5 text-sm text-ink/65">
+      <p className="mt-3 rounded-2xl bg-soft px-3 py-2.5 text-sm text-ink/75">
         {SENTENCES_PRONOUN_NOTE}
       </p>
-      <p className="mt-2 text-xs text-ink/40">
+      <p className="mt-2 text-xs text-ink/75">
         Content flagged <span className="font-medium">pending review</span> for native check · XP{" "}
         {progress.totalXp}
       </p>
@@ -49,7 +49,7 @@ export function SentencesHubClient() {
                     {done ? " · complete" : ` · ${doneCount}/10`}
                   </p>
                   <p className="mt-1 font-display text-xl text-ink">{lesson.titleEn}</p>
-                  <p className="text-sm text-ink/50" lang="vi">
+                  <p className="text-sm text-ink/75" lang="vi">
                     {lesson.titleVi}
                   </p>
                 </Link>

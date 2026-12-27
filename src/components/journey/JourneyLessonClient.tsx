@@ -74,7 +74,7 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Loading lesson…</p>
+        <p className="mt-10 text-ink/75">Loading lesson…</p>
       </div>
     );
   }
@@ -84,7 +84,7 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
       <div className="studio-shell scene-wash">
         <BrandMark />
         <p className="mt-8 font-display text-2xl text-ink">Lesson locked</p>
-        <p className="mt-2 text-ink/60">Finish the previous lesson to continue this unit.</p>
+        <p className="mt-2 text-ink/75">Finish the previous lesson to continue this unit.</p>
         <Link href="/learn" className="teacher-btn-primary mt-6 w-full text-center">
           Back to Learn
         </Link>
@@ -122,18 +122,18 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
           {unitLabel} · Lesson {lesson.order}
         </p>
         <h1 className="mt-1 font-display text-3xl text-ink">Lesson complete</h1>
-        <p className="mt-2 text-ink/60">
+        <p className="mt-2 text-ink/75">
           {replay
             ? "Replay stamped — completed lessons stay reviewable."
             : "Nice work — unlock the next lesson."}
         </p>
         <p
-          className="mt-6 text-center text-3xl tracking-widest text-coral"
+          className="mt-6 text-center text-3xl tracking-widest text-coral-ink"
           aria-label={`${stars} of 3 stars`}
         >
           {starsText(stars)}
         </p>
-        <p className="mt-2 text-center text-sm text-ink/50">
+        <p className="mt-2 text-center text-sm text-ink/75">
           Stars reflect exercise accuracy — not a pronunciation score. Tone skills enter SRS.
         </p>
         <div className="mt-8 flex flex-col gap-3">
@@ -173,7 +173,7 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
             {unitLabel} · ~{lesson.durationMin} min
           </p>
           <h1 className="mt-1 font-display text-2xl text-ink">{lesson.titleEn}</h1>
-          <p className="text-sm text-ink/50" lang="vi">
+          <p className="text-sm text-ink/75" lang="vi">
             {lesson.titleVi}
           </p>
         </div>
@@ -182,7 +182,7 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
         </Link>
       </header>
 
-      <p className="mb-3 text-sm text-ink/60">{lesson.summaryEn}</p>
+      <p className="mb-3 text-sm text-ink/75">{lesson.summaryEn}</p>
       <LessonLoopRail lesson={lesson} currentIndex={exIndex} />
 
       {exercise ? (

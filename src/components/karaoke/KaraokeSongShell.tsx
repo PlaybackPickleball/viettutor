@@ -37,7 +37,7 @@ export function KaraokeSongShell({ song }: Props) {
     <div className="studio-shell scene-wash animate-riseIn">
       <div className="flex items-start justify-between gap-3">
         <BrandMark />
-        <Link href="/sing" className="text-sm text-coral underline-offset-2 hover:underline">
+        <Link href="/sing" className="text-sm text-coral-ink underline-offset-2 hover:underline">
           Library
         </Link>
       </div>
@@ -45,7 +45,7 @@ export function KaraokeSongShell({ song }: Props) {
       <h1 className="mt-1 font-display text-2xl text-ink" lang="vi">
         {song.title}
       </h1>
-      <p className="text-sm text-ink/55">{song.artist}</p>
+      <p className="text-sm text-ink/75">{song.artist}</p>
 
       <div className="mt-4 grid grid-cols-2 gap-2" role="tablist" aria-label="Song surface">
         <button
@@ -53,7 +53,7 @@ export function KaraokeSongShell({ song }: Props) {
           role="tab"
           aria-selected={surface === "sing"}
           className={`rounded-2xl px-3 py-3 text-sm font-medium ${
-            surface === "sing" ? "bg-coral text-paper shadow-soft" : "bg-soft text-ink/70"
+            surface === "sing" ? "bg-coral-deep text-paper shadow-soft" : "bg-soft text-ink/75"
           }`}
           onClick={() => setSurface("sing")}
         >
@@ -64,14 +64,14 @@ export function KaraokeSongShell({ song }: Props) {
           role="tab"
           aria-selected={surface === "learn"}
           className={`rounded-2xl px-3 py-3 text-sm font-medium ${
-            surface === "learn" ? "bg-coral text-paper shadow-soft" : "bg-soft text-ink/70"
+            surface === "learn" ? "bg-coral-deep text-paper shadow-soft" : "bg-soft text-ink/75"
           }`}
           onClick={() => setSurface("learn")}
         >
           Learn
         </button>
       </div>
-      <p className="mt-2 text-xs text-ink/45">
+      <p className="mt-2 text-xs text-ink/75">
         {surface === "sing"
           ? "Karaoke with progressive word fill — Learn / Sing / Practice inside."
           : "Sentence-by-sentence study from the real lyrics — tap words, Đánh Vần, record."}
@@ -87,11 +87,11 @@ export function KaraokeSongShell({ song }: Props) {
         <LearnTheLyrics song={song} onReturnToSing={returnToSing} />
       )}
 
-      <p className="mt-6 text-[11px] leading-relaxed text-ink/35">
+      <p className="mt-6 text-xs leading-relaxed text-ink/75">
         Preprocessed approved timings — lyrics are not invented.{" "}
         <Link
           href={`/sing/admin/align/${song.id}`}
-          className="text-coral underline-offset-2 hover:underline"
+          className="text-coral-ink underline-offset-2 hover:underline"
         >
           Admin alignment
         </Link>

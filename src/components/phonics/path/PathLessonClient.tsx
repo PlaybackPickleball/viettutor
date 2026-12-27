@@ -78,7 +78,7 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Loading lesson…</p>
+        <p className="mt-10 text-ink/75">Loading lesson…</p>
       </div>
     );
   }
@@ -88,7 +88,7 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
       <div className="studio-shell scene-wash">
         <BrandMark />
         <p className="mt-8 font-display text-2xl text-ink">Coming later</p>
-        <p className="mt-2 text-ink/60">
+        <p className="mt-2 text-ink/75">
           This world is outlined in the curriculum but not playable in the MVP yet.
         </p>
         <Link href="/danh-van" className="teacher-btn-primary mt-6 w-full text-center">
@@ -103,7 +103,7 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
       <div className="studio-shell scene-wash">
         <BrandMark />
         <p className="mt-8 font-display text-2xl text-ink">Lesson locked</p>
-        <p className="mt-2 text-ink/60">Finish the previous lesson to continue this path.</p>
+        <p className="mt-2 text-ink/75">Finish the previous lesson to continue this path.</p>
         <Link href="/danh-van" className="teacher-btn-primary mt-6 w-full text-center">
           Back to path
         </Link>
@@ -160,14 +160,14 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
           {world?.titleEn ?? "Đánh Vần"} · Lesson {lesson.order}
         </p>
         <h1 className="mt-1 font-display text-3xl text-ink">Lesson complete</h1>
-        <p className="mt-2 text-ink/60">{praise}</p>
+        <p className="mt-2 text-ink/75">{praise}</p>
         <p
-          className="mt-6 text-center text-3xl tracking-widest text-coral"
+          className="mt-6 text-center text-3xl tracking-widest text-coral-ink"
           aria-label={`${stars} of 3 stars`}
         >
           {starsText(stars)}
         </p>
-        <p className="mt-2 text-center text-sm text-ink/50">
+        <p className="mt-2 text-center text-sm text-ink/75">
           {xpAwarded > 0
             ? `+${xpAwarded}${gotReviewBonus && xpAwarded > XP_PER_LESSON ? ` (incl. +${XP_REVIEW_BONUS} review)` : ""} XP · teacher-paced`
             : wasReplay
@@ -208,7 +208,7 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
             {blindCheck ? "Listening check" : lesson.titleEn}
           </h1>
           {blindCheck ? null : (
-            <p className="text-sm text-ink/50" lang="vi">
+            <p className="text-sm text-ink/75" lang="vi">
               {lesson.titleVi}
             </p>
           )}
@@ -218,7 +218,7 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
         </Link>
       </header>
 
-      {blindCheck ? null : <p className="mb-3 text-sm text-ink/60">{lesson.summaryEn}</p>}
+      {blindCheck ? null : <p className="mb-3 text-sm text-ink/75">{lesson.summaryEn}</p>}
       <LessonLoopRail lesson={lesson} currentIndex={exIndex} />
 
       {exercise ? (

@@ -53,11 +53,11 @@ function KaraokeStyleWord({
       lang="vi"
     >
       <span className="relative inline-block text-2xl font-medium leading-snug tracking-tight">
-        <span className={done ? "text-coral" : dim ? "text-ink/40" : "text-ink/35"}>{text}</span>
+        <span className={done ? "text-coral-ink" : dim ? "text-ink/75" : "text-ink/75"}>{text}</span>
         {!done ? (
           <span
             aria-hidden
-            className="pointer-events-none absolute left-0 top-0 overflow-hidden whitespace-nowrap text-coral"
+            className="pointer-events-none absolute left-0 top-0 overflow-hidden whitespace-nowrap text-coral-ink"
             style={{ width: `${Math.round(clamp01(progress) * 1000) / 10}%` }}
           >
             {text}
@@ -88,7 +88,7 @@ export function MyKaraokeStage({ lines, currentSec, showEnglish, onTapWord }: Pr
       ref={scrollerRef}
       className="ami-card max-h-[min(52vh,28rem)] overflow-y-auto scroll-smooth px-3 py-4"
     >
-      <p className="mb-3 text-center text-[11px] text-ink/40">
+      <p className="mb-3 text-center text-xs text-ink/75">
         Tap any lyric word to hear spoken practice
       </p>
       <ul className="space-y-6">
@@ -134,7 +134,7 @@ export function MyKaraokeStage({ lines, currentSec, showEnglish, onTapWord }: Pr
                       <button
                         key={`${line.id}-u-${wi}`}
                         type="button"
-                        className="rounded-xl px-1.5 py-1 text-2xl font-medium text-ink/70"
+                        className="rounded-xl px-1.5 py-1 text-2xl font-medium text-ink/75"
                         onClick={() => onTapWord(w, line)}
                       >
                         {w}
@@ -146,12 +146,12 @@ export function MyKaraokeStage({ lines, currentSec, showEnglish, onTapWord }: Pr
               {showEnglish && line.textEn ? (
                 <p
                   className={`mt-2 text-center text-base leading-snug ${
-                    isActive ? "text-ink/70" : "text-ink/40"
+                    isActive ? "text-ink/75" : "text-ink/75"
                   }`}
                 >
                   {line.textEn}
                   {line.translationSource === "machine" ? (
-                    <span className="ml-1 text-[10px] uppercase tracking-wide text-ink/35">
+                    <span className="ml-1 text-xs uppercase tracking-wide text-ink/75">
                       machine
                     </span>
                   ) : null}
@@ -159,7 +159,7 @@ export function MyKaraokeStage({ lines, currentSec, showEnglish, onTapWord }: Pr
               ) : null}
 
               {isActive && timed ? (
-                <p className="mt-1 text-center text-[11px] text-ink/40">
+                <p className="mt-1 text-center text-xs text-ink/75">
                   {words.some((w) => w.source === "lrc")
                     ? "Word timing from your .lrc"
                     : "Word highlight paced across the line (display fill — not speech recognition)"}

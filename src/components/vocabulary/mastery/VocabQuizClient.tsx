@@ -46,7 +46,7 @@ export function VocabQuizClient({ lessonId }: Props) {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Lesson not found.</p>
+        <p className="mt-10 text-ink/75">Lesson not found.</p>
       </div>
     );
   }
@@ -99,7 +99,7 @@ export function VocabQuizClient({ lessonId }: Props) {
         <h1 className="mt-6 font-display text-3xl text-ink">
           {result.passed ? "Quiz passed" : "Keep practicing"}
         </h1>
-        <p className="mt-2 text-ink/60">
+        <p className="mt-2 text-ink/75">
           {result.correct}/{result.total} correct · {result.percent}%
           {result.passed ? " · +30 XP (lesson + quiz)" : " · need 80% to unlock next"}
         </p>
@@ -126,7 +126,7 @@ export function VocabQuizClient({ lessonId }: Props) {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-10 text-ink/50">No quiz questions.</p>
+        <p className="mt-10 text-ink/75">No quiz questions.</p>
       </div>
     );
   }
@@ -141,7 +141,7 @@ export function VocabQuizClient({ lessonId }: Props) {
           Lesson quiz · {index + 1}/{questions.length}
         </p>
         <h1 className="mt-1 font-display text-2xl text-ink">{lesson.titleEn}</h1>
-        <p className="text-sm text-ink/55">{q.promptEn}</p>
+        <p className="text-sm text-ink/75">{q.promptEn}</p>
       </header>
 
       {q.kind === "image" && word ? (
@@ -202,7 +202,7 @@ export function VocabQuizClient({ lessonId }: Props) {
       {q.kind === "typing" ? (
         <div className="rounded-2xl bg-soft px-4 py-5">
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor={inputId} className="block text-sm text-ink/60">
+            <label htmlFor={inputId} className="block text-sm text-ink/75">
               Vietnamese spelling
             </label>
             <KeyboardSetupLink />
@@ -243,7 +243,7 @@ export function VocabQuizClient({ lessonId }: Props) {
             Check
           </button>
           {typeHint ? (
-            <p className="mt-2 text-sm text-ink/65" role="status">
+            <p className="mt-2 text-sm text-ink/75" role="status">
               {typeHint}
             </p>
           ) : null}

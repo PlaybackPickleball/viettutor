@@ -177,7 +177,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
 
   return (
     <div className="animate-riseIn space-y-4">
-      <div className="flex items-center justify-between gap-2 text-xs text-ink/45">
+      <div className="flex items-center justify-between gap-2 text-xs text-ink/75">
         <span>
           {index + 1} / {total} · {STEP_ROLE_LABEL[stepRole]} · {EXERCISE_TYPE_LABEL[exercise.type]}
         </span>
@@ -197,12 +197,12 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
           : exercise.promptEn}
       </p>
       {exercise.promptVi && !(blindCheck && !solved && !showHint) ? (
-        <p className="text-sm text-ink/50" lang="vi">
+        <p className="text-sm text-ink/75" lang="vi">
           {exercise.promptVi}
         </p>
       ) : null}
       {readingPractice ? (
-        <p className="text-sm text-ink/60" role="status">
+        <p className="text-sm text-ink/75" role="status">
           Reading practice — sound was unavailable.
         </p>
       ) : null}
@@ -215,7 +215,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
                 {exercise.targetWritten}
               </span>
               {exercise.targetGlossEn ? (
-                <span className="mt-1 block text-sm text-ink/50" lang="en">
+                <span className="mt-1 block text-sm text-ink/75" lang="en">
                   {exercise.targetGlossEn}
                 </span>
               ) : null}
@@ -300,7 +300,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
                 en={exercise.targetGlossEn}
                 size="lg"
                 viClassName="font-hand text-5xl text-ink"
-                enClassName="text-sm text-ink/50"
+                enClassName="text-sm text-ink/75"
               />
             ) : (
               <p className="text-center">
@@ -308,7 +308,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
                   {exercise.targetWritten}
                 </span>
                 {exercise.targetGlossEn ? (
-                  <span className="mt-1 block text-sm text-ink/50" lang="en">
+                  <span className="mt-1 block text-sm text-ink/75" lang="en">
                     {exercise.targetGlossEn}
                   </span>
                 ) : null}
@@ -370,7 +370,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
               Sound unavailable · reading practice
             </button>
           ) : null}
-          <p className="text-sm text-ink/55">
+          <p className="text-sm text-ink/75">
             Type what you heard — the answer stays hidden until you check.
           </p>
           <div className="flex items-center justify-between gap-2">
@@ -425,7 +425,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
           </div>
           {revealed && !solved ? (
             <>
-              <p className="text-center font-hand text-4xl text-coral" lang="vi">
+              <p className="text-center font-hand text-4xl text-coral-ink" lang="vi">
                 {exercise.targetWritten}
               </p>
               <button
@@ -442,7 +442,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
 
       {exercise.type === "write-trace" && exercise.traceGrapheme ? (
         <div className="space-y-3">
-          <p className="text-center text-xs text-ink/45">
+          <p className="text-center text-xs text-ink/75">
             Optional Mali handwriting · shape practice — no accuracy claim
           </p>
           {(exercise.traceStrokes?.length ?? 0) > 0 ? (
@@ -452,7 +452,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
               autoPlay
             />
           ) : (
-            <p className="text-center font-hand text-6xl text-ink/30" lang="vi">
+            <p className="text-center font-hand text-6xl text-ink/75" lang="vi">
               {exercise.traceGrapheme}
             </p>
           )}
@@ -487,7 +487,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
               en={revealed ? exercise.targetGlossEn : undefined}
               size="lg"
               viClassName="font-hand text-5xl text-ink"
-              enClassName="text-sm text-ink/55"
+              enClassName="text-sm text-ink/75"
             />
           ) : (
             <p className="font-hand text-5xl text-ink" lang="vi">
@@ -495,7 +495,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
             </p>
           )}
           {revealed && exercise.targetGlossEn && !resolveWordArt(exercise.targetWritten) ? (
-            <p className="text-sm text-ink/55" lang="en">
+            <p className="text-sm text-ink/75" lang="en">
               {exercise.targetGlossEn}
             </p>
           ) : null}
@@ -556,7 +556,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
                   />
                 ) : null}
                 {opt.glossEn && (!blindCheck || solved || showHint) ? (
-                  <span className="mt-1 text-[11px] leading-snug text-ink/40" lang="en">
+                  <span className="mt-1 text-xs leading-snug text-ink/75" lang="en">
                     {opt.glossEn}
                   </span>
                 ) : null}
@@ -567,12 +567,12 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
       ) : null}
 
       {showHint && !solved ? (
-        <p className="rounded-2xl bg-soft px-4 py-3 text-sm text-ink/70">
+        <p className="rounded-2xl bg-soft px-4 py-3 text-sm text-ink/75">
           Hint: {exercise.hintEn}
         </p>
       ) : null}
 
-      {feedback ? <p className="text-sm text-ink/70">{feedback}</p> : null}
+      {feedback ? <p className="text-sm text-ink/75">{feedback}</p> : null}
 
       {solved && exercise.type !== "hear-sound" && exercise.type !== "speak-compare" ? (
         <button
@@ -588,7 +588,7 @@ export function PathExerciseView({ exercise, index, total, onResult, onContinue 
       ) : !solved && (!blindCheck || canAnswer) ? (
         <button
           type="button"
-          className="text-sm text-ink/45 underline-offset-2 hover:underline"
+          className="text-sm text-ink/75 underline-offset-2 hover:underline"
           onClick={() => setShowHint(true)}
         >
           Need a hint?

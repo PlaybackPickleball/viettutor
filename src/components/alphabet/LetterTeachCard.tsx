@@ -73,7 +73,7 @@ export function LetterTeachCard({ grapheme }: { grapheme: string }) {
   return (
     <section className="ami-card mt-4 px-4 py-5" aria-live="polite">
       <p className="text-center font-display text-6xl text-ink" lang="vi">
-        {teach.letter.upper} <span className="text-ink/40">{teach.letter.lower}</span>
+        {teach.letter.upper} <span className="text-ink/75">{teach.letter.lower}</span>
       </p>
 
       <div className="mt-5 space-y-3">
@@ -92,7 +92,7 @@ export function LetterTeachCard({ grapheme }: { grapheme: string }) {
           disabled={busy}
           onPlay={() => run("sound", teach.soundCue)}
         />
-        <p className="text-xs text-coral/90" role="status">
+        <p className="text-xs text-coral-ink" role="status">
           {soundStatusText(teach.soundCue)}
         </p>
       </div>
@@ -113,7 +113,7 @@ export function LetterTeachCard({ grapheme }: { grapheme: string }) {
             {teach.blend.word}
           </span>
         </p>
-        <p className="mt-1 text-sm text-ink/60">Meaning: {teach.blend.meaningEn}</p>
+        <p className="mt-1 text-sm text-ink/75">Meaning: {teach.blend.meaningEn}</p>
         <button
           type="button"
           className="teacher-btn-secondary mt-3"
@@ -126,30 +126,30 @@ export function LetterTeachCard({ grapheme }: { grapheme: string }) {
       </div>
 
       {teach.letter.grapheme === "q" ? (
-        <p className="mt-3 text-sm text-ink/65">
+        <p className="mt-3 text-sm text-ink/75">
           Q is a special case. It is taught with U as QU, and the spelling sound is quờ.
         </p>
       ) : null}
       {teach.letter.grapheme === "c" || teach.letter.grapheme === "k" ? (
-        <p className="mt-3 text-sm text-ink/65">
+        <p className="mt-3 text-sm text-ink/75">
           C and K share the basic sound cờ. C comes before a, o, u. K comes before e, ê, i.
         </p>
       ) : null}
       {teach.letter.grapheme === "i" || teach.letter.grapheme === "y" ? (
-        <p className="mt-3 text-sm text-ink/65">
+        <p className="mt-3 text-sm text-ink/75">
           I and Y are different letters. They can represent the same vowel sound, so spelling decides
           which one to write.
         </p>
       ) : null}
       {teach.letter.grapheme === "ă" || teach.letter.grapheme === "â" ? (
-        <p className="mt-3 text-sm text-ink/65">
+        <p className="mt-3 text-sm text-ink/75">
           {teach.letter.grapheme === "ă" ? "Ă" : "Â"} is its own vowel. It is not a tone mark on a, and
           â is not the letter ơ.
         </p>
       ) : null}
 
       {error ? (
-        <p className="mt-3 text-sm text-amber" role="alert">
+        <p className="mt-3 text-sm text-coral-ink" role="alert">
           {error}
         </p>
       ) : null}
@@ -177,14 +177,14 @@ function CueRow({
       }`}
     >
       <div>
-        <p className="text-xs text-ink/50">{label}</p>
+        <p className="text-xs text-ink/75">{label}</p>
         <p className="font-display text-xl text-ink" lang="vi">
           {value}
         </p>
       </div>
       <button
         type="button"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-coral text-white disabled:opacity-50"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-coral-deep text-white disabled:opacity-50"
         disabled={disabled}
         aria-label={`Play ${label} ${value}`}
         onClick={onPlay}

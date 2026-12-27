@@ -132,7 +132,7 @@ export function DailyReviewClient() {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Loading review…</p>
+        <p className="mt-10 text-ink/75">Loading review…</p>
       </div>
     );
   }
@@ -180,7 +180,7 @@ export function DailyReviewClient() {
         <h1 className="mt-1 font-display text-3xl text-ink">
           {queue.length === 0 ? "You’re caught up" : "Review complete"}
         </h1>
-        <p className="mt-2 text-ink/60">
+        <p className="mt-2 text-ink/75">
           {queue.length === 0
             ? reviewEmptyCopy(progress, vocab)
             : "Self-graded only — no invented pronunciation scores."}
@@ -210,7 +210,7 @@ export function DailyReviewClient() {
           <BrandMark />
           <p className="quiet-label mt-3">Daily Review</p>
           <h1 className="mt-1 font-display text-2xl text-ink">Hear → Recognize → Say → Recall</h1>
-          <p className="text-sm text-ink/50">
+          <p className="text-sm text-ink/75">
             {index + 1} / {queue.length} · spaced revisit
           </p>
         </div>
@@ -227,7 +227,7 @@ export function DailyReviewClient() {
               <p className="mt-1 font-hand text-5xl text-ink" lang="vi">
                 {current.labelVi}
               </p>
-              <p className="text-sm text-ink/55">{current.labelEn}</p>
+              <p className="text-sm text-ink/75">{current.labelEn}</p>
               <div className="mt-3">
                 <ListenControls text={current.listenText} />
               </div>
@@ -248,7 +248,7 @@ export function DailyReviewClient() {
                 onPracticed={() => setSaid(true)}
               />
               {said ? (
-                <p className="mt-2 text-xs text-ink/45">Practice saved — match is not a score.</p>
+                <p className="mt-2 text-xs text-ink/75">Practice saved — match is not a score.</p>
               ) : null}
             </div>
 
@@ -328,7 +328,7 @@ export function DailyReviewClient() {
                   Reveal meaning
                 </button>
               ) : (
-                <p className="mb-3 text-sm text-ink/70" lang="en">
+                <p className="mb-3 text-sm text-ink/75" lang="en">
                   {current.kind === "pack" ? current.word.en : current.item.meaningEn}
                 </p>
               )}
@@ -351,10 +351,10 @@ export function DailyReviewClient() {
             </div>
           </>
         )}
-        {doneNote ? <p className="text-sm text-ink/60">{doneNote}</p> : null}
+        {doneNote ? <p className="text-sm text-ink/75">{doneNote}</p> : null}
       </div>
 
-      <p className="mt-4 text-xs text-ink/45">
+      <p className="mt-4 text-xs text-ink/75">
         Spaced skills + First 100 pack + song words. Say practice is local compare — never a
         pronunciation %.
       </p>

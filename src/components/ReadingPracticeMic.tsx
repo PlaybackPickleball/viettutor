@@ -161,11 +161,11 @@ export function ReadingPracticeMic({ expectedText, lessonId }: Props) {
                 style={{ width: `${Math.max(4, Math.round(level * 100))}%` }}
               />
             </div>
-            <p className="mt-1 text-xs text-coral">Auto-stops after silence</p>
+            <p className="mt-1 text-xs text-coral-ink">Auto-stops after silence</p>
           </div>
         ) : null}
       </div>
-      {status ? <p className="mt-2 text-sm text-ink/55">{status}</p> : null}
+      {status ? <p className="mt-2 text-sm text-ink/75">{status}</p> : null}
       {blobUrl ? <audio className="mt-3 w-full" controls src={blobUrl} /> : null}
       {assessment ? (
         <div className="mt-3 rounded-xl border border-[#e0d0bc] bg-soft/80 px-3 py-3 text-sm text-ink/75">
@@ -176,7 +176,7 @@ export function ReadingPracticeMic({ expectedText, lessonId }: Props) {
           <p>{assessment.practiceTip}</p>
         </div>
       ) : null}
-      {error ? <p className="mt-2 text-sm text-coral">{error}</p> : null}
+      {error ? <p className="mt-2 text-sm text-coral-ink">{error}</p> : null}
     </div>
   );
 }

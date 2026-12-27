@@ -71,7 +71,7 @@ export function StudioChrome({
               className={`flex-1 rounded-xl py-2 text-center text-sm transition ${
                 active
                   ? "bg-ink text-paper"
-                  : "bg-paper/70 text-ink/45 hover:bg-soft hover:text-ink/70"
+                  : "bg-paper/70 text-ink/75 hover:bg-soft hover:text-ink/75"
               }`}
             >
               {s.label}
@@ -80,7 +80,7 @@ export function StudioChrome({
         })}
       </nav>
 
-      {caption ? <p className="mb-5 text-base text-ink/70">{caption}</p> : null}
+      {caption ? <p className="mb-5 text-base text-ink/75">{caption}</p> : null}
 
       <main className="flex flex-1 flex-col">{children}</main>
     </div>

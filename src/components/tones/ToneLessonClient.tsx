@@ -68,7 +68,7 @@ export function ToneLessonClient({ toneId }: Props) {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-8 text-ink/55">Unknown tone.</p>
+        <p className="mt-8 text-ink/75">Unknown tone.</p>
         <Link href="/dau-thanh" className="teacher-btn-secondary mt-4 inline-flex">
           Dấu Thanh
         </Link>
@@ -152,10 +152,10 @@ export function ToneLessonClient({ toneId }: Props) {
       <div className="studio-shell scene-wash animate-riseIn">
         <header className="mb-4">
           <div className="flex items-center justify-between gap-2">
-            <Link href="/dau-thanh" className="text-sm text-ink/45 hover:text-ink">
+            <Link href="/dau-thanh" className="text-sm text-ink/75 hover:text-ink">
               ← Vietnamese Tones
             </Link>
-            <p className="text-xs font-semibold text-ink/45">{card.order} of 6</p>
+            <p className="text-xs font-semibold text-ink/75">{card.order} of 6</p>
           </div>
           <div className="mt-2 flex gap-1.5" aria-hidden>
             {TONE_CARDS.map((c) => (
@@ -169,8 +169,8 @@ export function ToneLessonClient({ toneId }: Props) {
           </div>
           <div className="mt-4 flex items-center gap-2">
             <h1 className="font-display text-2xl text-ink sm:text-3xl">
-              <span className="capitalize text-coral">{card.nameVi}</span>
-              <span className="text-ink/70">
+              <span className="capitalize text-coral-ink">{card.nameVi}</span>
+              <span className="text-ink/75">
                 {" "}
                 ({markDisplay}) – {card.nameEn.charAt(0).toUpperCase() + card.nameEn.slice(1)} Tone
               </span>
@@ -184,8 +184,8 @@ export function ToneLessonClient({ toneId }: Props) {
             <p className="font-hand text-5xl text-ink" lang="vi">
               {card.written}
             </p>
-            <p className="mt-1 text-sm text-ink/55">{card.meaningEn}</p>
-            <p className="mt-2 text-sm text-ink/70">{card.teachEn}</p>
+            <p className="mt-1 text-sm text-ink/75">{card.meaningEn}</p>
+            <p className="mt-2 text-sm text-ink/75">{card.teachEn}</p>
           </div>
           <TonePitchGraph
             playKey={pitchKey}
@@ -200,7 +200,7 @@ export function ToneLessonClient({ toneId }: Props) {
           />
           <button
             type="button"
-            className="self-start text-xs font-semibold text-coral"
+            className="self-start text-xs font-semibold text-coral-ink"
             onClick={() => setPitchKey((k) => k + 1)}
           >
             Replay contour
@@ -224,7 +224,7 @@ export function ToneLessonClient({ toneId }: Props) {
             <div className="flex items-center justify-between gap-2 rounded-2xl bg-soft/80 px-3 py-3">
               <span className="text-sm font-semibold text-ink" lang="vi">
                 {ngang.written}{" "}
-                <span className="font-normal text-ink/45">({ngang.meaningEn.split(" ")[0]})</span>
+                <span className="font-normal text-ink/75">({ngang.meaningEn.split(" ")[0]})</span>
               </span>
               <ListenControls text={ngang.utterance} compact />
             </div>
@@ -233,7 +233,7 @@ export function ToneLessonClient({ toneId }: Props) {
             >
               <span className="text-sm font-semibold text-ink" lang="vi">
                 {card.written}{" "}
-                <span className="font-normal text-ink/45">
+                <span className="font-normal text-ink/75">
                   ({card.meaningEn.split(/[·(]/)[0]?.trim()})
                 </span>
               </span>
@@ -265,7 +265,7 @@ export function ToneLessonClient({ toneId }: Props) {
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs text-ink/45">
+          <p className="mt-2 text-xs text-ink/75">
             {dialect === "southern" ? card.southernNoteEn : card.northernNoteEn}
           </p>
         </section>
@@ -294,12 +294,12 @@ export function ToneLessonClient({ toneId }: Props) {
           </p>
           <h1 className="mt-1 font-display text-3xl text-ink">
             {card.nameVi}
-            <span className="text-xl font-sans font-normal text-ink/45"> · {card.nameEn}</span>
+            <span className="text-xl font-sans font-normal text-ink/75"> · {card.nameEn}</span>
           </h1>
-          <p className="mt-1 font-hand text-4xl text-coral" lang="vi">
+          <p className="mt-1 font-hand text-4xl text-coral-ink" lang="vi">
             {card.written}
           </p>
-          <p className="text-sm text-ink/55">{card.meaningEn}</p>
+          <p className="text-sm text-ink/75">{card.meaningEn}</p>
         </div>
         <button
           type="button"
@@ -314,24 +314,24 @@ export function ToneLessonClient({ toneId }: Props) {
         {PHASES.map((p, i) => (
           <li key={p}>
             <span
-              className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+              className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
                 p === phase
-                  ? "bg-coral text-white"
+                  ? "bg-coral-deep text-white"
                   : i < phaseIdx
-                    ? "bg-coral/15 text-coral"
-                    : "bg-ink/8 text-ink/45"
+                    ? "bg-coral/15 text-coral-ink"
+                    : "bg-ink/8 text-ink/75"
               }`}
             >
               {PHASE_LABEL[p]}
             </span>
-            {i < PHASES.length - 1 ? <span className="mx-1 text-ink/25">→</span> : null}
+            {i < PHASES.length - 1 ? <span className="mx-1 text-ink/75">→</span> : null}
           </li>
         ))}
       </ol>
 
       {phase === "listen" ? (
         <section className="space-y-4">
-          <p className="text-sm text-ink/60">
+          <p className="text-sm text-ink/75">
             Play native audio (Southern default). Identify the tone before peeking at the mark.
           </p>
           <ListenControls text={card.utterance} onListened={() => setHeard(true)} />
@@ -379,7 +379,7 @@ export function ToneLessonClient({ toneId }: Props) {
               );
             })}
           </div>
-          {feedback ? <p className="text-sm text-ink/70">{feedback}</p> : null}
+          {feedback ? <p className="text-sm text-ink/75">{feedback}</p> : null}
           <button
             type="button"
             className="teacher-btn-primary w-full"
@@ -403,10 +403,10 @@ export function ToneLessonClient({ toneId }: Props) {
             </p>
             <p className="mt-2 font-display text-2xl text-ink">
               {card.nameVi}
-              <span className="text-base font-sans text-ink/45"> · {card.markNameEn}</span>
+              <span className="text-base font-sans text-ink/75"> · {card.markNameEn}</span>
             </p>
-            <p className="mt-1 text-sm text-ink/55">{card.meaningEn}</p>
-            <p className="mt-3 text-3xl text-coral" aria-hidden>
+            <p className="mt-1 text-sm text-ink/75">{card.meaningEn}</p>
+            <p className="mt-3 text-3xl text-coral-ink" aria-hidden>
               {markDisplay}
             </p>
           </div>
@@ -428,7 +428,7 @@ export function ToneLessonClient({ toneId }: Props) {
           >
             Replay contour animation
           </button>
-          <p className="text-xs text-ink/50">
+          <p className="text-xs text-ink/75">
             {dialect === "southern" ? card.southernNoteEn : card.northernNoteEn}
           </p>
           <button type="button" className="teacher-btn-primary w-full" onClick={goNextPhase}>
@@ -544,7 +544,7 @@ export function ToneLessonClient({ toneId }: Props) {
                         },
                       ]}
                     />
-                    <span className="text-xs text-ink/45">{oc.nameVi}</span>
+                    <span className="text-xs text-ink/75">{oc.nameVi}</span>
                   </button>
                 );
               })}
@@ -569,7 +569,7 @@ export function ToneLessonClient({ toneId }: Props) {
                     {opt.label}
                   </span>
                   {opt.glossEn ? (
-                    <span className="mt-0.5 block text-xs text-ink/45">{opt.glossEn}</span>
+                    <span className="mt-0.5 block text-xs text-ink/75">{opt.glossEn}</span>
                   ) : null}
                 </button>
               ))}
@@ -578,7 +578,7 @@ export function ToneLessonClient({ toneId }: Props) {
 
           {feedback ? (
             <>
-              <p className="text-sm text-ink/70">{feedback}</p>
+              <p className="text-sm text-ink/75">{feedback}</p>
               <button type="button" className="teacher-btn-primary w-full" onClick={advanceQuestion}>
                 {qIndex + 1 >= quiz.length ? "Finish" : "Next"}
               </button>
@@ -594,7 +594,7 @@ export function ToneLessonClient({ toneId }: Props) {
             {Math.round(ratio * 100)}%
             {ratio >= TONE_MASTERY_THRESHOLD ? " · Mastered" : " · Keep practicing"}
           </p>
-          <p className="text-sm text-ink/60">
+          <p className="text-sm text-ink/75">
             Best so far: {Math.round((lessonRec?.bestQuizRatio ?? ratio) * 100)}%. Retries never
             lower your best — no penalty.
           </p>

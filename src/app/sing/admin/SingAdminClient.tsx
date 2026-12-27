@@ -60,7 +60,7 @@ function MasterUploadPanel() {
   return (
     <section className="ami-card mt-6 px-4 py-5">
       <h2 className="font-display text-xl text-ink">Licensed master storage</h2>
-      <p className="mt-2 text-sm text-ink/55">
+      <p className="mt-2 text-sm text-ink/75">
         Masters are not shipped in the public app bundle. Upload each approved master once; playback
         stays on <code>/api/sing/stream</code> after rights checks.
       </p>
@@ -87,7 +87,7 @@ function MasterUploadPanel() {
           </li>
         ))}
       </ul>
-      {status ? <p className="mt-3 text-xs text-ink/55">{status}</p> : null}
+      {status ? <p className="mt-3 text-xs text-ink/75">{status}</p> : null}
     </section>
   );
 }
@@ -153,14 +153,14 @@ export function SingAdminClient() {
     <div className="studio-shell scene-wash animate-riseIn">
       <div className="flex items-start justify-between gap-3">
         <BrandMark />
-        <Link href="/sing" className="text-sm text-coral underline-offset-2 hover:underline">
+        <Link href="/sing" className="text-sm text-coral-ink underline-offset-2 hover:underline">
           Library
         </Link>
       </div>
 
       <p className="quiet-label mt-5">Protected</p>
       <h1 className="mt-1 font-display text-3xl text-ink">ẤMi Viet Music Studio</h1>
-      <p className="mt-2 text-sm text-ink/60">
+      <p className="mt-2 text-sm text-ink/75">
         Admin workflow for original educational songs and rights documentation. Never upload
         unlicensed commercial masters or lyrics.
       </p>
@@ -169,7 +169,7 @@ export function SingAdminClient() {
 
       <section className="ami-card mt-6 px-4 py-5">
         <h2 className="font-display text-xl text-ink">Bilingual karaoke synchronization</h2>
-        <p className="mt-2 text-sm text-ink/55">
+        <p className="mt-2 text-sm text-ink/75">
           Upload masters, paste verified lyrics, run Demucs + forced alignment, nudge global offset,
           and approve word timestamps once. Playback uses <code>audio.currentTime</code> only.
         </p>
@@ -197,14 +197,14 @@ export function SingAdminClient() {
               <p className="font-medium text-ink" lang="vi">
                 {s.title}
               </p>
-              <p className="text-xs text-ink/50">
+              <p className="text-xs text-ink/75">
                 {s.rights.status} · uses: {s.rights.allowedUses.join(", ")}
               </p>
-              <p className="mt-1 text-xs text-ink/40">{s.rights.documentationRef}</p>
+              <p className="mt-1 text-xs text-ink/75">{s.rights.documentationRef}</p>
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-ink/40">
+        <p className="mt-3 text-xs text-ink/75">
           Pending commercial titles stay metadata-only until legal clearance. Server asset routes
           default to DENY.
         </p>
@@ -212,7 +212,7 @@ export function SingAdminClient() {
 
       <section className="ami-card mt-5 px-4 py-5">
         <h2 className="font-display text-xl text-ink">Create original song</h2>
-        <p className="mt-1 text-sm text-ink/55">
+        <p className="mt-1 text-sm text-ink/75">
           Step 1–3 of the generation workflow: objectives → original lyrics → teacher review. Music
           generation API is configurable later; MVP accepts a manual approved audio upload note.
         </p>
@@ -323,18 +323,18 @@ export function SingAdminClient() {
       <section className="mt-6">
         <h2 className="font-display text-xl text-ink">Studio drafts</h2>
         {drafts.length === 0 ? (
-          <p className="mt-2 text-sm text-ink/45">No drafts yet.</p>
+          <p className="mt-2 text-sm text-ink/75">No drafts yet.</p>
         ) : (
           <ul className="mt-3 space-y-3">
             {drafts.map((d) => (
               <li key={d.id} className="ami-card px-4 py-4">
                 <p className="font-medium text-ink">{d.topic}</p>
-                <p className="text-xs text-ink/45">
+                <p className="text-xs text-ink/75">
                   {d.difficulty} · {d.dialect} · {d.rightsStatus}
                   {d.teacherApproved ? " · teacher ✓" : ""}
                   {d.audioUploaded ? " · audio noted" : ""}
                 </p>
-                <pre className="mt-2 whitespace-pre-wrap text-sm text-ink/70" lang="vi">
+                <pre className="mt-2 whitespace-pre-wrap text-sm text-ink/75" lang="vi">
                   {d.proposedLyricsVi}
                 </pre>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -382,9 +382,9 @@ export function SingAdminClient() {
       <section className="mt-8">
         <h2 className="font-display text-xl text-ink">Rights audit trail</h2>
         {audit.length === 0 ? (
-          <p className="mt-2 text-sm text-ink/45">No audit events yet.</p>
+          <p className="mt-2 text-sm text-ink/75">No audit events yet.</p>
         ) : (
-          <ul className="mt-3 space-y-2 text-xs text-ink/55">
+          <ul className="mt-3 space-y-2 text-xs text-ink/75">
             {audit.slice(0, 20).map((a, i) => (
               <li key={`${a.at}-${i}`}>
                 {a.at} · {a.action} · {a.songId} · {a.status}

@@ -19,6 +19,9 @@ export default {
         soft: "#f7efe4",
         cream: "#f6efe6",
         coral: "#e07a4a",
+        // Coral is too light for text. Fill for buttons with light labels, ink for coral text.
+        "coral-deep": "#b04d2a",
+        "coral-ink": "#a24220",
         lotus: "#c45c38",
       },
       fontFamily: {

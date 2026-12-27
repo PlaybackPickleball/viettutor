@@ -30,17 +30,17 @@ export function LessonLoopRail({ lesson, currentIndex }: Props) {
         return (
           <li key={phase} className="flex items-center gap-1.5">
             {i > 0 ? (
-              <span className="text-ink/25" aria-hidden>
+              <span className="text-ink/75" aria-hidden>
                 →
               </span>
             ) : null}
             <span
-              className={`rounded-md px-2 py-0.5 text-[11px] font-semibold tracking-wide ${
+              className={`rounded-md px-2 py-0.5 text-xs font-semibold tracking-wide ${
                 active
-                  ? "bg-coral text-white"
+                  ? "bg-coral-deep text-white"
                   : done
-                    ? "bg-coral/15 text-coral"
-                    : "bg-ink/8 text-ink/45"
+                    ? "bg-coral/15 text-coral-ink"
+                    : "bg-ink/8 text-ink/75"
               }`}
             >
               {LOOP_PHASE_LABEL[phase]}

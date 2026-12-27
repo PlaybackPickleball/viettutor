@@ -53,7 +53,7 @@ export function ToneHubClient() {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Loading tones…</p>
+        <p className="mt-10 text-ink/75">Loading tones…</p>
       </div>
     );
   }
@@ -76,10 +76,10 @@ export function ToneHubClient() {
       <div className="studio-shell scene-wash animate-riseIn">
         <header className="mb-5">
           <div className="flex items-center justify-between gap-2">
-            <Link href="/learn" className="text-sm text-ink/45 hover:text-ink">
+            <Link href="/learn" className="text-sm text-ink/75 hover:text-ink">
               ← Back
             </Link>
-            <p className="text-xs font-semibold text-ink/45">Lesson 1 of 3</p>
+            <p className="text-xs font-semibold text-ink/75">Lesson 1 of 3</p>
           </div>
           <div className="mt-2 flex gap-1.5" aria-hidden>
             <span className="h-1.5 flex-1 rounded-full bg-coral" />
@@ -90,8 +90,8 @@ export function ToneHubClient() {
             <BrandMark />
           </div>
           <h1 className="mt-3 font-display text-3xl text-ink">Vietnamese Tones</h1>
-          <p className="mt-0.5 font-display text-xl text-coral">Dấu Thanh</p>
-          <p className="mt-2 text-sm text-ink/60">
+          <p className="mt-0.5 font-display text-xl text-coral-ink">Dấu Thanh</p>
+          <p className="mt-2 text-sm text-ink/75">
             Learn the accent marks first — then hear how each tone changes meaning.
           </p>
         </header>
@@ -117,9 +117,9 @@ export function ToneHubClient() {
                     </span>
                     <span className="min-w-0 flex-1 text-sm">
                       <span className="font-semibold text-ink capitalize">{c.nameVi}</span>
-                      <span className="text-ink/45"> · {c.markNameEn}</span>
+                      <span className="text-ink/75"> · {c.markNameEn}</span>
                     </span>
-                    <span className="text-lg text-coral" aria-hidden>
+                    <span className="text-lg text-coral-ink" aria-hidden>
                       {c.id === "ngang" ? "—" : c.markChar}
                     </span>
                   </li>
@@ -163,7 +163,7 @@ export function ToneHubClient() {
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            className="text-sm text-ink/45 hover:text-ink"
+            className="text-sm text-ink/75 hover:text-ink"
             onClick={() => {
               setFundIdx(0);
               setStep("fundamentals");
@@ -171,7 +171,7 @@ export function ToneHubClient() {
           >
             ← Fundamentals
           </button>
-          <p className="text-xs font-semibold text-ink/45">Lesson 1 of 3</p>
+          <p className="text-xs font-semibold text-ink/75">Lesson 1 of 3</p>
         </div>
         <div className="mt-2 flex gap-1.5" aria-hidden>
           <span className="h-1.5 flex-1 rounded-full bg-coral" />
@@ -182,8 +182,8 @@ export function ToneHubClient() {
           <BrandMark />
         </div>
         <h1 className="mt-3 font-display text-3xl text-ink">Vietnamese Tones</h1>
-        <p className="mt-0.5 font-display text-lg text-coral">(Dấu Thanh)</p>
-        <p className="mt-2 text-sm leading-relaxed text-ink/60">
+        <p className="mt-0.5 font-display text-lg text-coral-ink">(Dấu Thanh)</p>
+        <p className="mt-2 text-sm leading-relaxed text-ink/75">
           Vietnamese has 6 tones. The tone changes how a word sounds and its meaning.
         </p>
       </header>
@@ -201,7 +201,7 @@ export function ToneHubClient() {
               key={id}
               type="button"
               className={`flex-1 rounded-2xl px-3 py-2 text-sm font-semibold ${
-                state.dialect === id ? "bg-coral text-white" : "bg-soft text-ink/60"
+                state.dialect === id ? "bg-coral-deep text-white" : "bg-soft text-ink/75"
               }`}
               onClick={() => setDialect(id)}
             >
@@ -209,7 +209,7 @@ export function ToneHubClient() {
             </button>
           ))}
         </div>
-        <p className="mt-2 text-xs text-ink/50">
+        <p className="mt-2 text-xs text-ink/75">
           Southern hỏi/ngã often merge — listening never marks a legitimate merge as wrong.
         </p>
       </section>
@@ -228,18 +228,18 @@ export function ToneHubClient() {
                   <span className="block font-display text-base capitalize text-ink">
                     {card.nameVi}
                   </span>
-                  <span className="block text-[11px] text-ink/45">({card.nameEn})</span>
+                  <span className="block text-xs text-ink/75">({card.nameEn})</span>
                 </span>
                 <span className="font-hand text-2xl text-ink" lang="vi">
                   {card.written}
                 </span>
                 <ToneRowContour path={card.pitchPath} stroke={card.accentStroke} />
-                <span className="min-w-0 flex-1 text-[11px] leading-snug text-ink/55">
+                <span className="min-w-0 flex-1 text-xs leading-snug text-ink/75">
                   {card.voiceCueEn}
                 </span>
                 <ListenControls text={card.utterance} compact className="shrink-0" />
                 {done ? (
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-coral">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-coral-ink">
                     ✓
                   </span>
                 ) : null}
@@ -251,14 +251,14 @@ export function ToneHubClient() {
 
       <section className="mt-4 rounded-2xl bg-[#f6ebe3] px-4 py-4">
         <p className="font-display text-lg text-ink">Good to know</p>
-        <ul className="mt-2 space-y-1.5 text-sm text-ink/70">
+        <ul className="mt-2 space-y-1.5 text-sm text-ink/75">
           <li>· There are 6 tones, but 5 written marks.</li>
           <li>· Ngang has no mark (ma).</li>
           <li>· The marks show the direction of your voice (a guide).</li>
         </ul>
       </section>
 
-      <p className="mt-3 text-center text-xs text-ink/45">
+      <p className="mt-3 text-center text-xs text-ink/75">
         {mastered} / 6 mastered · ≥{Math.round(TONE_MASTERY_THRESHOLD * 100)}% quiz
       </p>
 
@@ -275,7 +275,7 @@ export function ToneHubClient() {
           Final mastery test
           {state.masteryTest.passed ? " · Passed" : ""}
         </Link>
-        <Link href="/danh-van" className="block text-center text-sm text-ink/45 underline-offset-2 hover:underline">
+        <Link href="/danh-van" className="block text-center text-sm text-ink/75 underline-offset-2 hover:underline">
           Next unit · Đánh Vần
         </Link>
       </div>

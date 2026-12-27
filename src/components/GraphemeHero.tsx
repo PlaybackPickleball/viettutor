@@ -19,7 +19,7 @@ export function GraphemeHero({ grapheme, hint }: Props) {
         {grapheme}
       </p>
       {hint ? (
-        <p className="mt-2 text-sm text-ink/50">{hint}</p>
+        <p className="mt-2 text-sm text-ink/75">{hint}</p>
       ) : null}
     </div>
   );

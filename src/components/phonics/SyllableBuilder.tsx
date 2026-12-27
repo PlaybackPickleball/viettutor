@@ -87,7 +87,7 @@ export function SyllableBuilder({ steps, target, meaningEn, onComplete, onAttemp
     <div className="flex flex-col gap-5">
       <div className="ami-card px-4 py-5 text-center">
         <p className="quiet-label">Đánh Vần</p>
-        <p className="mt-2 font-display text-lg text-ink/70" lang="vi">
+        <p className="mt-2 font-display text-lg text-ink/75" lang="vi">
           {label}
         </p>
         {target && resolveWordArt(target) ? (
@@ -97,7 +97,7 @@ export function SyllableBuilder({ steps, target, meaningEn, onComplete, onAttemp
             size="lg"
             className="mt-4 animate-riseIn"
             viClassName="font-hand text-6xl font-medium text-ink"
-            enClassName="text-base leading-snug text-ink/55"
+            enClassName="text-base leading-snug text-ink/75"
           />
         ) : (
           <>
@@ -107,7 +107,7 @@ export function SyllableBuilder({ steps, target, meaningEn, onComplete, onAttemp
               </p>
             ) : null}
             {meaningEn ? (
-              <p className="mt-2 text-base leading-snug text-ink/55" lang="en">
+              <p className="mt-2 text-base leading-snug text-ink/75" lang="en">
                 {meaningEn}
               </p>
             ) : null}
@@ -130,22 +130,22 @@ export function SyllableBuilder({ steps, target, meaningEn, onComplete, onAttemp
               }}
               className={`flex min-w-[3.5rem] max-w-[5.5rem] flex-col items-center rounded-2xl px-2.5 py-3 transition ${
                 active
-                  ? "bg-coral text-paper shadow-soft scale-105"
+                  ? "bg-coral-deep text-paper shadow-soft scale-105"
                   : done
                     ? "bg-amber/25 text-ink ring-1 ring-coral/30"
-                    : "bg-soft text-ink/55"
+                    : "bg-soft text-ink/75"
               }`}
             >
               <span className="font-hand text-2xl font-medium leading-none" lang="vi">
                 {step.display}
               </span>
-              <span className="mt-1 text-[10px] opacity-80" lang="vi">
+              <span className="mt-1 text-xs opacity-80" lang="vi">
                 {step.utterance}
               </span>
               {step.glossEn ? (
                 <span
-                  className={`mt-1 line-clamp-2 text-center text-[10px] leading-tight ${
-                    active ? "text-paper/85" : "text-ink/45"
+                  className={`mt-1 line-clamp-2 text-center text-xs leading-tight ${
+                    active ? "text-paper/85" : "text-ink/75"
                   }`}
                   lang="en"
                 >
@@ -163,11 +163,11 @@ export function SyllableBuilder({ steps, target, meaningEn, onComplete, onAttemp
           <p className="mt-2 font-hand text-5xl text-ink" lang="vi">
             {current.display}
           </p>
-          <p className="mt-1 text-sm text-ink/55" lang="vi">
+          <p className="mt-1 text-sm text-ink/75" lang="vi">
             Say: {current.utterance}
           </p>
           {current.glossEn ? (
-            <p className="mt-2 text-sm leading-snug text-ink/50" lang="en">
+            <p className="mt-2 text-sm leading-snug text-ink/75" lang="en">
               {current.glossEn}
             </p>
           ) : null}
@@ -224,14 +224,14 @@ export function SyllableBuilder({ steps, target, meaningEn, onComplete, onAttemp
 
       <div className="ami-card px-4 py-4">
         <p className="quiet-label">Practice</p>
-        <p className="mt-1 text-sm text-ink/60">
+        <p className="mt-1 text-sm text-ink/75">
           Record and replay yourself. No automatic score yet — compare to the teacher model.
         </p>
         <LocalMicRecorder label="Record this syllable" />
         {!heardFinal ? (
-          <p className="mt-3 text-xs text-ink/45">Play through to the final syllable to stamp progress.</p>
+          <p className="mt-3 text-xs text-ink/75">Play through to the final syllable to stamp progress.</p>
         ) : (
-          <p className="mt-3 text-sm text-coral">Heard the full sequence — you can mark this lesson done.</p>
+          <p className="mt-3 text-sm text-coral-ink">Heard the full sequence — you can mark this lesson done.</p>
         )}
       </div>
     </div>

@@ -136,9 +136,9 @@ export function AiSayInput({ seedText, suggestions = [], onSpeakingChange }: Pro
           </button>
         </div>
       </form>
-      {error ? <p className="mt-2 text-xs text-coral">{error}</p> : null}
+      {error ? <p className="mt-2 text-xs text-coral-ink">{error}</p> : null}
       {lastSpoken && !error ? (
-        <p className="mt-2 text-xs text-ink/45" lang="vi">
+        <p className="mt-2 text-xs text-ink/75" lang="vi">
           Last: {lastSpoken}
         </p>
       ) : null}

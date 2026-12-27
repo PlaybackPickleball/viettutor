@@ -16,7 +16,7 @@ export function DemoScript() {
         </div>
         <button
           type="button"
-          className="text-sm text-coral underline-offset-2 hover:underline"
+          className="text-sm text-coral-ink underline-offset-2 hover:underline"
           onClick={() => setOpen((v) => !v)}
         >
           {open ? "Hide" : "Show"}

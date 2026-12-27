@@ -158,7 +158,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
     return (
       <div className="studio-shell scene-wash" role="status">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Loading group…</p>
+        <p className="mt-10 text-ink/75">Loading group…</p>
       </div>
     );
   }
@@ -172,13 +172,13 @@ export function AlphabetGroupLessonClient({ group }: Props) {
         <BrandMark />
         <p className="quiet-label mt-4">Group complete</p>
         <h1 className="mt-1 font-display text-3xl text-ink">{group.titleEn}</h1>
-        <p className="mt-2 text-ink/65">
+        <p className="mt-2 text-ink/75">
           {skippedAllSpeak
             ? "Listening and building are saved. Speaking was skipped — no speaking claim."
             : "Solid finish — review anytime from the alphabet hub."}
         </p>
         {missedFlash.length > 0 ? (
-          <p className="mt-2 text-sm text-ink/55">
+          <p className="mt-2 text-sm text-ink/75">
             Missed items will resurface in later recall: {missedFlash.join(", ")}.
           </p>
         ) : null}
@@ -200,7 +200,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
           <Link href="/alphabet" className="teacher-btn-secondary w-full text-center">
             Back to Alphabet hub
           </Link>
-          <Link href="/learn/u1-l01" className="text-center text-sm font-medium text-coral underline">
+          <Link href="/learn/u1-l01" className="text-center text-sm font-medium text-coral-ink underline">
             Optional preview · Saigon café Xin chào
           </Link>
         </div>
@@ -218,18 +218,18 @@ export function AlphabetGroupLessonClient({ group }: Props) {
             {group.polished ? "" : " · pattern draft"}
           </p>
           <h1 className="mt-1 font-display text-2xl text-ink">{group.titleEn}</h1>
-          <p className="mt-1 text-sm text-ink/55">{group.focusEn}</p>
+          <p className="mt-1 text-sm text-ink/75">{group.focusEn}</p>
         </div>
         <Link
           href="/alphabet"
-          className="shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-ink/70 ring-1 ring-[#e8d9c8]"
+          className="shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-ink/75 ring-1 ring-[#e8d9c8]"
         >
           Exit
         </Link>
       </header>
 
       <div className="mb-4" aria-label="Lesson progress">
-        <div className="mb-1 flex justify-between text-xs text-ink/50">
+        <div className="mb-1 flex justify-between text-xs text-ink/75">
           <span>
             Step {stepIndex + 1} of {total}
           </span>
@@ -246,9 +246,9 @@ export function AlphabetGroupLessonClient({ group }: Props) {
       <section className="ami-card px-4 py-5" aria-live="polite">
         {step.kind === "hear" ? (
           <>
-            <p className="text-sm text-ink/60">{step.promptEn}</p>
+            <p className="text-sm text-ink/75">{step.promptEn}</p>
             {step.promptVi ? (
-              <p className="mt-1 text-sm text-ink/45" lang="vi">
+              <p className="mt-1 text-sm text-ink/75" lang="vi">
                 {step.promptVi}
               </p>
             ) : null}
@@ -256,7 +256,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
               {step.target}
             </p>
             {step.glossEn ? (
-              <p className="mt-2 text-center text-sm text-ink/50">{step.glossEn}</p>
+              <p className="mt-2 text-center text-sm text-ink/75">{step.glossEn}</p>
             ) : null}
             {getChartLetter(step.target) ? <LetterTeachCard grapheme={step.target} /> : null}
             <div className="mt-6">
@@ -270,7 +270,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
             {!heard ? (
               <button
                 type="button"
-                className="mt-3 w-full text-sm text-ink/50 underline"
+                className="mt-3 w-full text-sm text-ink/75 underline"
                 onClick={() => setHeard(true)}
               >
                 Couldn’t hear · continue anyway
@@ -284,7 +284,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
             >
               Continue
             </button>
-            <p className="mt-2 text-center text-xs text-ink/45">
+            <p className="mt-2 text-center text-xs text-ink/75">
               One Continue after listen — no second Next.
             </p>
           </>
@@ -292,9 +292,9 @@ export function AlphabetGroupLessonClient({ group }: Props) {
 
         {step.kind === "choose" || step.kind === "recall" ? (
           <>
-            <p className="text-sm text-ink/60">{step.promptEn}</p>
+            <p className="text-sm text-ink/75">{step.promptEn}</p>
             {"vowelHintEn" in step && step.vowelHintEn ? (
-              <p className="mt-2 rounded-xl bg-soft px-3 py-2 text-xs text-ink/60">
+              <p className="mt-2 rounded-xl bg-soft px-3 py-2 text-xs text-ink/75">
                 Vowel hint: {step.vowelHintEn}
               </p>
             ) : null}
@@ -305,7 +305,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
               </div>
             ) : null}
             {step.kind === "recall" && missedFlash.length > 0 ? (
-              <p className="mt-2 text-xs text-coral/90">
+              <p className="mt-2 text-xs text-coral-ink">
                 Reshuffling a miss when we can: {missedFlash.slice(0, 3).join(", ")}
               </p>
             ) : null}
@@ -337,31 +337,31 @@ export function AlphabetGroupLessonClient({ group }: Props) {
                       {c.label}
                     </span>
                     {c.glossEn ? (
-                      <span className="mt-0.5 block text-[11px] text-ink/45">{c.glossEn}</span>
+                      <span className="mt-0.5 block text-xs text-ink/75">{c.glossEn}</span>
                     ) : null}
                   </button>
                 </li>
               ))}
             </ul>
-            {feedback ? <p className="mt-3 text-sm text-ink/65">{feedback}</p> : null}
+            {feedback ? <p className="mt-3 text-sm text-ink/75">{feedback}</p> : null}
             {solved ? (
               <button type="button" className="teacher-btn-primary mt-6 w-full" onClick={advance}>
                 Next
               </button>
             ) : (
-              <p className="mt-4 text-xs text-ink/45">{step.hintEn}</p>
+              <p className="mt-4 text-xs text-ink/75">{step.hintEn}</p>
             )}
           </>
         ) : null}
 
         {step.kind === "say" ? (
           <>
-            <p className="text-sm text-ink/60">{step.promptEn}</p>
+            <p className="text-sm text-ink/75">{step.promptEn}</p>
             <p className="mt-6 text-center font-display text-5xl text-ink" lang="vi">
               {step.target}
             </p>
             {step.glossEn ? (
-              <p className="mt-2 text-center text-sm text-ink/50">{step.glossEn}</p>
+              <p className="mt-2 text-center text-sm text-ink/75">{step.glossEn}</p>
             ) : null}
             <div className="mt-4">
               <ListenControls text={step.target} nativePath={step.nativePath} />
@@ -395,9 +395,9 @@ export function AlphabetGroupLessonClient({ group }: Props) {
                 }}
               />
             </div>
-            <p className="mt-3 text-xs text-ink/45">{SOUTHERN_TONE_NOTE}</p>
+            <p className="mt-3 text-xs text-ink/75">{SOUTHERN_TONE_NOTE}</p>
             {coachCue ? (
-              <p className="mt-2 rounded-xl bg-soft px-3 py-2 text-xs text-ink/65" role="status">
+              <p className="mt-2 rounded-xl bg-soft px-3 py-2 text-xs text-ink/75" role="status">
                 {coachCue}
               </p>
             ) : null}
@@ -430,11 +430,11 @@ export function AlphabetGroupLessonClient({ group }: Props) {
 
         {step.kind === "build" ? (
           <>
-            <p className="text-sm text-ink/60">{step.promptEn}</p>
+            <p className="text-sm text-ink/75">{step.promptEn}</p>
             <p className="mt-4 text-center font-display text-4xl text-ink" lang="vi">
               {buildPicks.join("") || "·"}
             </p>
-            <p className="mt-1 text-center text-sm text-ink/45">{step.glossEn}</p>
+            <p className="mt-1 text-center text-sm text-ink/75">{step.glossEn}</p>
             <div className="mt-4">
               <ListenControls text={step.target} nativePath={step.nativePath} />
               <AudioStatusBadge status={step.audioStatus} />
@@ -454,7 +454,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
             </div>
             <button
               type="button"
-              className="mt-3 w-full text-sm text-ink/50 underline"
+              className="mt-3 w-full text-sm text-ink/75 underline"
               onClick={() => {
                 setBuildPicks([]);
                 setFeedback(null);
@@ -463,14 +463,14 @@ export function AlphabetGroupLessonClient({ group }: Props) {
             >
               Clear
             </button>
-            {feedback ? <p className="mt-3 text-sm text-ink/65">{feedback}</p> : null}
+            {feedback ? <p className="mt-3 text-sm text-ink/75">{feedback}</p> : null}
             {step.tonePreview ? (
               <div className="mt-5 rounded-2xl bg-soft px-3 py-3">
-                <p className="text-xs text-ink/50">Tone preview</p>
+                <p className="text-xs text-ink/75">Tone preview</p>
                 <p className="mt-1 font-display text-xl text-ink" lang="vi">
                   {step.tonePreview.base} → {step.tonePreview.toned}
                 </p>
-                <p className="mt-1 text-xs text-ink/55">{step.tonePreview.tipEn}</p>
+                <p className="mt-1 text-xs text-ink/75">{step.tonePreview.tipEn}</p>
                 <ListenControls
                   text={step.tonePreview.toned}
                   nativePath={step.tonePreview.nativePath}
@@ -490,7 +490,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
           <>
             <p className="quiet-label">{step.promptEn}</p>
             {step.promptVi ? (
-              <p className="mt-1 text-sm text-ink/45" lang="vi">
+              <p className="mt-1 text-sm text-ink/75" lang="vi">
                 {step.promptVi}
               </p>
             ) : null}
@@ -503,12 +503,12 @@ export function AlphabetGroupLessonClient({ group }: Props) {
       </section>
 
       {group.singBonus && group.singBonus.nativePath && stepIndex === total - 1 ? (
-        <p className="mt-4 text-center text-xs text-ink/45">
+        <p className="mt-4 text-center text-xs text-ink/75">
           Sing bonus available after this step when audio plays — {group.singBonus.titleEn}.
         </p>
       ) : null}
 
-      <p className="mt-6 text-center text-xs text-ink/40">
+      <p className="mt-6 text-center text-xs text-ink/75">
         No timers · no lives · no leaderboards · keyboard OK · mic optional
       </p>
     </div>

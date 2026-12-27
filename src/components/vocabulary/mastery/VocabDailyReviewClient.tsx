@@ -63,7 +63,7 @@ export function VocabDailyReviewClient() {
       <div className="studio-shell scene-wash animate-riseIn">
         <BrandMark />
         <h1 className="mt-6 font-display text-3xl text-ink">Review complete</h1>
-        <p className="mt-2 text-ink/60">
+        <p className="mt-2 text-ink/75">
           {ids.length} word{ids.length === 1 ? "" : "s"} · +{xpGained} XP today
         </p>
         <Link href="/" className="teacher-btn-primary mt-6 inline-block w-full text-center">
@@ -78,7 +78,7 @@ export function VocabDailyReviewClient() {
       <div className="studio-shell scene-wash animate-riseIn">
         <BrandMark />
         <h1 className="mt-6 font-display text-3xl text-ink">Nothing due</h1>
-        <p className="mt-2 text-ink/60">
+        <p className="mt-2 text-ink/75">
           Finish a pack lesson quiz to schedule words for spaced review.
         </p>
         <Link href="/vocab/pack" className="teacher-btn-primary mt-6 inline-block w-full text-center">
@@ -92,7 +92,7 @@ export function VocabDailyReviewClient() {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Loading…</p>
+        <p className="mt-10 text-ink/75">Loading…</p>
       </div>
     );
   }
@@ -126,7 +126,7 @@ export function VocabDailyReviewClient() {
               className="absolute inset-0 h-full w-full object-contain object-center p-4"
             />
           </div>
-          <p className="mt-3 text-center text-sm text-ink/55">What is this in Vietnamese?</p>
+          <p className="mt-3 text-center text-sm text-ink/75">What is this in Vietnamese?</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -146,7 +146,7 @@ export function VocabDailyReviewClient() {
           <p className="mt-3 text-center font-display text-xl text-ink" lang="vi">
             {word.vi}
           </p>
-          <p className="text-center text-sm text-ink/45">{word.en}</p>
+          <p className="text-center text-sm text-ink/75">{word.en}</p>
         </div>
       )}
     </div>

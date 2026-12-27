@@ -52,7 +52,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Sentence not found.</p>
+        <p className="mt-10 text-ink/75">Sentence not found.</p>
         <Link href="/sentences" className="teacher-btn-secondary mt-4 inline-block">
           Sentences map
         </Link>
@@ -65,7 +65,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
       <div className="studio-shell scene-wash">
         <BrandMark />
         <h1 className="mt-6 font-display text-2xl text-ink">Locked</h1>
-        <p className="mt-2 text-ink/60">Finish the previous sentence lesson first.</p>
+        <p className="mt-2 text-ink/75">Finish the previous sentence lesson first.</p>
         <Link href="/sentences" className="teacher-btn-secondary mt-4 inline-block">
           Sentences map
         </Link>
@@ -103,7 +103,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
       <div className="studio-shell scene-wash animate-riseIn">
         <BrandMark />
         <h1 className="mt-6 font-display text-3xl text-ink">Sentence done</h1>
-        <p className="mt-2 text-ink/60" lang="vi">
+        <p className="mt-2 text-ink/75" lang="vi">
           {sentence.vi}
         </p>
         <div className="mt-6 flex flex-col gap-2">
@@ -138,8 +138,8 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
           <h1 className="mt-1 font-display text-2xl text-ink" lang="vi">
             {sentence.vi}
           </h1>
-          {showEn ? <p className="mt-1 text-sm text-ink/55">{sentence.en}</p> : null}
-          <p className="mt-2 text-[11px] text-ink/40">
+          {showEn ? <p className="mt-1 text-sm text-ink/75">{sentence.en}</p> : null}
+          <p className="mt-2 text-xs text-ink/75">
             Southern VI · content {sentence.contentStatus.replace("_", " ")} · audio{" "}
             {sentence.audioMode === "tts_temporary" ? "TTS (temporary)" : "native"}
           </p>
@@ -179,7 +179,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
               {showEn ? "Hide EN" : "Show EN"}
             </button>
           </div>
-          <p className="mt-3 text-xs text-ink/45">{SENTENCES_PRONOUN_NOTE}</p>
+          <p className="mt-3 text-xs text-ink/75">{SENTENCES_PRONOUN_NOTE}</p>
           <button type="button" className="teacher-btn-primary mt-5 w-full" onClick={advanceStage}>
             Continue
           </button>
@@ -188,11 +188,11 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
 
       {stage === "words" ? (
         <section className="rounded-2xl bg-soft px-4 py-5">
-          <p className="text-sm text-ink/60">Tap a word. Multisyllable units stay together.</p>
+          <p className="text-sm text-ink/75">Tap a word. Multisyllable units stay together.</p>
           <div className="mt-4 flex flex-wrap gap-2" lang="vi">
             {sentence.words.map((w, i) =>
               w.kind === "punct" ? (
-                <span key={`${w.surface}-${i}`} className="text-ink/40">
+                <span key={`${w.surface}-${i}`} className="text-ink/75">
                   {w.surface}
                 </span>
               ) : (
@@ -201,7 +201,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
                   type="button"
                   className={`rounded-xl px-3 py-2 text-lg transition ${
                     selectedWord === w.surface
-                      ? "bg-coral text-white"
+                      ? "bg-coral-deep text-white"
                       : "bg-paper text-ink hover:bg-paper/80"
                   }`}
                   onClick={() => {
@@ -217,7 +217,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
           {selectedWord ? (
             <WordDetail surface={selectedWord} sentenceId={sentenceId} />
           ) : (
-            <p className="mt-4 text-sm text-ink/45">Select a word to see meaning / Top 100 link.</p>
+            <p className="mt-4 text-sm text-ink/75">Select a word to see meaning / Top 100 link.</p>
           )}
           <button type="button" className="teacher-btn-primary mt-5 w-full" onClick={advanceStage}>
             Continue
@@ -227,7 +227,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
 
       {stage === "danh-van" ? (
         <section className="rounded-2xl bg-soft px-4 py-5">
-          <p className="text-sm text-ink/60">
+          <p className="text-sm text-ink/75">
             Reuse Đánh Vần — play each content word slowly. Authored letter sequences stay in the
             Đánh Vần path (never invented here).
           </p>
@@ -247,7 +247,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
                 </li>
               ))}
           </ul>
-          <Link href="/danh-van" className="mt-3 inline-block text-sm font-medium text-coral underline-offset-2 hover:underline">
+          <Link href="/danh-van" className="mt-3 inline-block text-sm font-medium text-coral-ink underline-offset-2 hover:underline">
             Open Đánh Vần hub
           </Link>
           <button type="button" className="teacher-btn-primary mt-5 w-full" onClick={advanceStage}>
@@ -258,7 +258,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
 
       {stage === "speak" ? (
         <section className="rounded-2xl bg-soft px-4 py-5">
-          <p className="mb-3 text-sm text-ink/60">
+          <p className="mb-3 text-sm text-ink/75">
             Local compare — honest feedback, no invented tone scores.
           </p>
           <SpeakCompareAssess
@@ -275,7 +275,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
 
       {stage === "apply" ? (
         <section className="rounded-2xl bg-soft px-4 py-5">
-          <p className="text-sm text-ink/60">What does this mean?</p>
+          <p className="text-sm text-ink/75">What does this mean?</p>
           <p className="mt-2 font-display text-xl text-ink" lang="vi">
             {sentence.vi}
           </p>
@@ -301,7 +301,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
             ))}
           </div>
           {applyHint ? (
-            <p className="mt-3 text-sm text-ink/65" role="status">
+            <p className="mt-3 text-sm text-ink/75" role="status">
               {applyHint}
             </p>
           ) : null}
@@ -320,19 +320,19 @@ function WordDetail({ surface, sentenceId }: { surface: string; sentenceId: stri
       : undefined;
 
   return (
-    <div className="mt-4 rounded-xl bg-paper px-3 py-3 text-sm text-ink/70">
+    <div className="mt-4 rounded-xl bg-paper px-3 py-3 text-sm text-ink/75">
       <p className="font-display text-xl text-ink" lang="vi">
         {surface}
       </p>
       {pack ? (
         <p className="mt-1">
           Top 100: <span className="font-medium text-ink">{pack.en}</span>{" "}
-          <Link href="/vocab/pack" className="text-coral underline-offset-2 hover:underline">
+          <Link href="/vocab/pack" className="text-coral-ink underline-offset-2 hover:underline">
             ({pack.id})
           </Link>
         </p>
       ) : (
-        <p className="mt-1 text-ink/50">Not in First 100 — gloss pending native review.</p>
+        <p className="mt-1 text-ink/75">Not in First 100 — gloss pending native review.</p>
       )}
     </div>
   );

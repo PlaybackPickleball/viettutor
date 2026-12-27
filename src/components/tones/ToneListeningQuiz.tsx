@@ -80,13 +80,13 @@ export function ToneListeningQuiz({ dialect, onComplete }: Props) {
             <span className="font-hand text-2xl" lang="vi">
               {opt.label}
             </span>
-            <span className="mt-0.5 block text-xs text-ink/45">{opt.glossEn}</span>
+            <span className="mt-0.5 block text-xs text-ink/75">{opt.glossEn}</span>
           </button>
         ))}
       </div>
       {feedback ? (
         <>
-          <p className="text-sm text-ink/70">{feedback}</p>
+          <p className="text-sm text-ink/75">{feedback}</p>
           <button
             type="button"
             className="teacher-btn-primary w-full"

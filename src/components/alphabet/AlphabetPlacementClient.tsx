@@ -50,17 +50,17 @@ export function AlphabetPlacementClient() {
         <BrandMark href="/alphabet" />
         <p className="quiet-label mt-4">Check complete</p>
         <h1 className="mt-1 font-display text-3xl text-ink">Here’s a sensible start</h1>
-        <p className="mt-3 text-ink/65">{result.noteEn}</p>
+        <p className="mt-3 text-ink/75">{result.noteEn}</p>
         <p className="mt-4 font-display text-xl text-ink">
           Start at group {startGroup.order} · {startGroup.titleEn}
         </p>
         {result.familiarGroupIds.length > 0 ? (
-          <p className="mt-2 text-sm text-ink/55">
+          <p className="mt-2 text-sm text-ink/75">
             Familiar for written/listening (review anytime):{" "}
             {result.familiarGroupIds.join(", ")}
           </p>
         ) : (
-          <p className="mt-2 text-sm text-ink/55">We’ll begin at group 1 — no rush.</p>
+          <p className="mt-2 text-sm text-ink/75">We’ll begin at group 1 — no rush.</p>
         )}
         <Link
           href={`/alphabet/g/${startGroup.id}`}
@@ -79,7 +79,7 @@ export function AlphabetPlacementClient() {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-10 text-ink/50">No questions.</p>
+        <p className="mt-10 text-ink/75">No questions.</p>
       </div>
     );
   }
@@ -91,13 +91,13 @@ export function AlphabetPlacementClient() {
           <BrandMark href="/alphabet" />
           <p className="quiet-label mt-3">Check what you know</p>
           <h1 className="mt-1 font-display text-2xl text-ink">Written + listening</h1>
-          <p className="mt-1 text-sm text-ink/55">
+          <p className="mt-1 text-sm text-ink/75">
             No mic · ~2 min · does not measure speaking
           </p>
         </div>
         <Link
           href="/alphabet"
-          className="shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-ink/70 ring-1 ring-[#e8d9c8]"
+          className="shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-ink/75 ring-1 ring-[#e8d9c8]"
         >
           Exit
         </Link>
@@ -111,7 +111,7 @@ export function AlphabetPlacementClient() {
       </div>
 
       <section className="ami-card px-4 py-5">
-        <p className="text-xs text-ink/45">
+        <p className="text-xs text-ink/75">
           Question {index + 1} of {total}
         </p>
         <p className="mt-2 text-ink/80">{q.promptEn}</p>

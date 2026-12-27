@@ -74,7 +74,7 @@ export function DashboardClient() {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark size="lg" href={undefined} />
-        <p className="mt-10 text-ink/60" role="alert">
+        <p className="mt-10 text-ink/75" role="alert">
           {loadError}
         </p>
         <button
@@ -101,7 +101,7 @@ export function DashboardClient() {
     return (
       <div className="studio-shell scene-wash" role="status" aria-live="polite">
         <BrandMark size="lg" href={undefined} />
-        <p className="mt-10 text-ink/50">Loading your place…</p>
+        <p className="mt-10 text-ink/75">Loading your place…</p>
       </div>
     );
   }
@@ -127,18 +127,18 @@ export function DashboardClient() {
             {ENGLISH_COURSE_ENABLED ? (
               <Link
                 href="/welcome"
-                className="shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-ink/70 ring-1 ring-[#e8d9c8] transition hover:bg-paper"
+                className="shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-ink/75 ring-1 ring-[#e8d9c8] transition hover:bg-paper"
                 aria-label="Switch course"
               >
                 Switch course
-                <span className="mt-0.5 block text-[10px] font-normal text-ink/45" lang="vi">
+                <span className="mt-0.5 block text-xs font-normal text-ink/75" lang="vi">
                   Đổi khóa học
                 </span>
               </Link>
             ) : null}
           </div>
           <p className="mt-6 font-display text-3xl text-ink">ẤMi Viet</p>
-          <p className="mt-1 text-ink/55">Southern Vietnamese · cream & coral</p>
+          <p className="mt-1 text-ink/75">Southern Vietnamese · cream & coral</p>
         </div>
       </header>
 
@@ -148,7 +148,7 @@ export function DashboardClient() {
             First visit
           </p>
           <p className="mt-1 font-display text-2xl text-ink">How do you know Vietnamese?</p>
-          <p className="mt-2 text-sm text-ink/60">
+          <p className="mt-2 text-sm text-ink/75">
             Adults who understand family chat but freeze on reading — start with messages. Brand-new
             readers start with letters. Café is a quick optional preview.
           </p>
@@ -168,11 +168,11 @@ export function DashboardClient() {
             onClick={() => choosePath("brand_new")}
           >
             <span className="block font-display text-lg text-ink">I’m brand new</span>
-            <span className="mt-1 block text-sm font-normal text-ink/55">Start Alphabet · letters first</span>
+            <span className="mt-1 block text-sm font-normal text-ink/75">Start Alphabet · letters first</span>
           </button>
           <Link
             href="/learn/u1-l01"
-            className="mt-4 block text-center text-sm font-medium text-coral underline"
+            className="mt-4 block text-center text-sm font-medium text-coral-ink underline"
           >
             Optional · Saigon café Xin chào preview
           </Link>
@@ -183,14 +183,14 @@ export function DashboardClient() {
             {primary.courseLabel}
           </p>
           <p className="mt-1 font-display text-2xl text-ink">{primary.lessonTitle}</p>
-          <p className="mt-1 text-sm text-ink/65">
+          <p className="mt-1 text-sm text-ink/75">
             {primary.progressLabel}
             {primary.durationMin > 0 ? (
-              <span className="text-ink/45"> · ~{primary.durationMin} min</span>
+              <span className="text-ink/75"> · ~{primary.durationMin} min</span>
             ) : null}
           </p>
           <div className="mt-4">
-            <div className="mb-1 flex justify-between text-sm text-ink/55">
+            <div className="mb-1 flex justify-between text-sm text-ink/75">
               <span>{primary.ctaKind === "resume" ? "In progress" : "Ready"}</span>
               <span>{primary.progressPct}%</span>
             </div>
@@ -206,31 +206,31 @@ export function DashboardClient() {
             {primary.ctaLabel}
           </Link>
           {primary.track === "family_inbox" ? (
-            <p className="mt-3 text-xs text-ink/45">
+            <p className="mt-3 text-xs text-ink/75">
               Brand-new to letters?{" "}
-              <Link href="/alphabet" className="font-medium text-ink/70 underline">
+              <Link href="/alphabet" className="font-medium text-ink/75 underline">
                 Start Alphabet
               </Link>
               {" · "}
-              <Link href="/learn/u1-l01" className="font-medium text-ink/70 underline">
+              <Link href="/learn/u1-l01" className="font-medium text-ink/75 underline">
                 Café preview
               </Link>
             </p>
           ) : primary.track !== "alphabet" ? (
-            <p className="mt-3 text-xs text-ink/45">
+            <p className="mt-3 text-xs text-ink/75">
               Family messages:{" "}
-              <Link href="/family-inbox" className="font-medium text-ink/70 underline">
+              <Link href="/family-inbox" className="font-medium text-ink/75 underline">
                 Tin nhắn gia đình
               </Link>
               {" · "}
-              <Link href="/alphabet" className="font-medium text-ink/70 underline">
+              <Link href="/alphabet" className="font-medium text-ink/75 underline">
                 Alphabet
               </Link>
             </p>
           ) : (
-            <p className="mt-3 text-xs text-ink/45">
+            <p className="mt-3 text-xs text-ink/75">
               Ready for family chat?{" "}
-              <Link href="/family-inbox" className="font-medium text-ink/70 underline">
+              <Link href="/family-inbox" className="font-medium text-ink/75 underline">
                 Family Inbox
               </Link>
             </p>
@@ -269,7 +269,7 @@ export function DashboardClient() {
           </div>
         </section>
       ) : (
-        <p className="mt-4 text-center text-sm text-ink/45">
+        <p className="mt-4 text-center text-sm text-ink/75">
           Practice is clear — nothing due for spaced review right now.
         </p>
       )}
@@ -281,7 +281,7 @@ export function DashboardClient() {
           </p>
           <p className="mt-1 font-display text-xl text-ink">One clear next step</p>
           {journeyBlocks.length === 1 ? (
-            <p className="mt-1 text-sm text-ink/55">{journeyBlocks[0]!.blurb}</p>
+            <p className="mt-1 text-sm text-ink/75">{journeyBlocks[0]!.blurb}</p>
           ) : (
             <ol className="mt-4 space-y-2">
               {journeyBlocks.map((block) => (
@@ -292,9 +292,9 @@ export function DashboardClient() {
                   >
                     <span>
                       <span className="font-medium text-ink">{block.titleEn}</span>
-                      <span className="mt-0.5 block text-[11px] text-ink/45">{block.blurb}</span>
+                      <span className="mt-0.5 block text-xs text-ink/75">{block.blurb}</span>
                     </span>
-                    <span className="shrink-0 text-[11px] text-coral">~{block.durationMin}m</span>
+                    <span className="shrink-0 text-xs text-coral-ink">~{block.durationMin}m</span>
                   </Link>
                 </li>
               ))}
@@ -312,7 +312,7 @@ export function DashboardClient() {
       <section className="mt-6 ami-card px-4 py-4">
         <p className="quiet-label">Path</p>
         <p className="mt-1 font-display text-lg text-ink">Full curriculum</p>
-        <p className="mt-1 text-sm text-ink/55">
+        <p className="mt-1 text-sm text-ink/75">
           Guided course on Learn · Đánh Vần · Build syllables as its own world.
         </p>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -325,7 +325,7 @@ export function DashboardClient() {
         </div>
       </section>
 
-      <section className="border-t border-[#e0d0bc] pt-6 text-sm text-ink/45">
+      <section className="border-t border-[#e0d0bc] pt-6 text-sm text-ink/75">
         <p>Streak, XP, and settings live on Profile.</p>
         <p className="mt-3">
           <Link href="/profile" className="font-medium text-ink underline">

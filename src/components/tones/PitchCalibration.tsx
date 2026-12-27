@@ -80,7 +80,7 @@ export function PitchCalibration({ dialect, baselineHz, onDone, onSkip }: Props)
       <header>
         <p className="quiet-label">Chapter 2</p>
         <h1 className="mt-1 font-display text-3xl text-ink">Your natural speaking pitch</h1>
-        <p className="mt-3 text-sm leading-relaxed text-ink/70">
+        <p className="mt-3 text-sm leading-relaxed text-ink/75">
           Everyone has a different voice. Some people naturally speak higher; others lower. You do{" "}
           <strong className="font-semibold text-ink">not</strong> need to match the teacher’s exact
           pitch. Vietnamese tones are about how your voice{" "}
@@ -97,7 +97,7 @@ export function PitchCalibration({ dialect, baselineHz, onDone, onSkip }: Props)
           { path: "M 72 58 H 92", color: "#457b9d", label: "Speaker C · ma" },
         ]}
       />
-      <p className="text-sm text-ink/60">
+      <p className="text-sm text-ink/75">
         These three level tones sit at different absolute pitches — all can be ngang (“ma”). Relative
         shape matters more than matching a fixed frequency.
       </p>
@@ -109,7 +109,7 @@ export function PitchCalibration({ dialect, baselineHz, onDone, onSkip }: Props)
 
       <section className="ami-card space-y-3 px-4 py-4">
         <p className="quiet-label">Optional calibration</p>
-        <p className="text-sm text-ink/65">
+        <p className="text-sm text-ink/75">
           Say “ma” three times in a comfortable speaking voice. We’ll estimate your baseline from
           voiced parts of the recording — never a fixed target frequency.
         </p>
@@ -125,7 +125,7 @@ export function PitchCalibration({ dialect, baselineHz, onDone, onSkip }: Props)
         >
           {recording ? "Listening…" : takes.length >= 3 ? "Three takes ready" : "Record “ma”"}
         </button>
-        {status ? <p className="text-sm text-ink/60">{status}</p> : null}
+        {status ? <p className="text-sm text-ink/75">{status}</p> : null}
       </section>
 
       <div className="flex flex-col gap-2">

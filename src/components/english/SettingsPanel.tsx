@@ -89,7 +89,7 @@ export function SettingsPanel() {
       </section>
       <section className="mt-8 space-y-3">
         <h2 className="en-instruction">{ENGLISH_COURSE_ENABLED ? "Sound effects / Hiệu ứng âm thanh" : "Sound effects"}</h2>
-        <p className="text-sm text-ink/65">
+        <p className="text-sm text-ink/75">
           Short correct / retry cues after you check an answer. Turning this off does not mute lesson audio or Má’s voice.
         </p>
         <button type="button" className={sfxOn ? primaryBtn : secondaryBtn} onClick={() => applySfx(true)}>

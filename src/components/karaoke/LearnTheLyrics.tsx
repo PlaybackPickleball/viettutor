@@ -104,7 +104,7 @@ export function LearnTheLyrics({ song, onReturnToSing }: Props) {
   }
 
   if (!line) {
-    return <p className="mt-6 text-ink/50">No lyric lines for this song.</p>;
+    return <p className="mt-6 text-ink/75">No lyric lines for this song.</p>;
   }
 
   const done = progress?.completedLineIds.includes(line.id) ?? false;
@@ -112,7 +112,7 @@ export function LearnTheLyrics({ song, onReturnToSing }: Props) {
   return (
     <div className="mt-4 animate-riseIn">
       <div className="ami-card px-4 py-4">
-        <div className="mb-1 flex justify-between text-sm text-ink/60">
+        <div className="mb-1 flex justify-between text-sm text-ink/75">
           <span>Learn the Lyrics</span>
           <span>
             {index + 1}/{lines.length} · {mastery.pct}%
@@ -124,7 +124,7 @@ export function LearnTheLyrics({ song, onReturnToSing }: Props) {
             style={{ width: `${mastery.pct}%` }}
           />
         </div>
-        <p className="mt-2 text-xs text-ink/45">
+        <p className="mt-2 text-xs text-ink/75">
           {mastery.completed} sentences done · {mastery.spoken} spoken · {mastery.vocabSaved} words
           saved
         </p>
@@ -144,7 +144,7 @@ export function LearnTheLyrics({ song, onReturnToSing }: Props) {
                 type="button"
                 onClick={() => setSelected(tok)}
                 className={`mx-0.5 inline rounded-lg px-1 py-0.5 transition ${
-                  on ? "bg-coral text-paper" : "hover:bg-amber/20"
+                  on ? "bg-coral-deep text-paper" : "hover:bg-amber/20"
                 }`}
                 lang="vi"
               >
@@ -153,8 +153,8 @@ export function LearnTheLyrics({ song, onReturnToSing }: Props) {
             );
           })}
         </p>
-        <p className="mt-4 text-base text-ink/65">{line.translationEn || "—"}</p>
-        <p className="mt-2 text-[11px] text-ink/35">
+        <p className="mt-4 text-base text-ink/75">{line.translationEn || "—"}</p>
+        <p className="mt-2 text-xs text-ink/75">
           Real lyric line from the song — tap a word for meaning, tone, and Đánh Vần.
         </p>
       </div>
@@ -201,7 +201,7 @@ export function LearnTheLyrics({ song, onReturnToSing }: Props) {
 
       <div className="ami-card mt-4 px-4 py-4">
         <p className="quiet-label">Speak the sentence</p>
-        <p className="mt-1 text-xs text-ink/45">
+        <p className="mt-1 text-xs text-ink/75">
           Record and compare to the teacher model. No invented scores.
         </p>
         <LocalMicRecorder

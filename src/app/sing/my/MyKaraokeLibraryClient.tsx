@@ -35,13 +35,13 @@ export function MyKaraokeLibraryClient() {
     <div className="studio-shell scene-wash animate-riseIn">
       <div className="flex items-start justify-between gap-3">
         <BrandMark />
-        <Link href="/sing" className="text-sm text-ink/45 underline-offset-2 hover:underline">
+        <Link href="/sing" className="text-sm text-ink/75 underline-offset-2 hover:underline">
           Karaoke library
         </Link>
       </div>
 
       <h1 className="mt-6 font-display text-3xl text-ink">My Karaoke</h1>
-      <p className="mt-2 text-sm leading-relaxed text-ink/60">
+      <p className="mt-2 text-sm leading-relaxed text-ink/75">
         Turn your own Vietnamese audio and lyrics into a private sing-along with English under the
         lines and spoken word practice. Everything stays on this device — no upload, no public
         library.
@@ -52,7 +52,7 @@ export function MyKaraokeLibraryClient() {
       </Link>
 
       {songs.length === 0 ? (
-        <p className="ami-card mt-6 px-4 py-5 text-sm text-ink/55">
+        <p className="ami-card mt-6 px-4 py-5 text-sm text-ink/75">
           No private songs yet. Import audio you have permission to use, paste lyrics, then sync by
           tapping Next Line while the song plays.
         </p>
@@ -68,14 +68,14 @@ export function MyKaraokeLibraryClient() {
                 <p className="mt-1 font-display text-xl text-ink" lang="vi">
                   {s.title}
                 </p>
-                <p className="mt-1 text-xs text-ink/45">
+                <p className="mt-1 text-xs text-ink/75">
                   {s.lines.length} lines
                   {s.durationSec ? ` · ${Math.round(s.durationSec)}s` : ""}
                 </p>
               </Link>
               <button
                 type="button"
-                className="mt-3 text-sm text-coral underline-offset-2 hover:underline"
+                className="mt-3 text-sm text-coral-ink underline-offset-2 hover:underline"
                 disabled={busyId === s.id}
                 onClick={() => void onDelete(s.id)}
               >

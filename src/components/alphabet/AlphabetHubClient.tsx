@@ -24,7 +24,7 @@ export function AlphabetHubClient() {
     return (
       <div className="studio-shell scene-wash" role="status">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Loading alphabet…</p>
+        <p className="mt-10 text-ink/75">Loading alphabet…</p>
       </div>
     );
   }
@@ -40,7 +40,7 @@ export function AlphabetHubClient() {
         <BrandMark />
         <p className="quiet-label mt-3">First structured Vietnamese unit</p>
         <h1 className="mt-1 font-display text-3xl text-ink">Bảng chữ cái · Alphabet</h1>
-        <p className="mt-2 text-ink/60">
+        <p className="mt-2 text-ink/75">
           Seven short groups · Southern first · ~{groups[0]?.durationMin ?? 3} min each
         </p>
       </header>
@@ -50,7 +50,7 @@ export function AlphabetHubClient() {
           Your place
         </p>
         <p className="mt-1 font-display text-xl text-ink">{cont.titleEn}</p>
-        <p className="mt-1 text-sm text-ink/55">
+        <p className="mt-1 text-sm text-ink/75">
           {prog.completed}/{prog.total} groups done
           {state.placement ? " · placement saved (written/listening only)" : ""}
         </p>
@@ -72,7 +72,7 @@ export function AlphabetHubClient() {
       <section className="ami-card mt-4 px-4 py-4">
         <p className="quiet-label">Reference</p>
         <p className="mt-1 font-display text-lg text-ink">29-letter chart</p>
-        <p className="mt-1 text-sm text-ink/55">
+        <p className="mt-1 text-sm text-ink/75">
           All 29 letters with the letter name and the đánh vần sound. Chart is not the lesson UI.
         </p>
         <Link href="/alphabet/chart" className="teacher-btn-secondary mt-3 w-full text-center">
@@ -88,16 +88,16 @@ export function AlphabetHubClient() {
         <section className="mt-4 px-1">
           <Link
             href="/alphabet/placement"
-            className="block text-sm font-medium text-ink/70 underline"
+            className="block text-sm font-medium text-ink/75 underline"
           >
             Already speak some Vietnamese? Check what you know
           </Link>
-          <p className="mt-1 text-xs text-ink/45">
+          <p className="mt-1 text-xs text-ink/75">
             Short written/listening check · no mic · does not claim speaking mastery
           </p>
         </section>
       ) : (
-        <p className="mt-4 text-sm text-ink/55">{state.placement.noteEn}</p>
+        <p className="mt-4 text-sm text-ink/75">{state.placement.noteEn}</p>
       )}
 
       <ol className="mt-8 space-y-3">
@@ -117,22 +117,22 @@ export function AlphabetHubClient() {
                   <p className="font-display text-lg text-ink">
                     {g.order}. {g.titleEn}
                     {g.polished ? (
-                      <span className="ml-2 text-[10px] font-sans font-medium text-coral">
+                      <span className="ml-2 text-xs font-sans font-medium text-coral-ink">
                         Pilot polish
                       </span>
                     ) : (
-                      <span className="ml-2 text-[10px] font-sans text-ink/40">Pattern</span>
+                      <span className="ml-2 text-xs font-sans text-ink/75">Pattern</span>
                     )}
                   </p>
-                  <p className="text-xs text-ink/50" lang="vi">
+                  <p className="text-xs text-ink/75" lang="vi">
                     {g.titleVi} · {g.letters.join(" ")}
                   </p>
-                  <p className="mt-1 text-sm text-ink/60">{g.focusEn}</p>
+                  <p className="mt-1 text-sm text-ink/75">{g.focusEn}</p>
                   {familiar.has(g.id) && !done ? (
-                    <p className="mt-1 text-xs text-ink/45">Familiar from check · review anytime</p>
+                    <p className="mt-1 text-xs text-ink/75">Familiar from check · review anytime</p>
                   ) : null}
                 </div>
-                <span className="shrink-0 text-[11px] text-ink/45">
+                <span className="shrink-0 text-xs text-ink/75">
                   {done ? "Done" : reviewable ? "Review" : unlocked ? "Open" : "Soon"}
                 </span>
               </div>
@@ -146,13 +146,13 @@ export function AlphabetHubClient() {
                   </Link>
                   <Link
                     href={`/alphabet/practice/${g.id}`}
-                    className="mt-2 block text-center text-sm text-ink/60 underline"
+                    className="mt-2 block text-center text-sm text-ink/75 underline"
                   >
                     Optional name and sound practice
                   </Link>
                 </>
               ) : (
-                <p className="mt-2 text-xs text-ink/40">Finish the previous group to unlock.</p>
+                <p className="mt-2 text-xs text-ink/75">Finish the previous group to unlock.</p>
               )}
             </li>
           );
@@ -162,7 +162,7 @@ export function AlphabetHubClient() {
       <section className="mt-8 border-t border-[#e0d0bc] pt-6">
         <p className="quiet-label">Optional preview</p>
         <p className="mt-1 font-display text-lg text-ink">Try a lesson · Saigon café</p>
-        <p className="mt-1 text-sm text-ink/55">
+        <p className="mt-1 text-sm text-ink/75">
           Xin chào greeting stays available — Alphabet is the structured start; café is a preview.
         </p>
         <Link href="/learn/u1-l01" className="teacher-btn-secondary mt-3 w-full text-center">

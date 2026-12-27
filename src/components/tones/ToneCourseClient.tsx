@@ -86,7 +86,7 @@ export function ToneCourseClient() {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Loading tones…</p>
+        <p className="mt-10 text-ink/75">Loading tones…</p>
       </div>
     );
   }
@@ -119,10 +119,10 @@ export function ToneCourseClient() {
     <div className="studio-shell scene-wash animate-riseIn">
       <header className="mb-4">
         <div className="flex items-center justify-between gap-2">
-          <Link href="/learn" className="text-sm text-ink/45 hover:text-ink">
+          <Link href="/learn" className="text-sm text-ink/75 hover:text-ink">
             ← Learn
           </Link>
-          <p className="text-xs font-semibold text-ink/45">
+          <p className="text-xs font-semibold text-ink/75">
             Chapter {chMeta.order} of {TONE_CHAPTERS.length}
           </p>
         </div>
@@ -172,7 +172,7 @@ export function ToneCourseClient() {
               <span className="capitalize" style={{ color: card.accentStroke }}>
                 {card.nameVi}
               </span>
-              <span className="text-ink/70">
+              <span className="text-ink/75">
                 {" "}
                 ({card.id === "ngang" ? "—" : card.markChar}) –{" "}
                 {card.nameEn.charAt(0).toUpperCase() + card.nameEn.slice(1)}
@@ -184,7 +184,7 @@ export function ToneCourseClient() {
             <p className="font-hand text-5xl text-ink" lang="vi">
               {card.written}
             </p>
-            <p className="mt-1 text-sm text-ink/55">{card.meaningEn}</p>
+            <p className="mt-1 text-sm text-ink/75">{card.meaningEn}</p>
             <p className="mt-2 text-sm leading-relaxed text-ink/75">{card.teachEn}</p>
           </div>
 
@@ -207,7 +207,7 @@ export function ToneCourseClient() {
             empty={card.id === "ngang"}
           />
 
-          <p className="text-xs text-ink/50">
+          <p className="text-xs text-ink/75">
             {dialect === "southern" ? card.southernNoteEn : card.northernNoteEn}
           </p>
 
@@ -244,7 +244,7 @@ export function ToneCourseClient() {
           <header>
             <p className="quiet-label">Chapter 4</p>
             <h1 className="mt-1 font-display text-3xl text-ink">Southern & Northern</h1>
-            <p className="mt-2 text-sm leading-relaxed text-ink/70">
+            <p className="mt-2 text-sm leading-relaxed text-ink/75">
               Vietnamese has six written tone categories, but some regional accents merge hỏi and
               ngã in speech. We never penalize a valid regional pronunciation — and we do not require
               you to tell hỏi and ngã apart by ear when your selected speaker merges them.
@@ -263,7 +263,7 @@ export function ToneCourseClient() {
                   key={id}
                   type="button"
                   className={`flex-1 rounded-2xl px-3 py-2 text-sm font-semibold ${
-                    dialect === id ? "bg-coral text-white" : "bg-soft text-ink/60"
+                    dialect === id ? "bg-coral-deep text-white" : "bg-soft text-ink/75"
                   }`}
                   onClick={() => setDialect(id)}
                 >
@@ -286,7 +286,7 @@ export function ToneCourseClient() {
                     showNaturalPitch={false}
                     curves={[{ path: pitchPathFor(c, dialect), color: c.accentStroke }]}
                   />
-                  <p className="mt-1 text-[11px] text-ink/55">
+                  <p className="mt-1 text-xs text-ink/75">
                     {dialect === "southern" ? c.southernNoteEn : c.northernNoteEn}
                   </p>
                 </div>
@@ -308,7 +308,7 @@ export function ToneCourseClient() {
           <header>
             <p className="quiet-label">Chapter 5</p>
             <h1 className="mt-1 font-display text-3xl text-ink">Tone marks vs vowel marks</h1>
-            <p className="mt-2 text-sm text-ink/70">
+            <p className="mt-2 text-sm text-ink/75">
               Tone marks change the tone. Vowel diacritics are part of the vowel and change its sound.
               They can appear together on the same letter.
             </p>
@@ -316,7 +316,7 @@ export function ToneCourseClient() {
 
           <section className="ami-card px-4 py-4">
             <p className="quiet-label">Vowel diacritics</p>
-            <p className="mt-1 text-xs text-ink/50">These change the vowel sound — not the tone.</p>
+            <p className="mt-1 text-xs text-ink/75">These change the vowel sound — not the tone.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {VOWEL_DIACRITICS.map((v) => (
                 <span
@@ -335,7 +335,7 @@ export function ToneCourseClient() {
 
           <section className="ami-card px-4 py-4">
             <p className="quiet-label">Combined diacritics</p>
-            <p className="mt-1 text-xs text-ink/50">
+            <p className="mt-1 text-xs text-ink/75">
               Vowel mark + tone mark on one letter — still only one tone per syllable.
             </p>
             <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -344,10 +344,10 @@ export function ToneCourseClient() {
                   key={c.letter}
                   className="flex flex-col items-center gap-1.5 rounded-2xl bg-soft/80 px-2 py-3"
                 >
-                  <span className="font-hand text-3xl text-coral" lang="vi">
+                  <span className="font-hand text-3xl text-coral-ink" lang="vi">
                     {c.letter}
                   </span>
-                  <span className="text-center text-[10px] leading-tight text-ink/45">{c.glossEn}</span>
+                  <span className="text-center text-xs leading-tight text-ink/75">{c.glossEn}</span>
                   <ListenControls text={c.letter} compact />
                 </div>
               ))}
@@ -367,15 +367,15 @@ export function ToneCourseClient() {
                       {s}
                     </span>
                     {i < chain.steps.length - 1 ? (
-                      <span className="text-ink/35">→</span>
+                      <span className="text-ink/75">→</span>
                     ) : null}
                   </span>
                 ))}
-                <span className="w-full text-xs text-ink/50">{chain.noteEn}</span>
+                <span className="w-full text-xs text-ink/75">{chain.noteEn}</span>
               </li>
             ))}
           </ul>
-          <ul className="space-y-1 text-sm text-ink/65">
+          <ul className="space-y-1 text-sm text-ink/75">
             {DIACRITIC_RULES.map((r) => (
               <li key={r}>· {r}</li>
             ))}
@@ -395,7 +395,7 @@ export function ToneCourseClient() {
           <header>
             <p className="quiet-label">Chapter 6</p>
             <h1 className="mt-1 font-display text-3xl text-ink">Practice & mastery</h1>
-            <p className="mt-1 text-sm text-ink/55">
+            <p className="mt-1 text-sm text-ink/75">
               {mastered} / 6 tones mastered ·{" "}
               {state.masteryTest.passed ? "Final quiz passed" : "Final quiz unlocked"}
             </p>
@@ -434,13 +434,13 @@ export function ToneCourseClient() {
               </Link>
               <Link
                 href={continueToneHref(state)}
-                className="block text-center text-sm text-ink/45 underline-offset-2 hover:underline"
+                className="block text-center text-sm text-ink/75 underline-offset-2 hover:underline"
               >
                 Continue individual tone lessons
               </Link>
               <Link
                 href="/danh-van"
-                className="block text-center text-sm text-ink/45 underline-offset-2 hover:underline"
+                className="block text-center text-sm text-ink/75 underline-offset-2 hover:underline"
               >
                 Next unit · Đánh Vần
               </Link>
@@ -493,7 +493,7 @@ export function ToneCourseClient() {
                       showNaturalPitch={false}
                       curves={[{ path: pitchPathFor(c, dialect), color: c.accentStroke }]}
                     />
-                    <span className="text-xs text-ink/45">{c.written}</span>
+                    <span className="text-xs text-ink/75">{c.written}</span>
                   </button>
                 ))}
               </div>
@@ -506,7 +506,7 @@ export function ToneCourseClient() {
                   Back to practice
                 </button>
               ) : null}
-              {graphNote ? <p className="text-sm text-ink/70">{graphNote}</p> : null}
+              {graphNote ? <p className="text-sm text-ink/75">{graphNote}</p> : null}
             </section>
           ) : null}
 
@@ -549,7 +549,7 @@ export function ToneCourseClient() {
           ) : null}
 
           {!allTonesMastered(state) ? (
-            <p className="text-center text-xs text-ink/45">
+            <p className="text-center text-xs text-ink/75">
               Tip: finish each tone’s lesson quiz (≥80%) for mastery badges.
             </p>
           ) : null}

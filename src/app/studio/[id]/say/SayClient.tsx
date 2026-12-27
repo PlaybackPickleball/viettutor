@@ -118,9 +118,9 @@ export function SayClient({ letter }: { letter: LetterLesson }) {
         <p className="font-hand text-7xl font-medium text-ink" lang="vi">
           {letter.grapheme}
         </p>
-        <p className="mt-2 text-sm text-ink/50">{letter.soundHint}</p>
+        <p className="mt-2 text-sm text-ink/75">{letter.soundHint}</p>
         <div className="mt-6 w-full">
-          <div className="mb-2 flex justify-between text-xs text-ink/45">
+          <div className="mb-2 flex justify-between text-xs text-ink/75">
             <span>Set progress</span>
             <span>
               {Math.min(completedCount, SAY_TARGET_REPS)}/{SAY_TARGET_REPS}
@@ -170,7 +170,7 @@ export function SayClient({ letter }: { letter: LetterLesson }) {
           <AverageReportCard report={report} />
         </div>
       ) : (
-        <p className="mt-6 text-center text-sm text-ink/50">
+        <p className="mt-6 text-center text-sm text-ink/75">
           Finish all {SAY_TARGET_REPS} compare cycles to unlock Write.
         </p>
       )}

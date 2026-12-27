@@ -62,7 +62,7 @@ export function BilingualKaraokeStage({
       ref={scrollerRef}
       className="ami-card max-h-[min(52vh,28rem)] overflow-y-auto scroll-smooth px-3 py-4"
     >
-      <p className="mb-3 text-center text-[11px] text-ink/40">
+      <p className="mb-3 text-center text-xs text-ink/75">
         {tapHint}
       </p>
       <ul className="space-y-6">
@@ -113,8 +113,8 @@ export function BilingualKaraokeStage({
                             {showGloss && distinctGlosses && tok.contextualEnglish ? (
                               <button
                                 type="button"
-                                className={`mt-0.5 max-w-[6.5rem] whitespace-normal break-words px-0.5 text-center text-[11px] leading-tight ${
-                                  selected ? "text-coral" : "text-ink/45"
+                                className={`mt-0.5 max-w-[6.5rem] whitespace-normal break-words px-0.5 text-center text-xs leading-tight ${
+                                  selected ? "text-coral-ink" : "text-ink/75"
                                 }`}
                                 onClick={() => onTapToken(tok)}
                               >
@@ -127,8 +127,8 @@ export function BilingualKaraokeStage({
                       {showGloss && !distinctGlosses && g.textEn ? (
                         <button
                           type="button"
-                          className={`mt-0.5 w-full whitespace-normal break-words px-0.5 text-center text-[11px] leading-tight ${
-                            selected ? "text-coral" : "text-ink/45"
+                          className={`mt-0.5 w-full whitespace-normal break-words px-0.5 text-center text-xs leading-tight ${
+                            selected ? "text-coral-ink" : "text-ink/75"
                           }`}
                           onClick={() => onTapToken(first)}
                         >
@@ -136,7 +136,7 @@ export function BilingualKaraokeStage({
                         </button>
                       ) : null}
                       {speaking ? (
-                        <span className="mt-0.5 text-[10px] font-medium text-coral">AI…</span>
+                        <span className="mt-0.5 text-xs font-medium text-coral-ink">AI…</span>
                       ) : null}
                     </span>
                   );
@@ -145,14 +145,14 @@ export function BilingualKaraokeStage({
               {showLineTranslation && line.translationEn ? (
                 <p
                   className={`mt-2 text-center text-base leading-snug ${
-                    isActive ? "text-ink/70" : "text-ink/40"
+                    isActive ? "text-ink/75" : "text-ink/75"
                   }`}
                 >
                   {line.translationEn}
                 </p>
               ) : null}
               {showLineTranslation && machineTranslated && line.translationEn ? (
-                <p className="mt-1 text-center text-[10px] uppercase tracking-wide text-ink/35">
+                <p className="mt-1 text-center text-xs uppercase tracking-wide text-ink/75">
                   Machine translated
                 </p>
               ) : null}
@@ -160,7 +160,7 @@ export function BilingualKaraokeStage({
                 <button
                   type="button"
                   className={`mx-auto mt-2 block rounded-xl px-3 py-1.5 text-sm ${
-                    isActive ? "bg-coral text-paper" : "bg-soft text-ink/70"
+                    isActive ? "bg-coral-deep text-paper" : "bg-soft text-ink/75"
                   }`}
                   onClick={() => onHearPhrase(line)}
                 >
@@ -168,7 +168,7 @@ export function BilingualKaraokeStage({
                 </button>
               ) : null}
               {isActive && activeTok && mode === "learn" ? (
-                <p className="mt-1 text-center text-[11px] text-ink/40">
+                <p className="mt-1 text-center text-xs text-ink/75">
                   Tone: {activeTok.token.toneMetadata.label}
                   {activeTok.token.toneMetadata.note
                     ? ` · ${activeTok.token.toneMetadata.note}`

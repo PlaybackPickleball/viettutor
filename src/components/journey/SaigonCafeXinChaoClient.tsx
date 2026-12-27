@@ -113,7 +113,7 @@ export function SaigonCafeXinChaoClient() {
     return (
       <div className="studio-shell scene-wash" role="status">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Opening the café…</p>
+        <p className="mt-10 text-ink/75">Opening the café…</p>
       </div>
     );
   }
@@ -127,7 +127,7 @@ export function SaigonCafeXinChaoClient() {
           <h1 className="mt-1 font-display text-2xl text-ink sm:text-3xl">
             {step === "vowel" ? "Practice the vowel a" : "Say hello at a Saigon café"}
           </h1>
-          <p className="mt-1 text-sm text-ink/55" lang="vi">
+          <p className="mt-1 text-sm text-ink/75" lang="vi">
             Xin chào · Southern first
           </p>
         </div>
@@ -142,7 +142,7 @@ export function SaigonCafeXinChaoClient() {
           <p id={liveId} className="mt-5 font-display text-xl text-ink">
             A café worker looks up as you walk in.
           </p>
-          <p className="mt-2 text-sm text-ink/60">
+          <p className="mt-2 text-sm text-ink/75">
             One greeting opens the conversation — about a minute.
           </p>
           <button
@@ -156,7 +156,7 @@ export function SaigonCafeXinChaoClient() {
             Hear the greeting
           </button>
           {wasComplete ? (
-            <p className="mt-3 text-center text-xs text-ink/45">
+            <p className="mt-3 text-center text-xs text-ink/75">
               You’ve finished this before — replay anytime (no extra XP).
             </p>
           ) : null}
@@ -167,7 +167,7 @@ export function SaigonCafeXinChaoClient() {
         <section className="space-y-4" aria-live="polite">
           <CafeScene waving={workerWave} />
           <p className="font-display text-xl text-ink">Build the greeting</p>
-          <p className="text-sm text-ink/55">
+          <p className="text-sm text-ink/75">
             Listen, then tap the tiles in order — keyboard works too (1–4).
           </p>
           <AudioRow
@@ -205,9 +205,9 @@ export function SaigonCafeXinChaoClient() {
               Check
             </button>
           </div>
-          {feedback ? <p className="text-sm text-ink/70">{feedback}</p> : null}
+          {feedback ? <p className="text-sm text-ink/75">{feedback}</p> : null}
           {workerWave ? (
-            <p className="text-center text-sm text-coral" lang="vi">
+            <p className="text-center text-sm text-coral-ink" lang="vi">
               Worker: Xin chào! ★
             </p>
           ) : null}
@@ -218,7 +218,7 @@ export function SaigonCafeXinChaoClient() {
         <section className="space-y-4" aria-live="polite">
           <CafeScene waving={false} />
           <p className="font-display text-xl text-ink">Your turn — greet them</p>
-          <p className="text-sm text-ink/55">
+          <p className="text-sm text-ink/75">
             No translation on this step. Word tiles first; typing is optional.
           </p>
           <AssembledPhrase tiles={challengeTiles} onClear={() => setChallengeTiles([])} blank />
@@ -254,7 +254,7 @@ export function SaigonCafeXinChaoClient() {
               </div>
               <button
                 type="button"
-                className="text-sm text-ink/45 underline-offset-2 hover:underline"
+                className="text-sm text-ink/75 underline-offset-2 hover:underline"
                 onClick={() => {
                   setShowTyped(true);
                   setTyped("");
@@ -266,7 +266,7 @@ export function SaigonCafeXinChaoClient() {
               <Link
                 href="/keyboard?from=/learn/u1-l01"
                 data-keyboard-guide-entry=""
-                className="mt-2 inline-flex min-h-12 items-center text-base font-medium text-coral underline-offset-2 hover:underline"
+                className="mt-2 inline-flex min-h-12 items-center text-base font-medium text-coral-ink underline-offset-2 hover:underline"
               >
                 Set up Vietnamese typing
               </Link>
@@ -301,7 +301,7 @@ export function SaigonCafeXinChaoClient() {
               <Link
                 href="/keyboard?from=/learn/u1-l01"
                 data-keyboard-guide-entry=""
-                className="inline-flex min-h-12 items-center text-base font-medium text-coral underline-offset-2 hover:underline"
+                className="inline-flex min-h-12 items-center text-base font-medium text-coral-ink underline-offset-2 hover:underline"
               >
                 Set up Vietnamese typing
               </Link>
@@ -329,7 +329,7 @@ export function SaigonCafeXinChaoClient() {
             </>
           )}
           {feedback ? (
-            <p className="rounded-2xl bg-soft px-4 py-3 text-sm text-ink/70" role="status">
+            <p className="rounded-2xl bg-soft px-4 py-3 text-sm text-ink/75" role="status">
               {feedback}
             </p>
           ) : null}
@@ -340,7 +340,7 @@ export function SaigonCafeXinChaoClient() {
         <section className="ami-card space-y-4 px-4 py-6 animate-riseIn">
           <CafeScene waving />
           <h2 className="font-display text-2xl text-ink">You can now say hello in Vietnamese</h2>
-          <p className="text-sm text-ink/60" lang="vi">
+          <p className="text-sm text-ink/75" lang="vi">
             Xin chào — Southern café greeting.
           </p>
           <AudioRow
@@ -358,12 +358,12 @@ export function SaigonCafeXinChaoClient() {
           </Link>
           <button
             type="button"
-            className="w-full text-sm text-ink/45 underline-offset-2 hover:underline"
+            className="w-full text-sm text-ink/75 underline-offset-2 hover:underline"
             onClick={() => setStep("vowel")}
           >
             Practice the vowel a (optional follow-up)
           </button>
-          <p className="text-center text-xs text-ink/40">
+          <p className="text-center text-xs text-ink/75">
             {wasComplete || gradedRef.current
               ? "Progress saved · replay does not add XP"
               : "Lesson stamped on Learn"}
@@ -375,7 +375,7 @@ export function SaigonCafeXinChaoClient() {
         <section className="ami-card space-y-4 px-4 py-6">
           <p className="quiet-label">Optional follow-up</p>
           <p className="font-display text-xl text-ink">Practice the vowel a</p>
-          <p className="text-sm text-ink/55">
+          <p className="text-sm text-ink/75">
             Open Southern “ah” — labeled practice only, not the greeting check.
           </p>
           <p className="text-center font-hand text-6xl text-ink" lang="vi">
@@ -396,7 +396,7 @@ export function SaigonCafeXinChaoClient() {
             {audioBusy ? "Playing…" : audioError ? "Retry a" : "Hear a"}
           </button>
           {audioError ? (
-            <p className="text-sm text-amber" role="alert">
+            <p className="text-sm text-coral-ink" role="alert">
               {audioError}
             </p>
           ) : null}
@@ -435,7 +435,7 @@ function CafeScene({ waving }: { waving?: boolean }) {
         </div>
         <div className="mt-1 h-16 w-20 rounded-t-[2rem] bg-coral/85" />
         <p
-          className={`absolute -right-2 top-2 rounded-full bg-paper px-2 py-0.5 text-[10px] text-ink/70 shadow-sm transition motion-reduce:transition-none ${
+          className={`absolute -right-2 top-2 rounded-full bg-paper px-2 py-0.5 text-xs text-ink/75 shadow-sm transition motion-reduce:transition-none ${
             waving ? "opacity-100" : "opacity-0"
           }`}
           lang="vi"
@@ -471,7 +471,7 @@ function AudioRow({
         </button>
       </div>
       {error ? (
-        <p className="text-sm text-amber" role="alert">
+        <p className="text-sm text-coral-ink" role="alert">
           {error}
         </p>
       ) : null}
@@ -494,7 +494,7 @@ function AssembledPhrase({
         {tiles.length ? tiles.join(" ") : blank ? "· · ·" : "Tap tiles…"}
       </p>
       {tiles.length ? (
-        <button type="button" className="text-xs text-ink/45 underline" onClick={onClear}>
+        <button type="button" className="text-xs text-ink/75 underline" onClick={onClear}>
           Clear
         </button>
       ) : null}
@@ -547,7 +547,7 @@ function TileBank({
             onClick={() => onTap(tile)}
           >
             <span className="block">{tile}</span>
-            <span className="mt-1 block text-[10px] font-sans text-ink/35">Key {i + 1}</span>
+            <span className="mt-1 block text-xs font-sans text-ink/75">Key {i + 1}</span>
           </button>
         );
       })}

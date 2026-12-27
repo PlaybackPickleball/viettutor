@@ -30,7 +30,7 @@ export function VocabPackHubClient() {
           <BrandMark />
           <p className="quiet-label mt-3">Unit 4</p>
           <h1 className="mt-1 font-display text-3xl text-ink">First 100 words</h1>
-          <p className="mt-2 text-ink/60">
+          <p className="mt-2 text-ink/75">
             {packWordCount()} illustrated words · 5–7 new per lesson + review. Local say
             only — no invented scores.
           </p>
@@ -46,17 +46,17 @@ export function VocabPackHubClient() {
             <p className="font-display text-xl text-ink">
               {stats.lessonsCompleted}/{stats.lessonsTotal}
             </p>
-            <p className="text-[11px] text-ink/45">Lessons</p>
+            <p className="text-xs text-ink/75">Lessons</p>
           </div>
           <div>
             <p className="font-display text-xl text-ink">
               {stats.wordsTouched}/{stats.wordsTotal}
             </p>
-            <p className="text-[11px] text-ink/45">Touched</p>
+            <p className="text-xs text-ink/75">Touched</p>
           </div>
           <div>
             <p className="font-display text-xl text-ink">{stats.dueCount}</p>
-            <p className="text-[11px] text-ink/45">Due</p>
+            <p className="text-xs text-ink/75">Due</p>
           </div>
         </section>
       ) : null}
@@ -69,7 +69,7 @@ export function VocabPackHubClient() {
             <>
               <span>
                 <span className="font-medium text-ink">{lesson.titleEn}</span>
-                <span className="mt-0.5 block text-[11px] text-ink/45">
+                <span className="mt-0.5 block text-xs text-ink/75">
                   {lesson.newWordIds.length} new
                   {lesson.reviewWordIds.length
                     ? ` · ${lesson.reviewWordIds.length} review`
@@ -77,7 +77,7 @@ export function VocabPackHubClient() {
                   {` · ${lesson.categoryHint}`}
                 </span>
               </span>
-              <span className="shrink-0 text-[11px] text-ink/45">
+              <span className="shrink-0 text-xs text-ink/75">
                 {done ? "Done" : unlocked ? "Open" : "Locked"}
               </span>
             </>
@@ -96,7 +96,7 @@ export function VocabPackHubClient() {
                   {inner}
                 </Link>
               ) : (
-                <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink/[0.03] px-3 py-3 text-sm text-ink/45">
+                <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink/[0.03] px-3 py-3 text-sm text-ink/75">
                   {inner}
                 </div>
               )}
@@ -105,7 +105,7 @@ export function VocabPackHubClient() {
         })}
       </ol>
 
-      <p className="mt-6 text-xs text-ink/40">
+      <p className="mt-6 text-xs text-ink/75">
         Illustrations are cache-busted WebPs — see project docs for art QA. Karaoke and guided
         journey stay unchanged.
       </p>
@@ -115,7 +115,7 @@ export function VocabPackHubClient() {
           Next
         </p>
         <p className="mt-1 font-display text-xl text-ink">Ready to Speak Vietnamese?</p>
-        <p className="mt-1 text-sm text-ink/55">
+        <p className="mt-1 text-sm text-ink/75">
           100 Essential Sentences — start with greetings after First 100 Words.
         </p>
         <Link href="/sentences" className="teacher-btn-primary mt-4 w-full text-center">

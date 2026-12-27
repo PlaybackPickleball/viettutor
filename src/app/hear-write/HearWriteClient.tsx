@@ -81,7 +81,7 @@ export function HearWriteClient({
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Loading…</p>
+        <p className="mt-10 text-ink/75">Loading…</p>
       </div>
     );
   }
@@ -128,7 +128,7 @@ export function HearWriteClient({
           <BrandMark />
           <p className="quiet-label mt-3">Write · Hear first</p>
           <h1 className="mt-1 font-display text-3xl text-ink">Hear & Write</h1>
-          <p className="mt-1 text-sm text-ink/55">
+          <p className="mt-1 text-sm text-ink/75">
             Listen, then write the sound — levels grow from 1 letter to long rimes.
           </p>
         </div>
@@ -154,21 +154,21 @@ export function HearWriteClient({
                     active
                       ? "bg-coral/15 font-medium text-ink ring-2 ring-coral"
                       : locked
-                        ? "bg-ink/5 text-ink/35"
-                        : "bg-soft text-ink/70 hover:ring-1 hover:ring-coral/30"
+                        ? "bg-ink/5 text-ink/75"
+                        : "bg-soft text-ink/75 hover:ring-1 hover:ring-coral/30"
                   }`}
                 >
                   {l.titleEn}
                   {locked ? " · locked" : ""}
                 </button>
                 {unlockHint ? (
-                  <span className="text-xs text-ink/45">{unlockHint}</span>
+                  <span className="text-xs text-ink/75">{unlockHint}</span>
                 ) : null}
               </div>
             );
           })}
         </div>
-        <p className="mt-3 text-xs text-ink/50">
+        <p className="mt-3 text-xs text-ink/75">
           {levelMeta.summaryEn} · {counts.mastered}/{counts.total} mastered
         </p>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/10">
@@ -183,16 +183,16 @@ export function HearWriteClient({
 
       {item ? (
         <section className="ami-card mt-5 space-y-4 px-4 py-5">
-          <div className="flex items-center justify-between gap-2 text-xs text-ink/45">
+          <div className="flex items-center justify-between gap-2 text-xs text-ink/75">
             <span>
               {index + 1} / {pool.length}
               {progress.items[item.id]?.mastered ? " · mastered" : ""}
             </span>
-            <span className="text-ink/35">{item.source.replace("notebook-", "nb ")}</span>
+            <span className="text-ink/75">{item.source.replace("notebook-", "nb ")}</span>
           </div>
 
           <p className="font-display text-xl text-ink">Hear the sound, then write it</p>
-          <p className="text-sm text-ink/50">
+          <p className="text-sm text-ink/75">
             No letter preview until you check — train memory, not copying.
           </p>
 
@@ -272,7 +272,7 @@ export function HearWriteClient({
 
           {showPad ? (
             <div className="border-t border-[#e8d9c8] pt-4">
-              <p className="text-xs text-ink/45">
+              <p className="text-xs text-ink/75">
                 Optional Mali practice pad — shape practice only, not graded. Check uses the typed
                 answer.
               </p>
@@ -285,22 +285,22 @@ export function HearWriteClient({
             </div>
           ) : null}
 
-          {feedback ? <p className="text-sm text-ink/70">{feedback}</p> : null}
+          {feedback ? <p className="text-sm text-ink/75">{feedback}</p> : null}
           {revealed ? (
-            <p className="text-center font-hand text-5xl text-coral" lang="vi">
+            <p className="text-center font-hand text-5xl text-coral-ink" lang="vi">
               {item.written}
             </p>
           ) : null}
         </section>
       ) : (
-        <p className="mt-6 text-ink/50">No items in this level yet.</p>
+        <p className="mt-6 text-ink/75">No items in this level yet.</p>
       )}
 
-      <p className="mt-6 text-xs text-ink/40">
+      <p className="mt-6 text-xs text-ink/75">
         Combos from Nicola’s notebook (digraphs + vần). Self-check only — no invented scores.
         Unlock the next length after mastering ~35% of the current level.
       </p>
-      <Link href="/danh-van" className="mt-3 inline-block text-sm text-coral underline-offset-2 hover:underline">
+      <Link href="/danh-van" className="mt-3 inline-block text-sm text-coral-ink underline-offset-2 hover:underline">
         Back to Đánh Vần path
       </Link>
     </div>

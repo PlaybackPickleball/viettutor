@@ -23,7 +23,7 @@ export function TelexTutorialClient() {
       <BrandMark />
       <p className="quiet-label mt-5">Practice</p>
       <h1 className="mt-1 font-display text-3xl text-ink">Learn Vietnamese Typing</h1>
-      <p className="mt-2 text-sm text-ink/65">
+      <p className="mt-2 text-sm text-ink/75">
         Telex uses ordinary letter keys to make Vietnamese vowels and tone marks. Turn on a
         Vietnamese Telex keyboard, then practice here.
       </p>
@@ -39,7 +39,7 @@ export function TelexTutorialClient() {
               <button
                 type="button"
                 className={`min-h-12 w-full rounded-2xl px-3 py-2 text-left text-sm ${
-                  demoId === item.id ? "bg-coral text-paper" : "bg-soft text-ink"
+                  demoId === item.id ? "bg-coral-deep text-paper" : "bg-soft text-ink"
                 }`}
                 onClick={() => setDemoId(item.id)}
               >
@@ -56,7 +56,7 @@ export function TelexTutorialClient() {
           {TELEX_TONES.map((tone) => (
             <li key={tone.key} className="flex min-h-12 items-center justify-between rounded-2xl bg-soft px-3">
               <span className="font-medium text-ink">{tone.key}</span>
-              <span className="text-ink/70" lang="vi">
+              <span className="text-ink/75" lang="vi">
                 {tone.name}
               </span>
             </li>
@@ -68,7 +68,7 @@ export function TelexTutorialClient() {
               <button
                 type="button"
                 className={`min-h-12 w-full rounded-2xl px-3 py-2 text-left text-sm ${
-                  demoId === item.id ? "bg-coral text-paper" : "bg-soft text-ink"
+                  demoId === item.id ? "bg-coral-deep text-paper" : "bg-soft text-ink"
                 }`}
                 onClick={() => setDemoId(item.id)}
               >

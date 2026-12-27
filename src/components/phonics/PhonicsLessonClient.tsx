@@ -58,7 +58,7 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Loading lesson…</p>
+        <p className="mt-10 text-ink/75">Loading lesson…</p>
       </div>
     );
   }
@@ -68,7 +68,7 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
       <div className="studio-shell scene-wash">
         <BrandMark />
         <p className="mt-8 font-display text-2xl text-ink">Lesson locked</p>
-        <p className="mt-2 text-ink/60">Finish the previous Đánh Vần lesson to continue.</p>
+        <p className="mt-2 text-ink/75">Finish the previous Đánh Vần lesson to continue.</p>
         <Link href="/danh-van" className="teacher-btn-primary mt-6 w-full text-center">
           Back to Đánh Vần
         </Link>
@@ -85,7 +85,7 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
             Lesson {lesson.order} · Đánh Vần
           </p>
           <h1 className="mt-1 font-display text-2xl text-ink">{lesson.titleEn}</h1>
-          <p className="text-sm text-ink/55" lang="vi">
+          <p className="text-sm text-ink/75" lang="vi">
             {lesson.titleVi}
           </p>
         </div>
@@ -94,8 +94,8 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
         </Link>
       </header>
 
-      <p className="mb-2 text-base text-ink/70">{lesson.explanationEn}</p>
-      <p className="mb-2 text-sm text-ink/50" lang="vi">
+      <p className="mb-2 text-base text-ink/75">{lesson.explanationEn}</p>
+      <p className="mb-2 text-sm text-ink/75" lang="vi">
         {lesson.explanationVi}
       </p>
       {lesson.meaningEn && lesson.kind !== "build" ? (
@@ -107,16 +107,16 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
             stacked={false}
             className="mb-6"
             viClassName="font-hand text-lg text-ink"
-            enClassName="text-sm leading-snug text-ink/55"
+            enClassName="text-sm leading-snug text-ink/75"
           />
         ) : (
-          <p className="mb-6 text-sm leading-snug text-ink/55" lang="en">
+          <p className="mb-6 text-sm leading-snug text-ink/75" lang="en">
             {lesson.target ? (
               <>
                 <span className="font-hand text-lg text-ink" lang="vi">
                   {lesson.target}
                 </span>
-                <span className="mx-1.5 text-ink/30">·</span>
+                <span className="mx-1.5 text-ink/75">·</span>
               </>
             ) : null}
             {lesson.meaningEn}
@@ -172,7 +172,7 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
 
       {(lesson.kind === "free-build" || lesson.kind === "review") && reviewLessons.length ? (
         <div className="space-y-3">
-          <p className="text-sm text-ink/60">
+          <p className="text-sm text-ink/75">
             Open any verified lesson below. Sequences stay authored — nothing is invented.
           </p>
           <ul className="space-y-2">
@@ -185,17 +185,17 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
                 >
                   <span>
                     <span className="font-medium text-ink">{item.titleEn}</span>
-                    <span className="mt-0.5 block text-xs text-ink/45" lang="vi">
+                    <span className="mt-0.5 block text-xs text-ink/75" lang="vi">
                       {item.titleVi}
                     </span>
                     {item.meaningEn ? (
-                      <span className="mt-0.5 block text-xs text-ink/40" lang="en">
+                      <span className="mt-0.5 block text-xs text-ink/75" lang="en">
                         {item.target ? `${item.target} · ` : ""}
                         {item.meaningEn}
                       </span>
                     ) : null}
                   </span>
-                  <span className="text-coral">→</span>
+                  <span className="text-coral-ink">→</span>
                 </Link>
               </li>
             ))}
@@ -206,7 +206,7 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
         </div>
       ) : null}
 
-      {feedback ? <p className="mt-4 text-sm text-ink/70">{feedback}</p> : null}
+      {feedback ? <p className="mt-4 text-sm text-ink/75">{feedback}</p> : null}
 
       <div className="mt-auto flex flex-col gap-3 pt-8">
         <button
@@ -307,7 +307,7 @@ function RecognitionDrill({
                 {opt}
               </span>
               {gloss ? (
-                <span className="mt-1 px-1 text-center text-[10px] leading-tight text-ink/40" lang="en">
+                <span className="mt-1 px-1 text-center text-xs leading-tight text-ink/75" lang="en">
                   {gloss}
                 </span>
               ) : null}
@@ -315,7 +315,7 @@ function RecognitionDrill({
           );
         })}
       </div>
-      {msg ? <p className="text-sm text-ink/70">{msg}</p> : null}
+      {msg ? <p className="text-sm text-ink/75">{msg}</p> : null}
       <button type="button" className="teacher-btn-secondary" onClick={() => stopSpeaking()}>
         Stop
       </button>
@@ -384,7 +384,7 @@ function ToneQuiz({
           );
         })}
       </div>
-      {msg ? <p className="text-sm text-ink/70">{msg}</p> : null}
+      {msg ? <p className="text-sm text-ink/75">{msg}</p> : null}
     </div>
   );
 }
@@ -431,19 +431,19 @@ function ReadWords({
                   size="sm"
                   stacked={false}
                   viClassName="font-hand text-3xl text-ink"
-                  enClassName="mt-1 text-sm leading-snug text-ink/50"
+                  enClassName="mt-1 text-sm leading-snug text-ink/75"
                 />
               ) : (
                 <span>
                   <span className="font-hand text-3xl text-ink" lang="vi">
                     {w.vi}
                   </span>
-                  <span className="mt-1 block text-sm leading-snug text-ink/50" lang="en">
+                  <span className="mt-1 block text-sm leading-snug text-ink/75" lang="en">
                     {w.en}
                   </span>
                 </span>
               )}
-              <span className="text-coral text-sm">Listen</span>
+              <span className="text-coral-ink text-sm">Listen</span>
             </button>
           </li>
         ))}

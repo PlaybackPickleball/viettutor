@@ -37,7 +37,7 @@ export function TonePitchContour({ path, label, playKey = 0 }: Props) {
           className="tone-pitch-draw"
         />
       </svg>
-      <p className="mt-0.5 text-[11px] text-ink/45">{label}</p>
+      <p className="mt-0.5 text-xs text-ink/75">{label}</p>
     </div>
   );
 }

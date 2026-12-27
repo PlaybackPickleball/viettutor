@@ -29,7 +29,7 @@ export function PracticeHubClient() {
         <BrandMark />
         <p className="quiet-label mt-3">Standalone drills</p>
         <h1 className="mt-1 font-display text-3xl text-ink">Practice</h1>
-        <p className="mt-1 text-ink/60">
+        <p className="mt-1 text-ink/75">
           Learning order: letters, tones, spelling, typing, then words. Local compare only, no invented
           scores.
         </p>
@@ -94,9 +94,9 @@ export function PracticeHubClient() {
         />
       </ul>
 
-      <p className="mt-8 text-center text-sm text-ink/50">
+      <p className="mt-8 text-center text-sm text-ink/75">
         Guided course lives on{" "}
-        <Link href="/learn" className="font-medium text-coral underline-offset-2 hover:underline">
+        <Link href="/learn" className="font-medium text-coral-ink underline-offset-2 hover:underline">
           Learn
         </Link>
         .
@@ -125,9 +125,9 @@ function PracticeLink({
       >
         <div>
           <p className="font-display text-lg text-ink">{title}</p>
-          <p className="mt-0.5 text-sm text-ink/55">{blurb}</p>
+          <p className="mt-0.5 text-sm text-ink/75">{blurb}</p>
         </div>
-        <span className="text-coral" aria-hidden>
+        <span className="text-coral-ink" aria-hidden>
           →
         </span>
       </Link>

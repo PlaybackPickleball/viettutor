@@ -272,14 +272,14 @@ export function MicRecorder({
                 style={{ width: `${Math.max(4, Math.round(level * 100))}%` }}
               />
             </div>
-            <p className="text-center text-sm text-coral">
+            <p className="text-center text-sm text-coral-ink">
               {level > 0.08 ? "Hearing you…" : "Waiting for your voice…"}
             </p>
           </div>
         ) : null}
       </div>
 
-      <p className="text-center text-sm text-ink/55">
+      <p className="text-center text-sm text-ink/75">
         {practiceLocked
           ? "Set complete — compare cycles finished."
           : disabled && allowExtraTakes
@@ -287,10 +287,10 @@ export function MicRecorder({
             : `Take ${Math.min(attemptIndex + 1, takeTotal)} of ${takeTotal} — say the sound, then pause.`}
       </p>
 
-      {status ? <p className="text-center text-sm text-ink/60">{status}</p> : null}
+      {status ? <p className="text-center text-sm text-ink/75">{status}</p> : null}
 
       {!listened ? (
-        <p className="text-center text-sm text-ink/55">
+        <p className="text-center text-sm text-ink/75">
           Mic stays closed until you’ve heard the reference.
         </p>
       ) : null}
@@ -307,13 +307,13 @@ export function MicRecorder({
       ) : null}
 
       {micBlocked ? (
-        <p className="text-center text-xs text-ink/45">
+        <p className="text-center text-xs text-ink/75">
           Mic needs HTTPS (or localhost) and permission. Demo takes still count toward the 10 compare cycles.
         </p>
       ) : null}
 
       {scoring ? (
-        <p className="text-center text-sm text-ink/55">Saving your take…</p>
+        <p className="text-center text-sm text-ink/75">Saving your take…</p>
       ) : null}
 
       {result ? (
@@ -330,7 +330,7 @@ export function MicRecorder({
           <audio controls src={blobUrl} className="w-full" />
         </div>
       ) : null}
-      {error ? <p className="text-center text-sm text-coral">{error}</p> : null}
+      {error ? <p className="text-center text-sm text-coral-ink">{error}</p> : null}
     </div>
   );
 }

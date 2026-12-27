@@ -19,7 +19,7 @@ export function ToneTracingPractice({ toneId, onDone }: Props) {
       <p className="quiet-label">Exercise C · Write the tone</p>
       <p className="font-display text-xl text-ink capitalize">
         {card.nameVi}
-        <span className="font-sans text-base text-ink/45"> · {card.written}</span>
+        <span className="font-sans text-base text-ink/75"> · {card.written}</span>
       </p>
       <ToneMarkAnimation
         strokePath={card.markStrokePath}

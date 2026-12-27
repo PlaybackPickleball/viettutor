@@ -44,7 +44,7 @@ export function ListenAndType({ word, onResult }: Props) {
   return (
     <div className="rounded-2xl bg-soft px-4 py-5">
       <p className="quiet-label">Listen & Type</p>
-      <p className="mt-1 text-sm text-ink/60">Hear the word, then type Vietnamese (tones matter).</p>
+      <p className="mt-1 text-sm text-ink/75">Hear the word, then type Vietnamese (tones matter).</p>
       <button type="button" className="teacher-btn-secondary mt-4" onClick={play}>
         Play audio
       </button>
@@ -73,7 +73,7 @@ export function ListenAndType({ word, onResult }: Props) {
         Check
       </button>
       {feedback ? (
-        <p className={`mt-3 text-sm ${feedback === "Correct!" ? "text-coral" : "text-ink/65"}`} role="status">
+        <p className={`mt-3 text-sm ${feedback === "Correct!" ? "text-coral-ink" : "text-ink/75"}`} role="status">
           {feedback}
         </p>
       ) : null}

@@ -255,7 +255,7 @@ export function ReadClient() {
   if (!lesson) {
     return (
       <div className="studio-shell">
-        <p className="text-ink/50">Loading…</p>
+        <p className="text-ink/75">Loading…</p>
       </div>
     );
   }
@@ -264,14 +264,14 @@ export function ReadClient() {
     <div className="studio-shell scene-wash animate-riseIn">
       <div className="flex items-start justify-between gap-3">
         <BrandMark />
-        <Link href="/vocab" className="text-sm text-coral underline-offset-2 hover:underline">
+        <Link href="/vocab" className="text-sm text-coral-ink underline-offset-2 hover:underline">
           Saved words
         </Link>
       </div>
 
       <p className="quiet-label mt-6">Scan reading</p>
       <h1 className="mt-1 font-display text-3xl text-ink">Tap a word to hear it</h1>
-      <p className="mt-2 text-ink/55">English sits under the Vietnamese as a subtitle.</p>
+      <p className="mt-2 text-ink/75">English sits under the Vietnamese as a subtitle.</p>
 
       {/* Main reading stage */}
       <section className="ami-card mt-6 px-4 py-6">
@@ -279,7 +279,7 @@ export function ReadClient() {
           {segments.map((seg) => {
             if (seg.kind === "punct") {
               return (
-                <span key={seg.id} className="px-0.5 text-2xl leading-snug text-ink/65">
+                <span key={seg.id} className="px-0.5 text-2xl leading-snug text-ink/75">
                   {seg.text}
                 </span>
               );
@@ -296,7 +296,7 @@ export function ReadClient() {
                 aria-label={`Hear ${seg.text}`}
                 className={`relative z-10 cursor-pointer rounded-2xl px-3.5 py-2.5 text-2xl font-medium leading-snug transition active:scale-[0.97] ${
                   active
-                    ? "bg-coral text-paper shadow-soft ring-2 ring-coral/40"
+                    ? "bg-coral-deep text-paper shadow-soft ring-2 ring-coral/40"
                     : speaking
                       ? "bg-amber/90 text-paper"
                       : "bg-soft text-ink hover:bg-paper"
@@ -311,9 +311,9 @@ export function ReadClient() {
         <div className="mt-5 border-t border-[#e8d9c8] pt-4">
           <p className="quiet-label">English subtitle</p>
           {sentenceTranslation ? (
-            <p className="mt-2 text-xl leading-relaxed text-ink/70">{sentenceTranslation}</p>
+            <p className="mt-2 text-xl leading-relaxed text-ink/75">{sentenceTranslation}</p>
           ) : (
-            <p className="mt-2 text-base text-ink/40">
+            <p className="mt-2 text-base text-ink/75">
               {translationBusy ? "Translating…" : "Translation will appear here when ready."}
             </p>
           )}
@@ -341,7 +341,7 @@ export function ReadClient() {
               <p className="mt-1 font-display text-4xl text-ink" lang="vi">
                 {explanation?.expression ?? selected.expression}
               </p>
-              <p className="mt-2 text-xl text-ink/65">
+              <p className="mt-2 text-xl text-ink/75">
                 {explanation?.meaningEn ??
                   meaningMap.get(selected.expression.toLowerCase())?.meaningEn ??
                   "…"}
@@ -358,9 +358,9 @@ export function ReadClient() {
           </div>
 
           {explanation?.note ? (
-            <p className="mt-3 text-sm leading-relaxed text-ink/60">{explanation.note}</p>
+            <p className="mt-3 text-sm leading-relaxed text-ink/75">{explanation.note}</p>
           ) : null}
-          {aiBusy ? <p className="mt-2 text-xs text-ink/40">Updating meaning…</p> : null}
+          {aiBusy ? <p className="mt-2 text-xs text-ink/75">Updating meaning…</p> : null}
 
           <div className="mt-4 flex flex-wrap gap-2">
             <button
@@ -391,7 +391,7 @@ export function ReadClient() {
           </div>
         </section>
       ) : (
-        <p className="mt-5 text-center text-sm text-ink/45">
+        <p className="mt-5 text-center text-sm text-ink/75">
           Tap any Vietnamese word above — it will play out loud.
         </p>
       )}
@@ -413,7 +413,7 @@ export function ReadClient() {
           Scan another
         </Link>
       </div>
-      <Link href="/" className="mt-3 text-center text-sm text-ink/45">
+      <Link href="/" className="mt-3 text-center text-sm text-ink/75">
         Home
       </Link>
     </div>

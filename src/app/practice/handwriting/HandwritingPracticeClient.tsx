@@ -23,7 +23,7 @@ export function HandwritingPracticeClient() {
           <BrandMark />
           <p className="quiet-label mt-3">Practice · optional</p>
           <h1 className="mt-1 font-display text-3xl text-ink">Handwriting</h1>
-          <p className="mt-1 text-ink/60">
+          <p className="mt-1 text-ink/75">
             Mali tracing for shape practice — not part of core lessons, never scored.
           </p>
         </div>

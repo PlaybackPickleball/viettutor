@@ -86,8 +86,8 @@ export function VocabFlashcard({
       <p className="mt-3 text-center font-display text-3xl text-ink" lang="vi">
         {word.vi}
       </p>
-      <p className="mt-1 text-center text-sm text-ink/55">{word.en}</p>
-      <p className="mt-1 text-center text-[11px] text-ink/40">{word.category}</p>
+      <p className="mt-1 text-center text-sm text-ink/75">{word.en}</p>
+      <p className="mt-1 text-center text-xs text-ink/75">{word.category}</p>
 
       <div className="mt-4 flex justify-center gap-2">
         <button
@@ -130,7 +130,7 @@ export function VocabFlashcard({
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button
             type="button"
-            className="rounded-2xl bg-soft px-3 py-3 text-sm text-ink/70"
+            className="rounded-2xl bg-soft px-3 py-3 text-sm text-ink/75"
             onClick={onAgain}
           >
             Again

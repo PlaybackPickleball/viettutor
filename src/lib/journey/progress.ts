@@ -217,7 +217,7 @@ export function resolveContinueLearning(
           lessonId: lesson.id,
           lessonTitle: lesson.titleEn,
           durationMin: lesson.durationMin,
-          progressLabel: `${prog.completed}/${prog.total} live in unit`,
+          progressLabel: `${prog.completed} of ${prog.total} lessons done`,
           progressPct: prog.pct,
         };
       }
@@ -233,7 +233,7 @@ export function resolveContinueLearning(
     lessonId: firstLesson.id,
     lessonTitle: firstLesson.titleEn,
     durationMin: firstLesson.durationMin,
-    progressLabel: "Start Unit 1 · Discover",
+    progressLabel: "First lesson",
     progressPct: 0,
   };
 }

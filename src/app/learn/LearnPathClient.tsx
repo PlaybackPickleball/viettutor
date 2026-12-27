@@ -58,7 +58,7 @@ export function LearnPathClient() {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Loading path…</p>
+        <p className="mt-10 text-ink/75">Loading path…</p>
       </div>
     );
   }
@@ -69,7 +69,7 @@ export function LearnPathClient() {
         <BrandMark />
         <p className="quiet-label mt-3">Guided Vietnamese course</p>
         <h1 className="mt-1 font-display text-3xl text-ink">Learn</h1>
-        <p className="mt-1 text-ink/60">
+        <p className="mt-1 text-ink/75">
           Full curriculum · current section open · other worlds collapsed
         </p>
       </header>
@@ -77,7 +77,7 @@ export function LearnPathClient() {
       <section className="ami-card px-4 py-5">
         <p className="quiet-label">Main demo · heritage</p>
         <p className="mt-1 font-display text-xl text-ink">Tin nhắn gia đình · Family Inbox</p>
-        <p className="mt-1 text-sm text-ink/60">
+        <p className="mt-1 text-sm text-ink/75">
           Hear → Decode → Reply · fictional family texts · not gated behind alphabet
         </p>
         <Link href="/family-inbox" className="teacher-btn-primary mt-3 w-full text-center">
@@ -88,7 +88,7 @@ export function LearnPathClient() {
       <section className="ami-card mt-4 px-4 py-5">
         <p className="quiet-label">Brand-new path</p>
         <p className="mt-1 font-display text-xl text-ink">Bảng chữ cái · Alphabet</p>
-        <p className="mt-1 text-sm text-ink/60">
+        <p className="mt-1 text-sm text-ink/75">
           Seven letter groups · 29-letter chart · Southern first · ~3 min
         </p>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -101,7 +101,7 @@ export function LearnPathClient() {
         </div>
         <Link
           href="/learn/u1-l01"
-          className="mt-3 block text-center text-sm font-medium text-coral underline"
+          className="mt-3 block text-center text-sm font-medium text-coral-ink underline"
         >
           Optional · Try a lesson (Saigon café Xin chào)
         </Link>
@@ -112,11 +112,11 @@ export function LearnPathClient() {
         <p className="mt-1 font-display text-xl text-ink">
           Unit {continueTarget.unitId.replace("u", "")} · {continueTarget.unitTitle}
         </p>
-        <p className="mt-1 text-sm text-ink/60">
+        <p className="mt-1 text-sm text-ink/75">
           {continueTarget.lessonTitle}
           {continueTarget.durationMin > 0 ? ` · ~${continueTarget.durationMin} min` : ""}
         </p>
-        <p className="mt-1 text-xs text-ink/45">{continueTarget.progressLabel}</p>
+        <p className="mt-1 text-xs text-ink/75">{continueTarget.progressLabel}</p>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-ink/10">
           <div
             className="h-full rounded-full bg-coral transition-all"
@@ -143,7 +143,7 @@ export function LearnPathClient() {
       <section className="ami-card mt-4 px-4 py-4">
         <p className="quiet-label">Standalone path</p>
         <p className="mt-1 font-display text-lg text-ink">Đánh Vần · Build syllables</p>
-        <p className="mt-1 text-sm text-ink/55">
+        <p className="mt-1 text-sm text-ink/75">
           Foundations Hear → Recognize → Say → Recall — progress stays separate from guided lessons
           and Alphabet Foundations.
         </p>
@@ -161,8 +161,8 @@ export function LearnPathClient() {
           return (
             <li key={unit.id} className="relative">
               <span
-                className={`absolute -left-[1.66rem] top-1 flex h-5 w-5 items-center justify-center rounded-full text-[10px] ${
-                  unlocked ? "bg-coral text-paper" : "bg-ink/15 text-ink/50"
+                className={`absolute -left-[1.66rem] top-1 flex h-5 w-5 items-center justify-center rounded-full text-xs ${
+                  unlocked ? "bg-coral-deep text-paper" : "bg-ink/15 text-ink/75"
                 }`}
                 aria-hidden
               >
@@ -181,21 +181,21 @@ export function LearnPathClient() {
                     <p className="font-display text-lg text-ink">
                       Unit {unit.order} · {unit.titleEn}
                       {isCurrent ? (
-                        <span className="ml-2 text-xs font-sans font-medium text-coral">
+                        <span className="ml-2 text-xs font-sans font-medium text-coral-ink">
                           Current
                         </span>
                       ) : null}
                     </p>
-                    <p className="text-xs text-ink/50" lang="vi">
+                    <p className="text-xs text-ink/75" lang="vi">
                       {unit.titleVi}
                     </p>
-                    <p className="mt-1 text-sm text-ink/60">{unit.blurb}</p>
+                    <p className="mt-1 text-sm text-ink/75">{unit.blurb}</p>
                   </div>
-                  <p className="text-xs text-ink/45">
+                  <p className="text-xs text-ink/75">
                     {prog.total > 0
                       ? `${prog.completed}/${prog.total} live`
                       : `Target ${unit.targetLessonCount} · shell`}
-                    <span className="ml-2 text-coral" aria-hidden>
+                    <span className="ml-2 text-coral-ink" aria-hidden>
                       {expanded ? "▾" : "▸"}
                     </span>
                   </p>
@@ -203,7 +203,7 @@ export function LearnPathClient() {
 
                 {expanded ? (
                   !unlocked ? (
-                    <p className="mt-3 text-sm text-ink/50">
+                    <p className="mt-3 text-sm text-ink/75">
                       {unit.id === "u7"
                         ? "Finish Unit 2 · Dấu Thanh to unlock karaoke hooks."
                         : "Finish the previous unit’s live lessons to unlock."}
@@ -217,7 +217,7 @@ export function LearnPathClient() {
                         const inner = (
                           <>
                             <span className="font-medium text-ink">{lesson.titleEn}</span>
-                            <span className="text-[11px] text-ink/45">
+                            <span className="text-xs text-ink/75">
                               {STATUS_LABEL[status]}
                               {lesson.durationMin > 0 ? ` · ${lesson.durationMin}m` : ""}
                             </span>
@@ -246,7 +246,7 @@ export function LearnPathClient() {
                                 {inner}
                               </Link>
                             ) : (
-                              <div className="flex items-center justify-between gap-2 rounded-2xl bg-ink/[0.03] px-3 py-2.5 text-sm text-ink/45">
+                              <div className="flex items-center justify-between gap-2 rounded-2xl bg-ink/[0.03] px-3 py-2.5 text-sm text-ink/75">
                                 {inner}
                               </div>
                             )}
@@ -262,9 +262,9 @@ export function LearnPathClient() {
         })}
       </ol>
 
-      <p className="mt-8 text-center text-sm text-ink/50">
+      <p className="mt-8 text-center text-sm text-ink/75">
         Demos and tester notes stay off the main path — see{" "}
-        <Link href="/danh-van" className="font-medium text-coral underline-offset-2 hover:underline">
+        <Link href="/danh-van" className="font-medium text-coral-ink underline-offset-2 hover:underline">
           Đánh Vần · Build syllables
         </Link>{" "}
         for the Foundations map.

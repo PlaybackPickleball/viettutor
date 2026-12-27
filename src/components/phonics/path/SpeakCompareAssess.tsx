@@ -195,14 +195,14 @@ export function SpeakCompareAssess({
         </div>
       ) : null}
 
-      {error ? <p className="text-center text-sm text-coral">{error}</p> : null}
+      {error ? <p className="text-center text-sm text-coral-ink">{error}</p> : null}
 
       {tip ? (
         <p className="text-sm leading-relaxed text-ink/80" role="status">
           {tip}
         </p>
       ) : (
-        <p className="text-xs text-ink/45">
+        <p className="text-xs text-ink/75">
           Record and replay — local compare by ear. No transcript panel and no invented pronunciation
           score.
         </p>

@@ -72,11 +72,11 @@ export function ToneMarkTrace({ strokePath, guideEn, markLabel, onStamped }: Pro
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-ink/60">{guideEn}</p>
+      <p className="text-sm text-ink/75">{guideEn}</p>
       {!strokePath ? (
         <div className="ami-card px-4 py-6 text-center">
           <p className="font-display text-2xl text-ink">No mark</p>
-          <p className="mt-1 text-sm text-ink/55">
+          <p className="mt-1 text-sm text-ink/75">
             Ngang is a tone category with no written mark — five marks cover the other five.
           </p>
           <button type="button" className="teacher-btn-primary mt-4" onClick={stamp}>
@@ -110,7 +110,7 @@ export function ToneMarkTrace({ strokePath, guideEn, markLabel, onStamped }: Pro
               onPointerCancel={onUp}
             />
           </div>
-          <p className="text-xs text-ink/45">
+          <p className="text-xs text-ink/75">
             Trace the dashed guide — shape practice only, never a handwriting score.
           </p>
           <button type="button" className="teacher-btn-secondary w-full" onClick={stamp}>

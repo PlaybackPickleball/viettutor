@@ -62,7 +62,7 @@ export const ListenControls = forwardRef<ListenControlsHandle, Props>(
       return (
         <button
           type="button"
-          className={`inline-flex h-9 w-9 items-center justify-center rounded-full bg-paper/80 text-coral shadow-sm ring-1 ring-[#e8d9c8] disabled:opacity-50 ${className ?? ""}`}
+          className={`inline-flex h-9 w-9 items-center justify-center rounded-full bg-paper/80 text-coral-ink shadow-sm ring-1 ring-[#e8d9c8] disabled:opacity-50 ${className ?? ""}`}
           disabled={busy}
           aria-label={`Play ${text}`}
           onClick={(e) => {
@@ -101,11 +101,11 @@ export const ListenControls = forwardRef<ListenControlsHandle, Props>(
             Stop
           </button>
         </div>
-        <p className="text-xs text-ink/40">
+        <p className="text-xs text-ink/75">
           Plays a Southern recording when one is available. Otherwise it uses a synthetic voice.
         </p>
         {error ? (
-          <p className="text-sm text-amber" role="alert">
+          <p className="text-sm text-coral-ink" role="alert">
             {error}
           </p>
         ) : null}

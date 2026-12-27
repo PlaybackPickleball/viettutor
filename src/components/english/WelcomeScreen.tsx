@@ -87,7 +87,7 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
         </p>
         {ENGLISH_COURSE_ENABLED ? (
           <p
-            className="mt-3 text-sm text-ink/50 animate-riseIn [animation-delay:140ms]"
+            className="mt-3 text-sm text-ink/75 animate-riseIn [animation-delay:140ms]"
             lang="vi"
           >
             Chọn một đường. Đổi sau không xóa tiến độ.
@@ -120,7 +120,7 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
             </span>
           </button>
           {returningVi ? (
-            <p className="px-1 text-xs text-ink/45">
+            <p className="px-1 text-xs text-ink/75">
               Progress on this device — skip setup and jump back in.
             </p>
           ) : null}
@@ -136,11 +136,11 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
                 <span className="font-display text-xl leading-none text-ink" lang="vi">
                   Học tiếng Anh
                 </span>
-                <span className="text-sm font-normal text-ink/55">
+                <span className="text-sm font-normal text-ink/75">
                   Dành cho người Việt · thử học ngay, không bắt buộc khảo sát
                 </span>
               </span>
-              <span aria-hidden className="text-lg text-ink/45">
+              <span aria-hidden className="text-lg text-ink/75">
                 {pending === "vi_to_en" ? "…" : "→"}
               </span>
             </button>
@@ -158,7 +158,7 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
             </span>
             <span>
               <span className="block text-base font-medium">Set up Vietnamese typing</span>
-              <span className="mt-0.5 block text-sm text-ink/60">
+              <span className="mt-0.5 block text-sm text-ink/75">
                 Learn how to type ă, đ and tone marks on your phone.
               </span>
             </span>
@@ -167,7 +167,7 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
 
         {error ? (
           <div className="mt-6 space-y-2">
-            <p className="text-sm text-coral" role="alert">
+            <p className="text-sm text-coral-ink" role="alert">
               {error}
             </p>
             <button

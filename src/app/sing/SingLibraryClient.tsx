@@ -48,7 +48,7 @@ function CurriculumHooks({ progress }: { progress: Record<string, SingProgress> 
     <section className="ami-card mt-6 px-4 py-4" aria-label="Journey curriculum karaoke">
       <p className="quiet-label">From your journey</p>
       <p className="mt-1 font-display text-xl text-ink">Curriculum karaoke</p>
-      <p className="mt-1 text-sm text-ink/55">
+      <p className="mt-1 text-sm text-ink/75">
         A few rights-approved songs mapped to Learn units. Existing Sing modes stay the same.
       </p>
       <ul className="mt-3 space-y-2">
@@ -70,19 +70,19 @@ function CurriculumHooks({ progress }: { progress: Record<string, SingProgress> 
                   <span className="font-medium text-ink" lang="vi">
                     {hook.titleVi}
                   </span>
-                  <span className="mt-0.5 block text-[11px] text-ink/45">
+                  <span className="mt-0.5 block text-xs text-ink/75">
                     {hook.focusEn}
                     {hook.source === "licensed" ? " · licensed" : " · original"}
                     {touched ? " · stamped" : ""}
                   </span>
                 </span>
-                <span className="shrink-0 text-[11px] text-coral">Open</span>
+                <span className="shrink-0 text-xs text-coral-ink">Open</span>
               </Link>
             </li>
           );
         })}
       </ul>
-      <Link href="/learn" className="mt-3 inline-block text-xs text-coral underline-offset-2 hover:underline">
+      <Link href="/learn" className="mt-3 inline-block text-xs text-coral-ink underline-offset-2 hover:underline">
         See Unit 7 on Learn
       </Link>
     </section>
@@ -113,12 +113,12 @@ function SongCard({
             <p className="mt-1 font-display text-xl text-ink" lang="vi">
               {song.title}
             </p>
-            <p className="text-sm text-ink/55">
+            <p className="text-sm text-ink/75">
               {song.artist}
               {song.songwriter ? ` · ${song.songwriter}` : ""}
             </p>
-            <p className="mt-2 text-sm text-ink/60">{song.summary}</p>
-            <p className="mt-2 text-xs text-ink/40">
+            <p className="mt-2 text-sm text-ink/75">{song.summary}</p>
+            <p className="mt-2 text-xs text-ink/75">
               {formatLessonDuration(song)}
               {saved ? " · Saved" : ""}
             </p>
@@ -126,21 +126,21 @@ function SongCard({
           <div className="flex shrink-0 flex-col items-end gap-2">
             <span
               className={`rounded-full px-2.5 py-1 text-xs ${
-                ready ? "bg-coral/15 text-coral" : "bg-soft text-ink/50"
+                ready ? "bg-coral/15 text-coral-ink" : "bg-soft text-ink/75"
               }`}
             >
               {karaoke ? "Karaoke ready" : availabilityLabel(song)}
             </span>
             {progress?.modesCompleted?.length ? (
-              <span className="text-[11px] text-ink/40">
+              <span className="text-xs text-ink/75">
                 {modesCompletedDisplayCount(song.id, progress)}/
                 {modeSlotCountForSong(song.id)} modes
               </span>
             ) : null}
             {karaoke ? (
-              <span className="text-[11px] text-ink/40">Learn · Sing · Practice</span>
+              <span className="text-xs text-ink/75">Learn · Sing · Practice</span>
             ) : song.rights.status === "approved" ? (
-              <span className="text-[11px] text-ink/40">Listen · Sing · Speak</span>
+              <span className="text-xs text-ink/75">Listen · Sing · Speak</span>
             ) : null}
           </div>
         </div>
@@ -162,7 +162,7 @@ function MySongsPreview({ songs }: { songs: MyKaraokeSongMeta[] }) {
             <span lang="vi" className="font-medium text-ink">
               {s.title}
             </span>
-            <span className="text-[11px] text-ink/40">
+            <span className="text-xs text-ink/75">
               {s.hasTiming ? "Synced" : "Untimed"}
             </span>
           </Link>
@@ -204,7 +204,7 @@ export function SingLibraryClient() {
     <div className="studio-shell scene-wash animate-riseIn">
       <div className="flex items-start justify-between gap-3">
         <BrandMark />
-        <Link href="/sing/admin" className="text-sm text-ink/45 underline-offset-2 hover:underline">
+        <Link href="/sing/admin" className="text-sm text-ink/75 underline-offset-2 hover:underline">
           Admin
         </Link>
       </div>
@@ -212,7 +212,7 @@ export function SingLibraryClient() {
       <h1 className="mt-6 font-display text-3xl text-ink">
         ẤMi Viet Karaoke | Sing Your Way Into Vietnamese
       </h1>
-      <p className="mt-2 text-sm leading-relaxed text-ink/60">
+      <p className="mt-2 text-sm leading-relaxed text-ink/75">
         Upload your own song and lyrics for a private sing-along, or open one of the few licensed
         tracks. Most learning songs come from your device — nothing you import is uploaded or
         published.
@@ -221,7 +221,7 @@ export function SingLibraryClient() {
       <section className="ami-card mt-6 px-4 py-5" aria-label="Create karaoke">
         <p className="quiet-label">Primary path</p>
         <p className="mt-1 font-display text-2xl text-ink">Create karaoke</p>
-        <p className="mt-2 text-sm text-ink/60">
+        <p className="mt-2 text-sm text-ink/75">
           Choose audio you have permission to use, paste lyrics or a timed .lrc, sync by tapping Next
           Line, then sing along with English under the lines and tap-to-hear practice.
         </p>
@@ -233,7 +233,7 @@ export function SingLibraryClient() {
         </Link>
         <Link
           href="/sing/my"
-          className="mt-3 block text-center text-sm text-coral underline-offset-2 hover:underline"
+          className="mt-3 block text-center text-sm text-coral-ink underline-offset-2 hover:underline"
         >
           Open My Karaoke ({mySongs.length})
         </Link>
@@ -260,7 +260,7 @@ export function SingLibraryClient() {
 
       <section className="mt-8">
         <h2 className="font-display text-xl text-ink">Licensed songs</h2>
-        <p className="mt-1 text-sm text-ink/55">
+        <p className="mt-1 text-sm text-ink/75">
           A small set we can serve with rights clearance. Everything else starts from Create karaoke.
         </p>
         <ul className="mt-3 space-y-3">
@@ -278,12 +278,12 @@ export function SingLibraryClient() {
       <section className="mt-8">
         <h2 className="font-display text-xl text-ink">Practice History</h2>
         {historyLicensed.length === 0 ? (
-          <p className="mt-2 text-sm text-ink/45">Practice a licensed song to see history here.</p>
+          <p className="mt-2 text-sm text-ink/75">Practice a licensed song to see history here.</p>
         ) : (
           <ul className="mt-3 space-y-2">
             {historyLicensed.slice(0, 8).map((h) => (
-              <li key={h.id} className="text-sm text-ink/60">
-                <Link href={`/sing/${h.songId}`} className="text-coral underline-offset-2 hover:underline">
+              <li key={h.id} className="text-sm text-ink/75">
+                <Link href={`/sing/${h.songId}`} className="text-coral-ink underline-offset-2 hover:underline">
                   {h.songTitle}
                 </Link>
                 {" · "}
@@ -295,7 +295,7 @@ export function SingLibraryClient() {
         )}
       </section>
 
-      <p className="mt-8 text-xs leading-relaxed text-ink/40">
+      <p className="mt-8 text-xs leading-relaxed text-ink/75">
         My Karaoke audio and lyrics stay in this browser. Licensed masters use the server asset gate.
         Deepgram stays off. Singing pitch is never a pronunciation score.
       </p>

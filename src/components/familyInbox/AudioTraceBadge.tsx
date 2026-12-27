@@ -16,7 +16,7 @@ export function AudioTraceBadge({
 }) {
   void _traceNote;
   return (
-    <p className={`mt-2 text-xs ${status === "native_reviewed" ? "text-ink/45" : "text-coral/90"}`} role="status">
+    <p className={`mt-2 text-xs ${status === "native_reviewed" ? "text-ink/75" : "text-coral-ink"}`} role="status">
       {LABEL[status]}
     </p>
   );

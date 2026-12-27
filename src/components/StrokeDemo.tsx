@@ -49,7 +49,7 @@ export function StrokeDemo({ strokes, grapheme, autoPlay = true }: Props) {
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
           <p className="quiet-label">Mali stroke demo</p>
-          <p className="mt-0.5 text-xs text-ink/45">Handwriting model · single-storey Vietnamese</p>
+          <p className="mt-0.5 text-xs text-ink/75">Handwriting model · single-storey Vietnamese</p>
         </div>
         <button type="button" className="teacher-btn-secondary py-2 text-sm" onClick={replay}>
           Play demo

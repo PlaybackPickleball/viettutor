@@ -319,7 +319,7 @@ export function PronunciationExercise({
     <section className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <p className="quiet-label">Pronunciation coach</p>
-        <span className="text-[10px] uppercase tracking-wider text-ink/45">
+        <span className="text-xs uppercase tracking-wider text-ink/75">
           {screen === "listen" ? "1 · Listen" : screen === "record" ? "2 · Record" : "3 · Results"}
         </span>
       </div>
@@ -330,7 +330,7 @@ export function PronunciationExercise({
 
       {screen === "listen" ? (
         <div className="space-y-3 animate-riseIn">
-          <p className="text-center text-sm text-ink/65">
+          <p className="text-center text-sm text-ink/75">
             Listen to the teacher, then record your take. Feedback is a local pitch heuristic — never
             a fake score.
           </p>
@@ -345,18 +345,18 @@ export function PronunciationExercise({
             playKey={0}
           />
           {allowMockPreview ? (
-            <p className="rounded-xl bg-ink/[0.04] px-3 py-2 text-[11px] text-ink/50">
-              <span className="font-semibold text-coral">{MOCK_ASSESSMENT_LABEL}</span>
+            <p className="rounded-xl bg-ink/[0.04] px-3 py-2 text-xs text-ink/75">
+              <span className="font-semibold text-coral-ink">{MOCK_ASSESSMENT_LABEL}</span>
               {" — "}
               illustrative curve only until you record.
             </p>
           ) : null}
           {error ? (
-            <p className="rounded-xl bg-coral/10 px-3 py-2 text-sm text-coral" role="alert">
+            <p className="rounded-xl bg-coral/10 px-3 py-2 text-sm text-coral-ink" role="alert">
               {error}
             </p>
           ) : listened ? (
-            <p className="text-center text-xs text-ink/45" aria-live="polite">
+            <p className="text-center text-xs text-ink/75" aria-live="polite">
               Mic ready — tap Record when you are set. Skip speaking below if you cannot use a mic.
             </p>
           ) : null}
@@ -390,10 +390,10 @@ export function PronunciationExercise({
 
       {screen === "record" ? (
         <div className="space-y-3 animate-riseIn">
-          <p className="text-center text-sm text-ink/65">
+          <p className="text-center text-sm text-ink/75">
             Speak once, then pause — recording stops after ~1.6s of silence.
           </p>
-          <p className="text-center text-xs font-medium text-coral" aria-live="polite">
+          <p className="text-center text-xs font-medium text-coral-ink" aria-live="polite">
             {recording ? "Recording…" : "Starting mic…"}
           </p>
           <div className="flex flex-col items-center gap-3 py-2">
@@ -409,7 +409,7 @@ export function PronunciationExercise({
                 {recording ? "Listening" : "…"}
               </span>
             </div>
-            <p className="font-display text-2xl text-coral tabular-nums">
+            <p className="font-display text-2xl text-coral-ink tabular-nums">
               {formatMs(elapsedMs)}
             </p>
             <div
@@ -427,7 +427,7 @@ export function PronunciationExercise({
                 />
               ))}
             </div>
-            <p className="text-xs text-ink/45">Level meter · auto-stop on silence</p>
+            <p className="text-xs text-ink/75">Level meter · auto-stop on silence</p>
           </div>
           <button
             type="button"
@@ -444,10 +444,10 @@ export function PronunciationExercise({
         <div className="space-y-3 animate-riseIn">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`rounded-md px-2 py-0.5 text-[10px] uppercase tracking-wider ${
+              className={`rounded-md px-2 py-0.5 text-xs uppercase tracking-wider ${
                 showMockBadge || assessment.mode === "mock"
-                  ? "bg-amber/20 text-ink/70"
-                  : "bg-ink/10 text-ink/60"
+                  ? "bg-amber/20 text-ink/75"
+                  : "bg-ink/10 text-ink/75"
               }`}
             >
               {assessment.label}
@@ -471,12 +471,12 @@ export function PronunciationExercise({
 
           <p className="text-sm leading-relaxed text-ink">{assessment.tip}</p>
 
-          <p className="text-xs text-ink/45">
+          <p className="text-xs text-ink/75">
             Local pitch heuristic only — not a proprietary pronunciation score. Tone score: null ·
             Phonetic: null.
           </p>
 
-          {error ? <p className="text-sm text-coral">{error}</p> : null}
+          {error ? <p className="text-sm text-coral-ink">{error}</p> : null}
 
           <div className="flex flex-wrap gap-2">
             <ListenControls text={sayText} compact />

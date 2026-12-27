@@ -52,7 +52,7 @@ export function ToneFamilyBoard({ cards, onHeardAll, onAttempt }: Props) {
                 size="lg"
                 className="mt-3 animate-riseIn"
                 viClassName="font-hand text-6xl text-ink"
-                enClassName="text-base leading-snug text-ink/55"
+                enClassName="text-base leading-snug text-ink/75"
               />
             ) : (
               <>
@@ -60,7 +60,7 @@ export function ToneFamilyBoard({ cards, onHeardAll, onAttempt }: Props) {
                   {active.written}
                 </p>
                 {active.meaningEn ? (
-                  <p className="mt-2 text-base leading-snug text-ink/55" lang="en">
+                  <p className="mt-2 text-base leading-snug text-ink/75" lang="en">
                     {active.meaningEn}
                   </p>
                 ) : null}
@@ -68,12 +68,12 @@ export function ToneFamilyBoard({ cards, onHeardAll, onAttempt }: Props) {
             )}
             <p className="mt-2 font-display text-xl text-ink">
               {active.nameVi}
-              <span className="text-base font-sans font-normal text-ink/45"> · {active.nameEn}</span>
+              <span className="text-base font-sans font-normal text-ink/75"> · {active.nameEn}</span>
             </p>
             <div className="mx-auto mt-4 h-16 w-full max-w-xs" aria-hidden>
               <ToneContour hint={active.contourHint} toneId={active.id} />
             </div>
-            <p className="mt-1 text-xs text-ink/45">{active.contourHint}</p>
+            <p className="mt-1 text-xs text-ink/75">{active.contourHint}</p>
           </>
         ) : null}
       </div>
@@ -90,10 +90,10 @@ export function ToneFamilyBoard({ cards, onHeardAll, onAttempt }: Props) {
                 onClick={() => void play(card)}
                 className={`flex w-full flex-col items-center rounded-2xl px-2 py-3 transition ${
                   on
-                    ? "bg-coral text-paper shadow-soft"
+                    ? "bg-coral-deep text-paper shadow-soft"
                     : done
                       ? "bg-amber/20 text-ink ring-1 ring-coral/30"
-                      : "bg-soft text-ink/60"
+                      : "bg-soft text-ink/75"
                 }`}
                 lang="vi"
               >
@@ -110,11 +110,11 @@ export function ToneFamilyBoard({ cards, onHeardAll, onAttempt }: Props) {
                     />
                   ) : null;
                 })()}
-                <span className="mt-1 text-[10px] opacity-90">{card.nameVi}</span>
+                <span className="mt-1 text-xs opacity-90">{card.nameVi}</span>
                 {card.meaningEn ? (
                   <span
-                    className={`mt-1 line-clamp-2 text-center text-[9px] leading-tight ${
-                      on ? "text-paper/80" : "text-ink/40"
+                    className={`mt-1 line-clamp-2 text-center text-xs leading-tight ${
+                      on ? "text-paper/80" : "text-ink/75"
                     }`}
                     lang="en"
                   >
@@ -143,7 +143,7 @@ export function ToneFamilyBoard({ cards, onHeardAll, onAttempt }: Props) {
 
       <div className="ami-card px-4 py-4">
         <p className="quiet-label">Compare</p>
-        <p className="mt-1 text-sm text-ink/60">
+        <p className="mt-1 text-sm text-ink/75">
           Record and replay. Contours are teaching hints — not scored pitch grades. No cross-dialect
           grading.
         </p>

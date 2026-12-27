@@ -106,13 +106,13 @@ export function ViOnboardingFlow() {
       <BrandMark />
       <p className="quiet-label mt-5">Learn Vietnamese · setup</p>
       <h1 className="mt-1 font-display text-3xl text-ink">A few steps first</h1>
-      <p className="mt-1 text-sm text-ink/50">Step {step + 1} / 5</p>
+      <p className="mt-1 text-sm text-ink/75">Step {step + 1} / 5</p>
 
       {step === 0 ? (
         <section className="ami-card mt-6 px-4 py-5">
           <p className="quiet-label">Dialect</p>
           <p className="mt-2 font-display text-2xl text-ink">Southern Vietnamese first</p>
-          <p className="mt-2 text-sm text-ink/60">
+          <p className="mt-2 text-sm text-ink/75">
             ẤMi Viet starts with giọng Nam — the sounds you will hear in alphabet, Đánh Vần, and
             Sing. Northern can come later.
           </p>
@@ -129,7 +129,7 @@ export function ViOnboardingFlow() {
         <section className="ami-card mt-6 px-4 py-5">
           <p className="quiet-label">Goals</p>
           <p className="mt-2 font-display text-xl text-ink">What do you want Vietnamese for?</p>
-          <p className="mt-1 text-sm text-ink/55">Pick one or more.</p>
+          <p className="mt-1 text-sm text-ink/75">Pick one or more.</p>
           <fieldset className="mt-4 space-y-2">
             <legend className="sr-only">Goals</legend>
             {VI_GOALS.map((goal) => (
@@ -173,7 +173,7 @@ export function ViOnboardingFlow() {
                 key={option.id}
                 type="button"
                 className={`w-full rounded-2xl px-4 py-3 text-left text-sm ${
-                  level === option.id ? "bg-coral text-paper" : "bg-soft text-ink/75"
+                  level === option.id ? "bg-coral-deep text-paper" : "bg-soft text-ink/75"
                 }`}
                 onClick={() => setLevel(option.id)}
               >
@@ -181,7 +181,7 @@ export function ViOnboardingFlow() {
               </button>
             ))}
           </div>
-          <p className="mt-3 text-xs text-ink/45">
+          <p className="mt-3 text-xs text-ink/75">
             Everyone still starts with letter <span lang="vi">a</span> — this just helps pace the
             path.
           </p>
@@ -204,7 +204,7 @@ export function ViOnboardingFlow() {
                 key={m}
                 type="button"
                 className={`rounded-2xl py-3 text-sm font-medium ${
-                  minutes === m ? "bg-coral text-paper" : "bg-soft text-ink/70"
+                  minutes === m ? "bg-coral-deep text-paper" : "bg-soft text-ink/75"
                 }`}
                 onClick={() => setMinutes(m)}
               >
@@ -225,7 +225,7 @@ export function ViOnboardingFlow() {
         <section className="ami-card mt-6 px-4 py-5">
           <p className="quiet-label">Microphone</p>
           <p className="mt-2 font-display text-xl text-ink">Optional mic check</p>
-          <p className="mt-2 text-sm text-ink/60">
+          <p className="mt-2 text-sm text-ink/75">
             Say practice uses record/replay. Automatic scores stay off until validated.
           </p>
           <button
@@ -236,7 +236,7 @@ export function ViOnboardingFlow() {
           >
             {recording ? "Listening…" : mic === "granted" ? "Mic works ★" : "Test microphone"}
           </button>
-          {micError ? <p className="mt-2 text-sm text-coral">{micError}</p> : null}
+          {micError ? <p className="mt-2 text-sm text-coral-ink">{micError}</p> : null}
           <button
             type="button"
             className="teacher-btn-secondary mt-3 w-full"
@@ -250,7 +250,7 @@ export function ViOnboardingFlow() {
         </section>
       ) : null}
 
-      <Link href="/welcome" className="mt-6 text-center text-sm text-ink/45 underline">
+      <Link href="/welcome" className="mt-6 text-center text-sm text-ink/75 underline">
         Back
       </Link>
     </div>

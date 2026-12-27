@@ -22,11 +22,11 @@ export function CompareReplayPanel({
     <div className="ami-card animate-riseIn px-4 py-4" role="status">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="quiet-label">Compare by ear</span>
-        <span className="rounded-md bg-ink/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-ink/60">
+        <span className="rounded-md bg-ink/10 px-2 py-0.5 text-xs uppercase tracking-wider text-ink/75">
           {experimentalLabel}
         </span>
         {takeNumber != null && takeTotal != null ? (
-          <span className="text-xs text-ink/45">
+          <span className="text-xs text-ink/75">
             Take {takeNumber}/{takeTotal}
           </span>
         ) : null}

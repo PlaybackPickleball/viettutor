@@ -66,16 +66,16 @@ function Key({
 export function ViDiacriticHelper({ onInsert, disabled }: Props) {
   return (
     <details className="mt-2">
-      <summary className="flex min-h-12 cursor-pointer items-center text-base text-ink/70">
+      <summary className="flex min-h-12 cursor-pointer items-center text-base text-ink/75">
         Vietnamese letters
       </summary>
-      <p className="mt-2 text-[11px] text-ink/40">Tap to insert</p>
+      <p className="mt-2 text-xs text-ink/75">Tap to insert</p>
       <div className="mt-1 flex flex-wrap gap-1">
         {INSERTS.map((ch) => (
           <Key key={ch} ch={ch} disabled={disabled} onInsert={onInsert} />
         ))}
       </div>
-      <p className="mt-2 text-[11px] text-ink/40">Combined diacritics</p>
+      <p className="mt-2 text-xs text-ink/75">Combined diacritics</p>
       <div className="mt-1 flex flex-wrap gap-1">
         {COMBINED.map((ch) => (
           <Key key={`combined-${ch}`} ch={ch} disabled={disabled} onInsert={onInsert} />

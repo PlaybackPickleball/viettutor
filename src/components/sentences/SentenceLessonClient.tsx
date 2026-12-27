@@ -26,7 +26,7 @@ export function SentenceLessonClient({ lessonId }: Props) {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Lesson not found.</p>
+        <p className="mt-10 text-ink/75">Lesson not found.</p>
         <Link href="/sentences" className="teacher-btn-secondary mt-4 inline-block">
           Map
         </Link>
@@ -53,7 +53,7 @@ export function SentenceLessonClient({ lessonId }: Props) {
       <BrandMark />
       <p className="quiet-label mt-4">Lesson {lesson.order}</p>
       <h1 className="mt-1 font-display text-3xl text-ink">{lesson.titleEn}</h1>
-      <p className="text-ink/55" lang="vi">
+      <p className="text-ink/75" lang="vi">
         {lesson.titleVi}
       </p>
 
@@ -76,13 +76,13 @@ export function SentenceLessonClient({ lessonId }: Props) {
                 className="flex items-start justify-between gap-2 rounded-2xl bg-soft px-3 py-2.5 text-sm transition hover:bg-paper"
               >
                 <span>
-                  <span className="text-[11px] text-ink/40">{s.order}.</span>{" "}
+                  <span className="text-xs text-ink/75">{s.order}.</span>{" "}
                   <span className="font-medium text-ink" lang="vi">
                     {s.vi}
                   </span>
-                  <span className="mt-0.5 block text-[11px] text-ink/45">{s.en}</span>
+                  <span className="mt-0.5 block text-xs text-ink/75">{s.en}</span>
                 </span>
-                <span className="shrink-0 text-[11px] text-coral">{done ? "Done" : "Start"}</span>
+                <span className="shrink-0 text-xs text-coral-ink">{done ? "Done" : "Start"}</span>
               </Link>
             </li>
           );

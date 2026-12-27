@@ -15,6 +15,8 @@
   --lotus: #c45c38;
   --background: #f3e8dc;
   --foreground: #3d2e24;
+  /* Tab bar height without the safe area. */
+  --tab-bar: 4rem;
 }
 
 html,
@@ -49,7 +51,27 @@ body {
 
 @layer utilities {
   .studio-shell {
-    @apply relative mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 pb-28 pt-6;
+    @apply relative mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5;
+    padding-top: max(1rem, env(safe-area-inset-top));
+    padding-bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom) + 1.25rem);
+  }
+
+  .studio-shell :is(button, summary, select):not(.tap-inline) {
+    min-height: 2.75rem;
+  }
+
+  .lesson-action {
+    @apply sticky z-20 mt-auto flex flex-col gap-2 pt-4;
+    bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom));
+    padding-bottom: 0.75rem;
+    margin-inline: -1.25rem;
+    padding-inline: 1.25rem;
+    background: linear-gradient(180deg, transparent, #f3e8dc 1rem);
+  }
+
+  /* A standalone text link with a full-size tap area. */
+  .text-link {
+    @apply inline-flex min-h-11 items-center justify-center text-center text-sm font-medium text-coral-ink underline underline-offset-2;
   }
 
   .ami-card {
@@ -57,11 +79,11 @@ body {
   }
 
   .teacher-btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-base font-medium transition;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-base font-medium transition;
   }
 
   .teacher-btn-primary {
-    @apply teacher-btn bg-coral text-paper shadow-soft hover:bg-leaf active:scale-[0.98];
+    @apply teacher-btn bg-coral-deep text-paper shadow-soft hover:bg-coral-ink active:scale-[0.98];
   }
 
   .teacher-btn-secondary {
@@ -69,7 +91,7 @@ body {
   }
 
   .teacher-btn-amber {
-    @apply teacher-btn bg-amber text-paper shadow-soft hover:brightness-105 active:scale-[0.98];
+    @apply teacher-btn bg-coral-deep text-paper shadow-soft hover:bg-coral-ink active:scale-[0.98];
   }
 
   .teacher-btn-primary:disabled,
@@ -79,7 +101,7 @@ body {
   }
 
   .quiet-label {
-    @apply text-xs uppercase tracking-[0.18em] text-ink/45;
+    @apply text-xs font-medium text-ink/75;
   }
 
   .circle-btn {
@@ -87,7 +109,7 @@ body {
   }
 
   .circle-btn-primary {
-    @apply flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-coral text-paper shadow-soft transition active:scale-95;
+    @apply flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-coral-deep text-paper shadow-soft transition active:scale-95;
   }
 }
 

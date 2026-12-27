@@ -50,21 +50,21 @@ export function AlphabetChartClient() {
           <BrandMark href="/alphabet" />
           <p className="quiet-label mt-3">Reference · not a lesson</p>
           <h1 className="mt-1 font-display text-3xl text-ink">29 letters</h1>
-          <p className="mt-2 text-sm text-ink/60">
+          <p className="mt-2 text-sm text-ink/75">
             Each letter shows its name and its đánh vần sound · tap a letter to hear the name · ă/â
             are vowels, not tones
           </p>
         </div>
         <Link
           href="/alphabet"
-          className="shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-ink/70 ring-1 ring-[#e8d9c8]"
+          className="shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-ink/75 ring-1 ring-[#e8d9c8]"
         >
           Back
         </Link>
       </header>
 
       <div className="overflow-hidden rounded-2xl ring-1 ring-[#e8d9c8]">
-        <div className="grid grid-cols-[3.25rem_1fr_1fr] gap-2 bg-soft px-3 py-2 text-[11px] font-medium uppercase tracking-wide text-ink/45">
+        <div className="grid grid-cols-[3.25rem_1fr_1fr] gap-2 bg-soft px-3 py-2 text-xs font-medium uppercase tracking-wide text-ink/75">
           <span>Letter</span>
           <span>Letter name</span>
           <span>Đánh vần</span>
@@ -87,7 +87,7 @@ export function AlphabetChartClient() {
               >
                 <span className="font-display text-xl leading-none text-ink" lang="vi">
                   {l.upper}
-                  <span className="ml-1 text-sm text-ink/45">{l.lower}</span>
+                  <span className="ml-1 text-sm text-ink/75">{l.lower}</span>
                 </span>
                 <span className="text-sm text-ink" lang="vi">
                   {l.letterNameVi}
@@ -103,12 +103,12 @@ export function AlphabetChartClient() {
 
       <LetterTeachCard grapheme={letter.grapheme} />
       {nameError ? (
-        <p className="mt-3 text-sm text-amber" role="alert">
+        <p className="mt-3 text-sm text-coral-ink" role="alert">
           {nameError}
         </p>
       ) : null}
 
-      <section className="mt-6 text-sm text-ink/55">
+      <section className="mt-6 text-sm text-ink/75">
         <p className="quiet-label">Not among the 29</p>
         <p className="mt-2">
           Multi-letter patterns in context:{" "}

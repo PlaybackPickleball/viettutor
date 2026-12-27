@@ -46,10 +46,10 @@ export function ToneOverview({ dialect, onContinue }: Props) {
       <header>
         <p className="quiet-label">Chapter 1</p>
         <h1 className="mt-1 font-display text-3xl text-ink">The 6 Vietnamese Tones</h1>
-        <p className="mt-1 text-sm text-ink/60">
+        <p className="mt-1 text-sm text-ink/75">
           Same letters. Different tones. Different meanings.
         </p>
-        <p className="mt-3 text-sm leading-relaxed text-ink/70">
+        <p className="mt-3 text-sm leading-relaxed text-ink/75">
           Vietnamese has <strong className="font-semibold text-ink">six written tone
           categories</strong> but only <strong className="font-semibold text-ink">five tone
           marks</strong> — ngang has no mark. Changing the tone can completely change the
@@ -81,7 +81,7 @@ export function ToneOverview({ dialect, onContinue }: Props) {
               <span className="block text-lg" style={{ color: card.accentStroke }} aria-hidden>
                 {card.id === "ngang" ? "—" : card.markChar}
               </span>
-              <span className="mt-0.5 block text-[11px] font-semibold capitalize text-ink">
+              <span className="mt-0.5 block text-xs font-semibold capitalize text-ink">
                 {card.nameVi}
               </span>
               <span
@@ -91,7 +91,7 @@ export function ToneOverview({ dialect, onContinue }: Props) {
               >
                 {card.written}
               </span>
-              <span className="mt-0.5 block text-[10px] leading-tight text-ink/45">
+              <span className="mt-0.5 block text-xs leading-tight text-ink/75">
                 {card.meaningEn}
               </span>
             </button>
@@ -124,7 +124,7 @@ export function ToneOverview({ dialect, onContinue }: Props) {
         </button>
       </div>
 
-      <p className="text-xs text-ink/45">
+      <p className="text-xs text-ink/75">
         Tap any column to replay that tone. Native Southern/Northern clips play when available;
         otherwise AI TTS is a temporary placeholder.
       </p>

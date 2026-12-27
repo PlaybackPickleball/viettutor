@@ -63,15 +63,15 @@ export function LocalMp3Importer({ songId, songTitle, existing, onChanged }: Pro
     <section className="ami-card mt-5 px-4 py-5">
       <p className="quiet-label">Dev Mode · Local import</p>
       <h2 className="mt-1 font-display text-xl text-ink">Import MP3 for {songTitle}</h2>
-      <p className="mt-2 text-sm leading-relaxed text-ink/60">
+      <p className="mt-2 text-sm leading-relaxed text-ink/75">
         File stays in this browser’s IndexedDB only — not uploaded, not in Git, not served by a
         public URL. Use your own copy of the reference track for timing tests.
       </p>
 
       {existing ? (
-        <div className="mt-4 rounded-2xl bg-soft px-3 py-3 text-sm text-ink/70">
+        <div className="mt-4 rounded-2xl bg-soft px-3 py-3 text-sm text-ink/75">
           <p className="font-medium text-ink">{existing.fileName}</p>
-          <p className="mt-1 text-xs text-ink/45">
+          <p className="mt-1 text-xs text-ink/75">
             {(existing.byteSize / (1024 * 1024)).toFixed(2)} MB
             {existing.durationSec
               ? ` · ${Math.round(existing.durationSec)}s`
@@ -91,7 +91,7 @@ export function LocalMp3Importer({ songId, songTitle, existing, onChanged }: Pro
           </button>
         </div>
       ) : (
-        <p className="mt-4 text-sm text-ink/50">No local file yet — import to unlock the player.</p>
+        <p className="mt-4 text-sm text-ink/75">No local file yet — import to unlock the player.</p>
       )}
 
       <input
@@ -109,7 +109,7 @@ export function LocalMp3Importer({ songId, songTitle, existing, onChanged }: Pro
       >
         {busy ? "Saving…" : existing ? "Replace local MP3" : "Import local MP3"}
       </button>
-      {error ? <p className="mt-2 text-sm text-coral">{error}</p> : null}
+      {error ? <p className="mt-2 text-sm text-coral-ink">{error}</p> : null}
     </section>
   );
 }

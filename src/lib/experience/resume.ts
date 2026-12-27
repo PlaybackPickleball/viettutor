@@ -12,13 +12,13 @@ import {
   loadAlphabetFoundations,
   resolveAlphabetContinue,
 } from "@/lib/alphabetFoundations/progress";
-import {
-  getInboxMission,
-} from "@/lib/familyInbox/missions";
+import { getInboxMission, inboxSteps } from "@/lib/familyInbox/missions";
+import type { InboxMission } from "@/lib/familyInbox/types";
 import {
   inboxOverall,
   loadFamilyInbox,
   resolveInboxContinue,
+  setInboxPathChoice,
 } from "@/lib/familyInbox/progress";
 import {
   continuePathHref,
@@ -29,7 +29,9 @@ import {
   type PathProgressState,
 } from "@/lib/phonics/learningPath";
 import { resolveContinueLearning } from "@/lib/journey/progress";
+import { getJourneyPlayableLesson } from "@/lib/journey/engine";
 import type { ContinueLearningTarget } from "@/lib/journey/types";
+import { loadRoadmap, nextRoadmapStage } from "@/lib/learn/roadmap";
 import type { KeyValueStore } from "./store";
 import { browserStore } from "./store";
 
@@ -48,6 +50,8 @@ export type ResumeRecord = {
   version: 1;
   /** Last meaningful Vietnamese lesson track (not merely last bottom-nav tab). */
   lastViTrack?: ViTrack;
+  /** The track Home continues. Only a learner choice changes it, never a visit. */
+  chosenTrack?: ViTrack;
   guided?: TrackResumePointer;
   danhVan?: TrackResumePointer;
   alphabet?: TrackResumePointer;
@@ -64,16 +68,10 @@ export function parseResume(raw: string | null): ResumeRecord {
   try {
     const parsed = JSON.parse(raw) as Partial<ResumeRecord>;
     if (parsed.version !== 1) return defaultResume();
-    const lastViTrack =
-      parsed.lastViTrack === "danh_van" ||
-      parsed.lastViTrack === "guided" ||
-      parsed.lastViTrack === "alphabet" ||
-      parsed.lastViTrack === "family_inbox"
-        ? parsed.lastViTrack
-        : undefined;
     return {
       version: 1,
-      lastViTrack,
+      lastViTrack: asTrack(parsed.lastViTrack),
+      chosenTrack: asTrack(parsed.chosenTrack),
       guided: sanitizePointer(parsed.guided),
       danhVan: sanitizePointer(parsed.danhVan),
       alphabet: sanitizePointer(parsed.alphabet),
@@ -83,6 +81,12 @@ export function parseResume(raw: string | null): ResumeRecord {
   } catch {
     return defaultResume();
   }
+}
+
+function asTrack(value: unknown): ViTrack | undefined {
+  return value === "danh_van" || value === "guided" || value === "alphabet" || value === "family_inbox"
+    ? value
+    : undefined;
 }
 
 function sanitizePointer(p: Partial<TrackResumePointer> | undefined): TrackResumePointer | undefined {
@@ -108,6 +112,25 @@ export function saveResume(store: KeyValueStore, record: ResumeRecord): ResumeRe
   return next;
 }
 
+function pathChoiceTrack(store: KeyValueStore): ViTrack | undefined {
+  const choice = loadFamilyInbox(store).pathChoice;
+  if (choice === "heritage") return "family_inbox";
+  if (choice === "brand_new") return "alphabet";
+  return undefined;
+}
+
+/** Track Home should continue, or undefined when the learner has none yet. */
+export function currentTrack(store: KeyValueStore, resume: ResumeRecord = loadResume(store)): ViTrack | undefined {
+  return resume.chosenTrack ?? pathChoiceTrack(store) ?? resume.lastViTrack;
+}
+
+/** Save an explicit choice. Every lesson pointer stays where it was. */
+export function chooseTrack(store: KeyValueStore, track: ViTrack): ResumeRecord {
+  if (track === "family_inbox") setInboxPathChoice(store, "heritage");
+  if (track === "alphabet") setInboxPathChoice(store, "brand_new");
+  return saveResume(store, { ...loadResume(store), chosenTrack: track });
+}
+
 export function touchGuidedActivity(
   store: KeyValueStore,
   lessonId: string,
@@ -116,6 +139,7 @@ export function touchGuidedActivity(
   const prev = loadResume(store);
   return saveResume(store, {
     ...prev,
+    chosenTrack: currentTrack(store, prev) ?? "guided",
     lastViTrack: "guided",
     guided: {
       lessonId,
@@ -133,6 +157,7 @@ export function touchDanhVanActivity(
   const prev = loadResume(store);
   return saveResume(store, {
     ...prev,
+    chosenTrack: currentTrack(store, prev) ?? "danh_van",
     lastViTrack: "danh_van",
     danhVan: {
       lessonId,
@@ -150,6 +175,7 @@ export function touchAlphabetActivity(
   const prev = loadResume(store);
   return saveResume(store, {
     ...prev,
+    chosenTrack: currentTrack(store, prev) ?? "alphabet",
     lastViTrack: "alphabet",
     alphabet: {
       lessonId: groupId,
@@ -167,6 +193,7 @@ export function touchFamilyInboxActivity(
   const prev = loadResume(store);
   return saveResume(store, {
     ...prev,
+    chosenTrack: currentTrack(store, prev) ?? "family_inbox",
     lastViTrack: "family_inbox",
     familyInbox: {
       lessonId: missionId,
@@ -188,9 +215,29 @@ export type HomePrimaryTarget = {
   progressLabel: string;
   progressPct: number;
   track: ViTrack;
+  /** 1-based step the lesson reopens on. Null when it starts from the beginning. */
+  stepNumber: number | null;
+  stepTotal: number | null;
+  /** Estimated minutes left in this lesson, from its length and saved step. */
+  minutesLeft: number;
+  /** Set when the chosen track is finished and Home moves along the roadmap. */
+  finishedNote?: string;
   /** Guided ContinueLearningTarget when track is guided (for Learn page reuse). */
   guided?: ContinueLearningTarget;
 };
+
+type StepInfo = Pick<HomePrimaryTarget, "stepNumber" | "stepTotal" | "minutesLeft">;
+
+function stepInfo(durationMin: number, stepTotal: number | null, stepIndex = 0): StepInfo {
+  if (!stepTotal || stepIndex <= 0 || stepIndex >= stepTotal) {
+    return { stepNumber: null, stepTotal, minutesLeft: durationMin };
+  }
+  return {
+    stepNumber: stepIndex + 1,
+    stepTotal,
+    minutesLeft: Math.max(1, Math.ceil((durationMin * (stepTotal - stepIndex)) / stepTotal)),
+  };
+}
 
 function danhVanTarget(
   path: PathProgressState,
@@ -209,17 +256,18 @@ function danhVanTarget(
     const lesson = getPathLesson(pointer.lessonId)!;
     return {
       href: `/danh-van/path/${lesson.id}`,
-      courseLabel: "Đánh Vần · Build syllables",
+      courseLabel: "Spelling aloud · Đánh Vần",
       lessonTitle: lesson.titleEn,
       durationMin: lesson.durationMin,
       ctaKind: "resume",
       ctaLabel: "Resume",
-      progressLabel: "Mid-lesson · reopen where you left off",
+      progressLabel: "Pick up where you left off",
       progressPct: Math.min(
         99,
         Math.round(((pointer.exerciseIndex ?? 0) / Math.max(1, lesson.exercises.length)) * 100),
       ),
       track: "danh_van",
+      ...stepInfo(lesson.durationMin, lesson.exercises.length, pointer.exerciseIndex),
     };
   }
 
@@ -233,14 +281,15 @@ function danhVanTarget(
     const lesson = getPathLesson(pointer.lessonId)!;
     return {
       href: `/danh-van/path/${lesson.id}`,
-      courseLabel: "Đánh Vần · Build syllables",
+      courseLabel: "Spelling aloud · Đánh Vần",
       lessonTitle: lesson.titleEn,
       durationMin: lesson.durationMin,
       ctaKind: "start",
       ctaLabel: "Start",
-      progressLabel: "Reopen from the start of this lesson",
+      progressLabel: "Starts from the beginning of this lesson",
       progressPct: 0,
       track: "danh_van",
+      ...stepInfo(lesson.durationMin, lesson.exercises.length),
     };
   }
 
@@ -253,15 +302,24 @@ function danhVanTarget(
   const ctaKind: HomeCtaKind = anyDone ? "start_next" : "start";
   return {
     href,
-    courseLabel: "Đánh Vần · Build syllables",
+    courseLabel: "Spelling aloud · Đánh Vần",
     lessonTitle: title,
     durationMin: lesson?.durationMin ?? 3,
     ctaKind,
     ctaLabel: ctaKind === "start_next" ? "Start next" : "Start",
-    progressLabel: anyDone ? "Next available on Đánh Vần" : "First playable lesson",
+    progressLabel: anyDone ? "Next lesson" : "First lesson",
     progressPct: 0,
     track: "danh_van",
+    ...stepInfo(lesson?.durationMin ?? 3, lesson?.exercises.length ?? null),
   };
+}
+
+/** The café lesson has its own screens instead of path exercises. */
+export const CAFE_STEP_TOTAL = 3;
+
+function guidedSteps(lessonId: string): number | null {
+  if (lessonId === "u1-l01") return CAFE_STEP_TOTAL;
+  return getJourneyPlayableLesson(lessonId)?.exercises.length ?? null;
 }
 
 function guidedTarget(resume: ResumeRecord): HomePrimaryTarget {
@@ -276,7 +334,7 @@ function guidedTarget(resume: ResumeRecord): HomePrimaryTarget {
   if (unfinished && pointer) {
     return {
       href: continueTarget.href,
-      courseLabel: "Guided Vietnamese",
+      courseLabel: "First words · Từ đầu tiên",
       lessonTitle: continueTarget.lessonTitle,
       durationMin: continueTarget.durationMin,
       ctaKind: "resume",
@@ -284,6 +342,7 @@ function guidedTarget(resume: ResumeRecord): HomePrimaryTarget {
       progressLabel: continueTarget.progressLabel,
       progressPct: continueTarget.progressPct,
       track: "guided",
+      ...stepInfo(continueTarget.durationMin, guidedSteps(pointer.lessonId), pointer.exerciseIndex),
       guided: continueTarget,
     };
   }
@@ -297,7 +356,7 @@ function guidedTarget(resume: ResumeRecord): HomePrimaryTarget {
 
   return {
     href: continueTarget.href,
-    courseLabel: "Guided Vietnamese",
+    courseLabel: "First words · Từ đầu tiên",
     lessonTitle: continueTarget.lessonTitle,
     durationMin: continueTarget.durationMin,
     ctaKind: anyJourney || continueTarget.progressPct > 0 ? ctaKind : "start",
@@ -308,6 +367,7 @@ function guidedTarget(resume: ResumeRecord): HomePrimaryTarget {
     progressLabel: continueTarget.progressLabel,
     progressPct: continueTarget.progressPct,
     track: "guided",
+    ...stepInfo(continueTarget.durationMin, guidedSteps(continueTarget.lessonId)),
     guided: continueTarget,
   };
 }
@@ -322,18 +382,30 @@ function alphabetTarget(store: KeyValueStore): HomePrimaryTarget {
       ? "Resume"
       : cont.ctaKind === "start_next"
         ? "Start next"
-        : "Start Alphabet · 3 min";
+        : "Start Alphabet";
+  const saved = foundations.groups[cont.groupId];
   return {
     href: cont.href,
-    courseLabel: "Bảng chữ cái · Alphabet",
+    courseLabel: "Alphabet · Bảng chữ cái",
     lessonTitle: cont.titleEn,
     durationMin: group?.durationMin ?? 3,
     ctaKind: cont.ctaKind,
     ctaLabel,
-    progressLabel: `${overall.completed}/${overall.total} groups`,
+    progressLabel: `${overall.completed} of ${overall.total} groups done`,
     progressPct: overall.pct,
     track: "alphabet",
+    ...stepInfo(
+      group?.durationMin ?? 3,
+      group?.steps.length ?? null,
+      saved && !saved.completed ? saved.stepIndex : 0,
+    ),
   };
+}
+
+function inboxStepInfo(mission: InboxMission | undefined, step: string | undefined): StepInfo {
+  if (!mission) return stepInfo(2, null);
+  const steps = inboxSteps(mission);
+  return stepInfo(mission.durationMin, steps.length, steps.findIndex((s) => s === step));
 }
 
 function familyInboxTarget(store: KeyValueStore): HomePrimaryTarget {
@@ -349,20 +421,62 @@ function familyInboxTarget(store: KeyValueStore): HomePrimaryTarget {
         : "Try a family message";
   return {
     href: cont.href,
-    courseLabel: "Tin nhắn gia đình · Family Inbox",
+    courseLabel: "Family Inbox · Tin nhắn gia đình",
     lessonTitle: cont.titleEn,
     durationMin: mission?.durationMin ?? 2,
     ctaKind: cont.ctaKind,
     ctaLabel,
-    progressLabel: `${overall.completed}/${overall.total} messages`,
+    progressLabel: `${overall.completed} of ${overall.total} messages done`,
     progressPct: overall.pct,
     track: "family_inbox",
+    ...inboxStepInfo(mission, inbox.missions[cont.missionId]?.step),
   };
+}
+
+/** A finished track hands over to the next open roadmap stage, and says so. */
+function continueRoadmap(finishedTrack: ViTrack): HomePrimaryTarget | null {
+  const stages = loadRoadmap();
+  const stage = nextRoadmapStage(stages);
+  if (!stage?.href) return null;
+  return {
+    href: stage.href,
+    courseLabel: `${stage.titleEn} · ${stage.titleVi}`,
+    lessonTitle: stage.nextTitleEn ?? stage.titleEn,
+    durationMin: stage.nextMin,
+    ctaKind: "start_next",
+    ctaLabel: stage.completed > 0 ? "Continue" : "Start next",
+    progressLabel: `${stage.completed} of ${stage.total} ${stage.unitEn} done`,
+    progressPct: Math.round((stage.completed / Math.max(1, stage.total)) * 100),
+    track: finishedTrack,
+    ...stepInfo(stage.nextMin, null),
+    finishedNote:
+      finishedTrack === "family_inbox"
+        ? "You’ve answered every family message. Next on your roadmap:"
+        : "You’ve finished the alphabet. Next on your roadmap:",
+  };
+}
+
+function trackTarget(
+  store: KeyValueStore,
+  path: PathProgressState,
+  resume: ResumeRecord,
+  track: ViTrack,
+): HomePrimaryTarget {
+  if (track === "danh_van") return danhVanTarget(path, resume);
+  if (track === "guided") return guidedTarget(resume);
+  if (track === "alphabet") {
+    const progress = alphabetOverallProgress(loadAlphabetFoundations(store));
+    const finished = progress.completed >= progress.total;
+    return (finished ? continueRoadmap(track) : null) ?? alphabetTarget(store);
+  }
+  const progress = inboxOverall(loadFamilyInbox(store));
+  const finished = progress.completed >= progress.total;
+  return (finished ? continueRoadmap(track) : null) ?? familyInboxTarget(store);
 }
 
 /**
  * One primary Home destination for the Vietnamese course.
- * Prefers last meaningful track. Heritage path → Family Inbox; brand-new → Alphabet.
+ * The chosen track wins. Using another feature never switches it.
  * Never invents guided completion from Đánh Vần stamps alone.
  */
 export function resolveHomePrimary(
@@ -370,43 +484,20 @@ export function resolveHomePrimary(
   path: PathProgressState = loadPathProgress(),
 ): HomePrimaryTarget {
   const resume = loadResume(store);
-  if (resume.lastViTrack === "danh_van") {
-    return danhVanTarget(path, resume);
-  }
-  if (resume.lastViTrack === "guided") {
-    return guidedTarget(resume);
-  }
-  if (resume.lastViTrack === "alphabet") {
-    return alphabetTarget(store);
-  }
-  if (resume.lastViTrack === "family_inbox") {
-    return familyInboxTarget(store);
-  }
-  const pathTouched = Object.keys(path.lessons).length > 0;
-  if (pathTouched) {
-    return danhVanTarget(path, resume);
-  }
-  const foundations = loadAlphabetFoundations(store);
-  if (!isAlphabetFresh(foundations)) {
-    return alphabetTarget(store);
-  }
-  const inbox = loadFamilyInbox(store);
-  if (inbox.pathChoice === "heritage" || inboxOverall(inbox).started) {
-    return familyInboxTarget(store);
-  }
-  if (inbox.pathChoice === "brand_new") {
-    return alphabetTarget(store);
-  }
-  // No path choice yet — Home UI shows chooser; soft default keeps café preview reachable.
+  const track = currentTrack(store, resume);
+  if (track) return trackTarget(store, path, resume, track);
+  if (Object.keys(path.lessons).length > 0) return danhVanTarget(path, resume);
+  if (!isAlphabetFresh(loadAlphabetFoundations(store))) return trackTarget(store, path, resume, "alphabet");
+  if (inboxOverall(loadFamilyInbox(store)).started) return trackTarget(store, path, resume, "family_inbox");
+  // No path choice yet: Home shows the chooser instead of this target.
   return guidedTarget(resume);
 }
 
 /** True when Home should show heritage vs brand-new chooser (no track / path yet). */
 export function needsHomePathChooser(store: KeyValueStore = browserStore()): boolean {
-  const resume = loadResume(store);
-  if (resume.lastViTrack) return false;
-  const inbox = loadFamilyInbox(store);
-  if (inbox.pathChoice || inboxOverall(inbox).started) return false;
+  if (currentTrack(store)) return false;
+  if (inboxOverall(loadFamilyInbox(store)).started) return false;
+  if (Object.keys(loadPathProgress().lessons).length > 0) return false;
   const foundations = loadAlphabetFoundations(store);
   if (!isAlphabetFresh(foundations)) return false;
   return true;

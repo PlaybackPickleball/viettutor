@@ -341,13 +341,13 @@ export function MyKaraokeCreateClient() {
     <div className="studio-shell scene-wash animate-riseIn pb-16">
       <div className="flex items-start justify-between gap-3">
         <BrandMark />
-        <Link href="/sing/my" className="text-sm text-ink/45 underline-offset-2 hover:underline">
+        <Link href="/sing/my" className="text-sm text-ink/75 underline-offset-2 hover:underline">
           My Karaoke
         </Link>
       </div>
 
       <h1 className="mt-6 font-display text-3xl text-ink">Upload song + lyrics</h1>
-      <p className="mt-2 text-sm leading-relaxed text-ink/60">
+      <p className="mt-2 text-sm leading-relaxed text-ink/75">
         Choose audio, find lyrics, then sing. The song stays on this device.
       </p>
 
@@ -366,9 +366,9 @@ export function MyKaraokeCreateClient() {
       >
         {audioName ? `Audio: ${audioName}` : "Choose supported audio"}
       </button>
-      {audioError ? <p className="mt-2 text-sm text-coral">{audioError}</p> : null}
+      {audioError ? <p className="mt-2 text-sm text-coral-ink">{audioError}</p> : null}
       {durationSec > 0 ? (
-        <p className="mt-2 text-xs text-ink/50">Duration {formatTrackDuration(durationSec)}</p>
+        <p className="mt-2 text-xs text-ink/75">Duration {formatTrackDuration(durationSec)}</p>
       ) : null}
 
       <label className="quiet-label mt-5 block" htmlFor="mk-title">
@@ -399,11 +399,11 @@ export function MyKaraokeCreateClient() {
               <p className="quiet-label">2 · Find your lyrics</p>
               <h2 className="mt-1 font-display text-2xl text-ink">Find your lyrics</h2>
             </div>
-            <span className="rounded-full bg-soft px-2.5 py-1 text-[11px] font-medium text-jade">
+            <span className="rounded-full bg-soft px-2.5 py-1 text-xs font-medium text-jade">
               LRC recommended — automatic timing
             </span>
           </div>
-          <p className="mt-3 text-sm leading-relaxed text-ink/70">
+          <p className="mt-3 text-sm leading-relaxed text-ink/75">
             Search using the song title and artist. Copy the lyrics or download a synchronized .LRC
             file when available, then return here to import it.
           </p>
@@ -415,7 +415,7 @@ export function MyKaraokeCreateClient() {
               className="teacher-btn-secondary flex min-h-14 flex-col items-start px-4 py-3 text-left"
             >
               <span className="font-medium text-ink">Search LRCLIB ↗</span>
-              <span className="mt-1 text-xs text-ink/55">Find synchronized lyrics for your song.</span>
+              <span className="mt-1 text-xs text-ink/75">Find synchronized lyrics for your song.</span>
             </a>
             <a
               href="https://www.lyricsify.com/"
@@ -424,10 +424,10 @@ export function MyKaraokeCreateClient() {
               className="teacher-btn-secondary flex min-h-14 flex-col items-start px-4 py-3 text-left"
             >
               <span className="font-medium text-ink">Search Lyricsify ↗</span>
-              <span className="mt-1 text-xs text-ink/55">Explore another lyrics library.</span>
+              <span className="mt-1 text-xs text-ink/75">Explore another lyrics library.</span>
             </a>
           </div>
-          <details className="mt-4 rounded-2xl bg-soft/70 px-3 py-3 text-sm text-ink/70">
+          <details className="mt-4 rounded-2xl bg-soft/70 px-3 py-3 text-sm text-ink/75">
             <summary className="cursor-pointer font-medium text-ink">What is an LRC file?</summary>
             <p className="mt-2 leading-relaxed">
               An LRC file contains song lyrics with timestamps. It allows ÁMi Viet to highlight lyrics
@@ -446,30 +446,30 @@ export function MyKaraokeCreateClient() {
           {stripVietnameseAccents(title) !== title || stripVietnameseAccents(artist) !== artist ? (
             <button
               type="button"
-              className="mt-2 text-sm text-coral underline-offset-2 hover:underline"
+              className="mt-2 text-sm text-coral-ink underline-offset-2 hover:underline"
               disabled={searchBusy}
               onClick={() => void onFindLyrics(true)}
             >
               Search without Vietnamese accents
             </button>
           ) : null}
-          {lrclibNote ? <p className="mt-2 text-sm text-ink/60">{lrclibNote}</p> : null}
+          {lrclibNote ? <p className="mt-2 text-sm text-ink/75">{lrclibNote}</p> : null}
           {lrclibHits.length ? (
             <ul className="mt-3 space-y-2">
               {lrclibHits.map((hit) => (
                 <li key={hit.id} className="rounded-2xl bg-soft/80 px-3 py-3">
                   <p className="font-medium text-ink">{hit.trackName}</p>
-                  <p className="text-sm text-ink/60">
+                  <p className="text-sm text-ink/75">
                     {hit.artistName || "Unknown artist"}
                     {hit.albumName ? ` · ${hit.albumName}` : ""}
                     {hit.duration ? ` · ${formatTrackDuration(hit.duration)}` : ""}
                   </p>
-                  <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
+                  <div className="mt-2 flex flex-wrap gap-2 text-xs">
                     {hit.syncedLyrics ? (
                       <span className="rounded-full bg-paper px-2 py-1 text-jade">Synced lyrics available</span>
                     ) : null}
                     {hit.plainLyrics ? (
-                      <span className="rounded-full bg-paper px-2 py-1 text-ink/60">Plain lyrics available</span>
+                      <span className="rounded-full bg-paper px-2 py-1 text-ink/75">Plain lyrics available</span>
                     ) : null}
                   </div>
                   <div className="mt-3 flex gap-2">
@@ -489,7 +489,7 @@ export function MyKaraokeCreateClient() {
                     </button>
                   </div>
                   {previewId === hit.id ? (
-                    <pre className="mt-3 whitespace-pre-wrap text-xs text-ink/70" lang="vi">
+                    <pre className="mt-3 whitespace-pre-wrap text-xs text-ink/75" lang="vi">
                       {previewText || "No lyric preview for this match."}
                     </pre>
                   ) : null}
@@ -514,7 +514,7 @@ export function MyKaraokeCreateClient() {
             key={id}
             type="button"
             className={`min-h-12 rounded-2xl px-3 py-2 text-sm ${
-              importMode === id ? "bg-coral text-white" : "bg-soft text-ink"
+              importMode === id ? "bg-coral-deep text-white" : "bg-soft text-ink"
             }`}
             onClick={() => {
               setImportMode(id);
@@ -580,18 +580,18 @@ export function MyKaraokeCreateClient() {
           Replace lyrics
         </button>
       </div>
-      {lyricsNote ? <p className="mt-2 text-xs text-ink/50">{lyricsNote}</p> : null}
+      {lyricsNote ? <p className="mt-2 text-xs text-ink/75">{lyricsNote}</p> : null}
 
       {lines.length ? (
         <ul className="ami-card mt-4 max-h-48 space-y-1 overflow-y-auto px-3 py-3 text-sm">
           {lines.map((line, i) => (
             <li key={line.id} className="flex gap-2">
-              <span className="w-6 shrink-0 text-ink/35">{i + 1}</span>
+              <span className="w-6 shrink-0 text-ink/75">{i + 1}</span>
               <span lang="vi" className="text-ink">
                 {line.textVi}
               </span>
               {line.start != null ? (
-                <span className="ml-auto shrink-0 text-[11px] text-ink/40">{line.start.toFixed(1)}s</span>
+                <span className="ml-auto shrink-0 text-xs text-ink/75">{line.start.toFixed(1)}s</span>
               ) : null}
             </li>
           ))}
@@ -601,15 +601,15 @@ export function MyKaraokeCreateClient() {
       {lyricsReady ? (
         <div className="ami-card mt-5 px-4 py-4">
           <p className="font-medium text-jade">Your lyrics are ready!</p>
-          <p className="mt-1 text-sm text-ink/60">
+          <p className="mt-1 text-sm text-ink/75">
             Translate to English sends only the lyrics. Your music stays on your device.
           </p>
-          <p className="mt-1 text-sm text-ink/60">
+          <p className="mt-1 text-sm text-ink/75">
             {hasTiming
               ? "Timestamps are ready. You can still adjust timing after opening the song."
               : "These lyrics are not timed yet. You can sync them on the song page."}
           </p>
-          {formError ? <p className="mt-2 text-sm text-coral">{formError}</p> : null}
+          {formError ? <p className="mt-2 text-sm text-coral-ink">{formError}</p> : null}
           <button
             type="button"
             className="teacher-btn-primary mt-3 min-h-12 w-full"
@@ -637,7 +637,7 @@ export function MyKaraokeCreateClient() {
         </div>
       ) : null}
 
-      <label className="mt-5 flex items-start gap-3 text-sm text-ink/70">
+      <label className="mt-5 flex items-start gap-3 text-sm text-ink/75">
         <input
           type="checkbox"
           className="mt-1"
@@ -651,7 +651,7 @@ export function MyKaraokeCreateClient() {
         </span>
       </label>
 
-      <label className="mt-4 flex items-start gap-3 text-sm text-ink/70">
+      <label className="mt-4 flex items-start gap-3 text-sm text-ink/75">
         <input
           type="checkbox"
           className="mt-1"
@@ -663,7 +663,7 @@ export function MyKaraokeCreateClient() {
         </span>
       </label>
 
-      {formError ? <p className="mt-3 text-sm text-coral">{formError}</p> : null}
+      {formError ? <p className="mt-3 text-sm text-coral-ink">{formError}</p> : null}
 
       {!lyricsReady ? (
         <button

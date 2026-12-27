@@ -32,7 +32,7 @@ export function VocabLessonClient({ lessonId }: Props) {
     return (
       <div className="studio-shell scene-wash">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Lesson not found.</p>
+        <p className="mt-10 text-ink/75">Lesson not found.</p>
         <Link href="/vocab/pack" className="teacher-btn-secondary mt-4 inline-block">
           Back to First 100
         </Link>
@@ -45,7 +45,7 @@ export function VocabLessonClient({ lessonId }: Props) {
       <div className="studio-shell scene-wash">
         <BrandMark />
         <h1 className="mt-6 font-display text-2xl text-ink">Locked</h1>
-        <p className="mt-2 text-ink/60">Finish the previous pack lesson first.</p>
+        <p className="mt-2 text-ink/75">Finish the previous pack lesson first.</p>
         <Link href="/vocab/pack" className="teacher-btn-secondary mt-4 inline-block">
           Back to First 100
         </Link>
@@ -83,7 +83,7 @@ export function VocabLessonClient({ lessonId }: Props) {
             {index < review.length ? " · review" : " · new"}
           </p>
           <h1 className="mt-1 font-display text-2xl text-ink">{lesson.titleEn}</h1>
-          <p className="text-sm text-ink/50" lang="vi">
+          <p className="text-sm text-ink/75" lang="vi">
             {lesson.titleVi} · {lesson.categoryHint}
           </p>
         </div>
@@ -107,7 +107,7 @@ export function VocabLessonClient({ lessonId }: Props) {
         />
       ) : null}
 
-      <p className="mt-4 text-center text-sm text-ink/45">
+      <p className="mt-4 text-center text-sm text-ink/75">
         After cards: short quiz (80% to unlock next)
       </p>
     </div>

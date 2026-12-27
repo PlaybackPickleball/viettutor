@@ -82,7 +82,7 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
       <div className="studio-shell scene-wash animate-riseIn">
         <BrandMark href="/alphabet" />
         <h1 className="mt-4 font-display text-3xl text-ink">Practice saved</h1>
-        <p className="mt-2 text-ink/65">Optional name and sound practice for {group.titleEn} is done.</p>
+        <p className="mt-2 text-ink/75">Optional name and sound practice for {group.titleEn} is done.</p>
         <Link href="/danh-van" className="teacher-btn-primary mt-6 w-full text-center">
           Ready to blend? Start Đánh Vần
         </Link>
@@ -106,7 +106,7 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
       <BrandMark href="/alphabet" />
       <p className="quiet-label mt-4">Optional · {group.titleEn}</p>
       <h1 className="mt-1 font-display text-3xl text-ink">Name or sound?</h1>
-      <p className="mt-2 text-sm text-ink/60">
+      <p className="mt-2 text-sm text-ink/75">
         {index + 1} of {questions.length}
       </p>
 
@@ -142,7 +142,7 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
               }
             }}
           >
-            <label className="text-sm text-ink/60" htmlFor="name-sound-type">
+            <label className="text-sm text-ink/75" htmlFor="name-sound-type">
               Type the word
             </label>
             <input
@@ -159,7 +159,7 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
             </button>
             <button
               type="button"
-              className="mt-3 w-full text-sm text-ink/60 underline"
+              className="mt-3 w-full text-sm text-ink/75 underline"
               onClick={() => {
                 setSolved(true);
                 setFeedback("You repeated the word. This check does not score pronunciation.");
@@ -193,7 +193,7 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
         )}
 
         {feedback ? (
-          <p className="mt-4 text-sm text-ink/70" role="status">
+          <p className="mt-4 text-sm text-ink/75" role="status">
             {feedback}
           </p>
         ) : null}
@@ -204,7 +204,7 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
         ) : null}
       </section>
 
-      <Link href="/alphabet" className="mt-6 block text-center text-sm text-ink/55 underline">
+      <Link href="/alphabet" className="mt-6 block text-center text-sm text-ink/75 underline">
         Skip this optional practice
       </Link>
     </div>

@@ -244,11 +244,11 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
         }}
       />
       {playbackError ? (
-        <div className="mb-3 rounded-2xl bg-soft px-3 py-2.5 text-sm text-ink/70" role="alert">
+        <div className="mb-3 rounded-2xl bg-soft px-3 py-2.5 text-sm text-ink/75" role="alert">
           <p>{playbackError}</p>
           <button
             type="button"
-            className="mt-2 text-coral underline-offset-2 hover:underline"
+            className="mt-2 text-coral-ink underline-offset-2 hover:underline"
             onClick={() => {
               setPlaybackError(null);
               setPlaying(true);
@@ -278,14 +278,14 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
               });
             }}
             className={`rounded-2xl px-2 py-2.5 text-sm font-medium ${
-              mode === m.id ? "bg-coral text-paper shadow-soft" : "bg-soft text-ink/70"
+              mode === m.id ? "bg-coral-deep text-paper shadow-soft" : "bg-soft text-ink/75"
             }`}
           >
             {m.label}
           </button>
         ))}
       </div>
-      <p className="mt-2 text-xs text-ink/45">{MODES.find((m) => m.id === mode)?.hint}</p>
+      <p className="mt-2 text-xs text-ink/75">{MODES.find((m) => m.id === mode)?.hint}</p>
 
       <div className="mt-4">
         <BilingualKaraokeStage
@@ -351,7 +351,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
             </button>
             <button
               type="button"
-              className={`circle-btn ${loop ? "bg-coral text-paper" : ""}`}
+              className={`circle-btn ${loop ? "bg-coral-deep text-paper" : ""}`}
               onClick={rewindAndRepeatPhrase}
               aria-label="Repeat this phrase with the track"
               title="Repeat phrase"
@@ -369,15 +369,15 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
             className="mt-4 w-full accent-[var(--coral)]"
             aria-label="Song position"
           />
-          <p className="mt-1 text-center text-xs text-ink/40">
+          <p className="mt-1 text-center text-xs text-ink/75">
             {formatKaraokeTime(tSec)} / {formatKaraokeTime(durationSec)}
           </p>
           {loop && activeLine ? (
-            <p className="mt-2 text-center text-xs text-coral" lang="vi">
+            <p className="mt-2 text-center text-xs text-coral-ink" lang="vi">
               Repeating: {phraseForRewind(song.lines, tMs)?.textVi ?? activeLine.textVi}
             </p>
           ) : (
-            <p className="mt-2 text-center text-xs text-ink/40">
+            <p className="mt-2 text-center text-xs text-ink/75">
               ↻ repeats this phrase · ⟲ goes to the previous sentence
             </p>
           )}
@@ -387,7 +387,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
                 key={s}
                 type="button"
                 className={`rounded-xl px-3 py-1.5 text-sm ${
-                  speed === s ? "bg-ink text-paper" : "bg-soft text-ink/70"
+                  speed === s ? "bg-ink text-paper" : "bg-soft text-ink/75"
                 }`}
                 onClick={() => setSpeed(s)}
               >
@@ -397,7 +397,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
             <button
               type="button"
               className={`rounded-xl px-3 py-1.5 text-sm ${
-                loop ? "bg-coral text-paper" : "bg-soft text-ink/70"
+                loop ? "bg-coral-deep text-paper" : "bg-soft text-ink/75"
               }`}
               onClick={() => (loop ? setLoop(null) : rewindAndRepeatPhrase())}
             >
@@ -405,14 +405,14 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
             </button>
             <button
               type="button"
-              className="rounded-xl bg-soft px-3 py-1.5 text-sm text-ink/70"
+              className="rounded-xl bg-soft px-3 py-1.5 text-sm text-ink/75"
               onClick={repeatPreviousPhrase}
             >
               Last sentence
             </button>
             <button
               type="button"
-              className="rounded-xl bg-soft px-3 py-1.5 text-sm text-ink/70"
+              className="rounded-xl bg-soft px-3 py-1.5 text-sm text-ink/75"
               onClick={() => {
                 setLoop(null);
                 seek(0);
@@ -425,7 +425,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
               <button
                 type="button"
                 className={`rounded-xl px-3 py-1.5 text-sm ${
-                  inIntro ? "bg-coral text-paper" : "bg-soft text-ink/70"
+                  inIntro ? "bg-coral-deep text-paper" : "bg-soft text-ink/75"
                 }`}
                 onClick={skipIntro}
               >
@@ -448,8 +448,8 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
                 <p className="font-display text-2xl text-ink" lang="vi">
                   {practiceLine.textVi}
                 </p>
-                <p className="mt-1 text-ink/60">{practiceLine.translationEn}</p>
-                <p className="mt-2 text-xs text-coral">Tap sentence · AI reads the whole line</p>
+                <p className="mt-1 text-ink/75">{practiceLine.translationEn}</p>
+                <p className="mt-2 text-xs text-coral-ink">Tap sentence · AI reads the whole line</p>
               </button>
               <div className="mt-3">
                 <AiSayInput
@@ -514,7 +514,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
                 </button>
               ) : null}
               <div className="mt-4">
-                <p className="mb-2 text-xs text-ink/45">
+                <p className="mb-2 text-xs text-ink/75">
                   After you speak, keep your take and Hear teacher — compare by ear (no pitch %).
                 </p>
                 <SingSpeakMic
@@ -528,7 +528,7 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
               <LocalMicRecorder label="Optional singing take (local only)" />
             </>
           ) : (
-            <p className="mt-2 text-sm text-ink/50">No lyric sentence available.</p>
+            <p className="mt-2 text-sm text-ink/75">No lyric sentence available.</p>
           )}
         </section>
       )}
@@ -542,12 +542,12 @@ export function BilingualKaraokePlayer({ song, initialSeekSec = null, seekNonce:
                 {selected.text}
               </p>
               {wordBadge ? (
-                <p className="mt-2 inline-flex rounded-full bg-coral/15 px-2.5 py-0.5 text-[11px] font-medium text-coral ring-1 ring-coral/40">
+                <p className="mt-2 inline-flex rounded-full bg-coral/15 px-2.5 py-0.5 text-xs font-medium text-coral-ink ring-1 ring-coral/40">
                   {wordBadge}
                 </p>
               ) : null}
-              <p className="mt-1 text-lg text-ink/65">{selected.contextualEnglish}</p>
-              <p className="mt-2 text-sm text-ink/50">
+              <p className="mt-1 text-lg text-ink/75">{selected.contextualEnglish}</p>
+              <p className="mt-2 text-sm text-ink/75">
                 Tone: {selected.toneMetadata.label}
                 {selected.toneMetadata.note ? ` — ${selected.toneMetadata.note}` : ""}
               </p>

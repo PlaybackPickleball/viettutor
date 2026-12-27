@@ -54,7 +54,7 @@ export function HearClient({ letter }: { letter: LetterLesson }) {
           Next: Say it
         </Link>
         {!ready ? (
-          <p className="mt-3 text-center text-sm text-ink/45">
+          <p className="mt-3 text-center text-sm text-ink/75">
             Press Listen at least once to continue (works even if speech audio fails).
           </p>
         ) : null}

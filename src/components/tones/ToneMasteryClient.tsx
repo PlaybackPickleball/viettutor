@@ -60,7 +60,7 @@ export function ToneMasteryClient() {
           <BrandMark />
           <p className="quiet-label mt-3">Dấu Thanh</p>
           <h1 className="mt-1 font-display text-3xl text-ink">Mastery test</h1>
-          <p className="mt-1 text-sm text-ink/60">
+          <p className="mt-1 text-sm text-ink/75">
             ≥{Math.round(TONE_MASTERY_THRESHOLD * 100)}% to pass · retries welcome · no score penalty
           </p>
         </div>
@@ -103,14 +103,14 @@ export function ToneMasteryClient() {
                   {opt.label}
                 </span>
                 {opt.glossEn ? (
-                  <span className="mt-0.5 block text-xs text-ink/45">{opt.glossEn}</span>
+                  <span className="mt-0.5 block text-xs text-ink/75">{opt.glossEn}</span>
                 ) : null}
               </button>
             ))}
           </div>
           {feedback ? (
             <>
-              <p className="text-sm text-ink/70">{feedback}</p>
+              <p className="text-sm text-ink/75">{feedback}</p>
               <button
                 type="button"
                 className="teacher-btn-primary w-full"
@@ -136,7 +136,7 @@ export function ToneMasteryClient() {
             {Math.round((graded ? correct / graded : 0) * 100)}%
             {passed ? " · Passed" : " · Try again"}
           </p>
-          <p className="text-sm text-ink/60">
+          <p className="text-sm text-ink/75">
             Best attempt is kept. Mistakes feed Daily Review when skills are due.
           </p>
           <Link href="/dau-thanh" className="teacher-btn-primary inline-flex w-full justify-center">
@@ -148,13 +148,13 @@ export function ToneMasteryClient() {
           {!passed ? (
             <button
               type="button"
-              className="text-sm text-coral underline-offset-2 hover:underline"
+              className="text-sm text-coral-ink underline-offset-2 hover:underline"
               onClick={() => window.location.reload()}
             >
               Retry test
             </button>
           ) : (
-            <Link href="/danh-van" className="block text-sm text-ink/50 underline-offset-2 hover:underline">
+            <Link href="/danh-van" className="block text-sm text-ink/75 underline-offset-2 hover:underline">
               Continue to Đánh Vần
             </Link>
           )}

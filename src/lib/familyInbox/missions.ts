@@ -254,11 +254,11 @@ const VISIT_GIFT: InboxMission = {
     contrastPromptEn: "What does Má mean here?",
     choices: [
       { id: "visit", label: "qua — come over", glossEn: "visit / pass by" },
-      { id: "gift", label: "quà — a gift", glossEn: "present (sắc tone)" },
+      { id: "gift", label: "quà — a gift", glossEn: "present (huyền tone)" },
       { id: "fruit", label: "quả — fruit", glossEn: "different word" },
     ],
     correctId: "visit",
-    contrastHintEn: "Tone changes meaning: qua (level) vs quà (sắc, gift).",
+    contrastHintEn: "Tone changes meaning: qua (level) vs quà (huyền, gift).",
     wrongHintEn: "Here Má wrote qua (come over), not quà (gift). Tone mark = meaning.",
     wordAudio: ttsPhrase("qua"),
   },
@@ -320,7 +320,7 @@ const VISIT_GIFT: InboxMission = {
       { id: "fruit", label: "quả — fruit", glossEn: "classifier/fruit" },
     ],
     correctId: "gift",
-    wrongHintEn: "quà has sắc — gift. qua without sắc was the visit verb.",
+    wrongHintEn: "quà has the huyền mark: a gift. qua without a mark was the visit verb.",
     audio: ttsPhrase("Má có quà cho con"),
   },
   karaokeHref: null,
@@ -441,4 +441,13 @@ export function gradeInboxReply(
     reactionEn: mission.reply.reactionEn,
     branchId: null,
   };
+}
+
+export type InboxStep = "hear" | "understand" | "decode" | "reply" | "transfer";
+
+/** The screens this message really has, in order. */
+export function inboxSteps(mission: InboxMission): InboxStep[] {
+  return (["hear", "understand", "decode", "reply", "transfer"] as const).filter(
+    (step) => (step !== "understand" || mission.understand) && (step !== "transfer" || mission.transfer),
+  );
 }

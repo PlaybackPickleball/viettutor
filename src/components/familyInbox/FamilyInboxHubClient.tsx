@@ -25,7 +25,7 @@ export function FamilyInboxHubClient() {
     return (
       <div className="studio-shell scene-wash" role="status">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Loading inbox…</p>
+        <p className="mt-10 text-ink/75">Loading inbox…</p>
       </div>
     );
   }
@@ -41,8 +41,8 @@ export function FamilyInboxHubClient() {
         <BrandMark />
         <p className="quiet-label mt-3">Main Vietnamese demo · heritage adults</p>
         <h1 className="mt-1 font-display text-3xl text-ink">Tin nhắn gia đình</h1>
-        <p className="mt-1 font-display text-xl text-ink/70">Family Inbox</p>
-        <p className="mt-2 text-ink/60">
+        <p className="mt-1 font-display text-xl text-ink/75">Family Inbox</p>
+        <p className="mt-2 text-ink/75">
           Simulated chats with a fictional family · Hear → Decode → Reply · Southern first
         </p>
       </header>
@@ -50,7 +50,7 @@ export function FamilyInboxHubClient() {
       <section className="ami-card px-4 py-5">
         <p className="quiet-label">Continue</p>
         <p className="mt-1 font-display text-xl text-ink">{cont.titleEn}</p>
-        <p className="mt-1 text-sm text-ink/55">
+        <p className="mt-1 text-sm text-ink/75">
           {prog.completed}/{prog.total} messages · ~2 min each
         </p>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-ink/10">
@@ -86,7 +86,7 @@ export function FamilyInboxHubClient() {
                 >
                   {d.titleEn}
                 </Link>
-                <span className="text-xs text-coral">Due</span>
+                <span className="text-xs text-coral-ink">Due</span>
               </li>
             ))}
           </ul>
@@ -102,10 +102,10 @@ export function FamilyInboxHubClient() {
               <p className="font-display text-lg text-ink">
                 {m.order}. {m.titleEn}
               </p>
-              <p className="text-xs text-ink/50" lang="vi">
+              <p className="text-xs text-ink/75" lang="vi">
                 {m.titleVi} · {m.fromName}
               </p>
-              <p className="mt-1 text-sm text-ink/60">{m.threadPreviewEn}</p>
+              <p className="mt-1 text-sm text-ink/75">{m.threadPreviewEn}</p>
               {unlocked || done ? (
                 <Link
                   href={`/family-inbox/m/${m.id}`}
@@ -114,7 +114,7 @@ export function FamilyInboxHubClient() {
                   {done ? "Review message" : m.id === cont.missionId ? "Continue" : "Open"}
                 </Link>
               ) : (
-                <p className="mt-2 text-xs text-ink/40">Finish the previous message first.</p>
+                <p className="mt-2 text-xs text-ink/75">Finish the previous message first.</p>
               )}
             </li>
           );
@@ -126,10 +126,10 @@ export function FamilyInboxHubClient() {
         <Link href="/alphabet" className="teacher-btn-secondary w-full text-center block">
           Brand new? Start Alphabet
         </Link>
-        <Link href="/learn/u1-l01" className="block text-center text-sm font-medium text-coral underline">
+        <Link href="/learn/u1-l01" className="block text-center text-sm font-medium text-coral-ink underline">
           Optional · Saigon café Xin chào preview
         </Link>
-        <p className="text-xs text-ink/40">
+        <p className="text-xs text-ink/75">
           No real texts, contacts, or outbound messages. Messages are not gated behind alphabet.
         </p>
       </section>

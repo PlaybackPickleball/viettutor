@@ -58,7 +58,7 @@ export function VocabClient() {
     <div className="studio-shell scene-wash animate-riseIn">
       <BrandMark />
       <h1 className="mt-6 font-display text-3xl text-ink">Saved vocabulary</h1>
-      <p className="mt-2 text-ink/60">
+      <p className="mt-2 text-ink/75">
         Words from Scan & Read and songs. Self-grade flashcards — no AI score.
       </p>
       <Link href="/vocab/pack" className="teacher-btn-primary mt-4 w-full text-center">
@@ -68,14 +68,14 @@ export function VocabClient() {
       <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="button"
-          className={`rounded-2xl px-3 py-2 text-sm ${filter === "all" ? "bg-coral text-paper" : "bg-soft text-ink/70"}`}
+          className={`rounded-2xl px-3 py-2 text-sm ${filter === "all" ? "bg-coral-deep text-paper" : "bg-soft text-ink/75"}`}
           onClick={() => setFilter("all")}
         >
           All ({items.length})
         </button>
         <button
           type="button"
-          className={`rounded-2xl px-3 py-2 text-sm ${filter === "songs" ? "bg-coral text-paper" : "bg-soft text-ink/70"}`}
+          className={`rounded-2xl px-3 py-2 text-sm ${filter === "songs" ? "bg-coral-deep text-paper" : "bg-soft text-ink/75"}`}
           onClick={() => setFilter("songs")}
         >
           From songs ({items.filter(isSongVocab).length})
@@ -94,7 +94,7 @@ export function VocabClient() {
           </button>
 
           {visible.length === 0 ? (
-            <div className="ami-card mt-6 px-4 py-6 text-sm text-ink/55">
+            <div className="ami-card mt-6 px-4 py-6 text-sm text-ink/75">
               {filter === "songs"
                 ? "No song words yet. Open a song, tap a lyric, then Save."
                 : "No saved words yet. Scan text, or tap a song word and choose Save."}
@@ -108,8 +108,8 @@ export function VocabClient() {
                       <p className="font-display text-2xl text-ink" lang="vi">
                         {item.expression}
                       </p>
-                      <p className="text-ink/60">{item.meaningEn}</p>
-                      <p className="mt-1 text-[11px] uppercase tracking-wide text-ink/40">
+                      <p className="text-ink/75">{item.meaningEn}</p>
+                      <p className="mt-1 text-xs uppercase tracking-wide text-ink/75">
                         {isSongVocab(item)
                           ? "Song"
                           : item.sourceLessonId === "quick-translate"
@@ -118,7 +118,7 @@ export function VocabClient() {
                         · practiced {item.practiceCount}×
                       </p>
                       {item.originalSentence ? (
-                        <p className="mt-2 text-xs text-ink/45" lang="vi">
+                        <p className="mt-2 text-xs text-ink/75" lang="vi">
                           From: {item.originalSentence}
                         </p>
                       ) : null}
@@ -134,7 +134,7 @@ export function VocabClient() {
                   </div>
                   <button
                     type="button"
-                    className="mt-3 text-sm text-coral"
+                    className="mt-3 text-sm text-coral-ink"
                     onClick={() => setItems(removeVocabItem(item.id))}
                   >
                     Remove
@@ -163,7 +163,7 @@ export function VocabClient() {
               </button>
               {revealed ? (
                 <>
-                  <p className="mt-6 text-center text-lg text-ink/70">{card.meaningEn}</p>
+                  <p className="mt-6 text-center text-lg text-ink/75">{card.meaningEn}</p>
                   <div className="mt-6 grid grid-cols-2 gap-2">
                     <button type="button" className="teacher-btn-secondary" onClick={() => grade("again")}>
                       Again
@@ -184,11 +184,11 @@ export function VocabClient() {
               )}
             </>
           ) : (
-            <p className="mt-4 text-sm text-ink/55">No cards due right now.</p>
+            <p className="mt-4 text-sm text-ink/75">No cards due right now.</p>
           )}
           <button
             type="button"
-            className="mt-4 w-full text-sm text-ink/45 underline"
+            className="mt-4 w-full text-sm text-ink/75 underline"
             onClick={() => {
               setMode("list");
               setRevealed(false);
