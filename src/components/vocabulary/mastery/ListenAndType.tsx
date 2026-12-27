@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { speakVietnamese } from "@/lib/audio";
+import { ListenControls } from "@/components/ListenControls";
 import { playAnswerCue } from "@/lib/sfx";
 import { vocabNativePathForWord, type PackWord } from "@/lib/vocabulary";
 import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
@@ -10,17 +10,15 @@ import { gradeTypedVi } from "@/lib/vocabulary/mastery";
 type Props = {
   word: PackWord;
   onResult: (correct: boolean) => void;
+  /** Move on without a grade when the audio fails. */
+  onSkip: () => void;
 };
 
-export function ListenAndType({ word, onResult }: Props) {
+export function ListenAndType({ word, onResult, onSkip }: Props) {
   const inputId = useId();
   const [value, setValue] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
-
-  function play() {
-    void speakVietnamese(word.vi, { nativePath: vocabNativePathForWord(word) });
-  }
 
   function submit() {
     if (locked) return;
@@ -43,11 +41,13 @@ export function ListenAndType({ word, onResult }: Props) {
 
   return (
     <div className="rounded-2xl bg-soft px-4 py-5">
-      <p className="quiet-label">Listen & Type</p>
-      <p className="mt-1 text-sm text-ink/75">Hear the word, then type Vietnamese (tones matter).</p>
-      <button type="button" className="teacher-btn-secondary mt-4" onClick={play}>
-        Play audio
-      </button>
+      <h2 className="font-display text-lg text-ink">Listen, then type the word</h2>
+      <ListenControls
+        className="mt-3"
+        text={word.vi}
+        nativePath={vocabNativePathForWord(word)}
+        onContinueWithoutAudio={onSkip}
+      />
       <div className="mt-3 flex justify-end">
         <KeyboardSetupLink />
       </div>
@@ -73,7 +73,10 @@ export function ListenAndType({ word, onResult }: Props) {
         Check
       </button>
       {feedback ? (
-        <p className={`mt-3 text-sm ${feedback === "Correct!" ? "text-coral-ink" : "text-ink/75"}`} role="status">
+        <p
+          className={`mt-3 text-sm ${feedback === "Correct!" ? "text-coral-ink" : "text-ink/75"}`}
+          role="status"
+        >
           {feedback}
         </p>
       ) : null}

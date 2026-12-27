@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { LessonAction } from "@/components/lesson/LessonAction";
+import { ListenControls } from "@/components/ListenControls";
 import { SpeakCompareAssess } from "@/components/phonics/path/SpeakCompareAssess";
 import { PronunciationExercise } from "@/components/pronunciation/PronunciationExercise";
-import { speakVietnamese } from "@/lib/audio";
 import { detectToneId } from "@/lib/phonics/engine";
 import { PRONUNCIATION_COACH_OPT_IN } from "@/lib/pronunciation/coachTypes";
 import { packImageUrl, vocabNativePathForWord, type PackWord } from "@/lib/vocabulary";
@@ -23,10 +24,7 @@ type Props = {
   showActions?: boolean;
 };
 
-/**
- * Consistent card: fixed illustration frame (aspect-square), VI + EN, native TTS,
- * optional local pitch coach — no invented scores, no Deepgram.
- */
+/** Picture, word, meaning, audio, and an optional place to say it. */
 export function VocabFlashcard({
   word,
   withSpeak = true,
@@ -60,90 +58,78 @@ export function VocabFlashcard({
   }, []);
 
   return (
-    <article
-      ref={rootRef}
-      className="ami-card flex w-full flex-col overflow-hidden p-3 sm:p-4"
-      aria-label={`${word.vi} — ${word.en}`}
-    >
-      {/* Square frame: warm paper fill, rounded corners only — no border/clip padding; text stays below */}
-      <div className="relative mx-auto aspect-square w-full overflow-hidden rounded-2xl bg-paper">
-        {inView ? (
-          // eslint-disable-next-line @next/next/no-img-element -- lazy public WebP; keep aspect via CSS
-          <img
-            src={packImageUrl(word)}
-            alt=""
-            width={1254}
-            height={1254}
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-contain object-center"
-          />
-        ) : (
-          <div className="absolute inset-0 h-full w-full animate-pulse bg-ink/5" aria-hidden />
-        )}
-      </div>
-
-      <p className="mt-3 text-center font-display text-3xl text-ink" lang="vi">
-        {word.vi}
-      </p>
-      <p className="mt-1 text-center text-sm text-ink/75">{word.en}</p>
-      <p className="mt-1 text-center text-xs text-ink/75">{word.category}</p>
-
-      <div className="mt-4 flex justify-center gap-2">
-        <button
-          type="button"
-          className="teacher-btn-secondary px-4 py-2 text-sm"
-          onClick={() =>
-            void speakVietnamese(word.vi, { nativePath: vocabNativePathForWord(word) })
-          }
-        >
-          Hear
-        </button>
-      </div>
-
-      {withSpeak ? (
-        <div className="mt-4">
-          {withCoach ? (
-            <PronunciationExercise
-              toneId={detectToneId(word.vi)}
-              dialect="southern"
-              utterance={word.vi}
-              written={word.vi}
-              onCompleted={() => onSpoken?.()}
-              showSkipSpeaking
-              onSkipSpeaking={() => onSpoken?.()}
+    <>
+      <article
+        ref={rootRef}
+        className="ami-card flex w-full flex-col overflow-hidden p-3 sm:p-4"
+        aria-label={`${word.vi}: ${word.en}`}
+      >
+        <div className="relative mx-auto aspect-square w-full max-w-[13rem] overflow-hidden rounded-2xl bg-paper">
+          {inView ? (
+            // eslint-disable-next-line @next/next/no-img-element -- lazy public WebP; keep aspect via CSS
+            <img
+              src={packImageUrl(word)}
+              alt=""
+              width={1254}
+              height={1254}
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-contain object-center"
             />
           ) : (
-            <SpeakCompareAssess
-              itemId={`pack-${word.id}`}
-              expectedText={word.vi}
-              onPlayNative={() =>
-                void speakVietnamese(word.vi, { nativePath: vocabNativePathForWord(word) })
-              }
-              onPracticed={onSpoken}
-            />
+            <div className="absolute inset-0 h-full w-full animate-pulse bg-ink/5" aria-hidden />
           )}
         </div>
-      ) : null}
 
-      {showActions && (onKnow || onAgain) ? (
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            className="rounded-2xl bg-soft px-3 py-3 text-sm text-ink/75"
-            onClick={onAgain}
-          >
-            Again
-          </button>
-          <button
-            type="button"
-            className="rounded-2xl bg-coral px-3 py-3 text-sm text-paper"
-            onClick={onKnow}
-          >
-            Know
-          </button>
-        </div>
+        <p className="mt-3 text-center font-display text-3xl text-ink" lang="vi">
+          {word.vi}
+        </p>
+        <p className="mt-1 text-center text-sm text-ink/75">{word.en}</p>
+
+        <ListenControls
+          className="mt-3 justify-center"
+          text={word.vi}
+          nativePath={vocabNativePathForWord(word)}
+        />
+
+        {withSpeak ? (
+          <details className="mt-3 rounded-2xl bg-soft px-4">
+            <summary className="flex cursor-pointer items-center text-sm font-medium text-ink">
+              Say it aloud (optional)
+            </summary>
+            <div className="pb-4">
+              {withCoach ? (
+                <PronunciationExercise
+                  toneId={detectToneId(word.vi)}
+                  dialect="southern"
+                  utterance={word.vi}
+                  written={word.vi}
+                  showWritten={false}
+                  onCompleted={() => onSpoken?.()}
+                />
+              ) : (
+                <SpeakCompareAssess
+                  itemId={`pack-${word.id}`}
+                  expectedText={word.vi}
+                  onPracticed={onSpoken}
+                />
+              )}
+            </div>
+          </details>
+        ) : null}
+      </article>
+      {showActions && onKnow && onAgain ? (
+        <LessonAction>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className="teacher-btn-secondary" onClick={onAgain}>
+              Again
+            </button>
+            <button type="button" className="teacher-btn-primary" onClick={onKnow}>
+              I know it
+            </button>
+          </div>
+        </LessonAction>
       ) : null}
-    </article>
+    </>
   );
 }

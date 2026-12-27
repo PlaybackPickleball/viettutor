@@ -1,42 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { useEffect, useMemo, useState } from "react";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
 import {
   isEssentialLessonComplete,
   isEssentialLessonUnlocked,
   isSentenceComplete,
   listEssentialLessons,
   loadSentencesProgress,
-  SENTENCES_PRONOUN_NOTE,
+  type SentencesProgressState,
 } from "@/lib/sentences";
 
 export function SentencesHubClient() {
-  const [progress] = useState(() => loadSentencesProgress());
+  const [progress, setProgress] = useState<SentencesProgressState | null>(null);
   const lessons = useMemo(() => listEssentialLessons(), []);
+
+  useEffect(() => setProgress(loadSentencesProgress()), []);
 
   return (
     <div className="studio-shell scene-wash animate-riseIn">
-      <BrandMark />
-      <h1 className="mt-6 font-display text-3xl text-ink">100 Essential Sentences</h1>
-      <p className="mt-2 text-ink/75">
-        After First 100 Words — Phase 1: lessons 1–5 (50 sentences). Southern Vietnamese.
-      </p>
-      <p className="mt-3 rounded-2xl bg-soft px-3 py-2.5 text-sm text-ink/75">
-        {SENTENCES_PRONOUN_NOTE}
-      </p>
-      <p className="mt-2 text-xs text-ink/75">
-        Content flagged <span className="font-medium">pending review</span> for native check · XP{" "}
-        {progress.totalXp}
+      <LessonHeader backHref="/learn" backLabel="Learn" title="Everyday sentences" titleVi="Câu" />
+      <p className="text-ink/80">{lessons.length} lessons, ten sentences each, in Southern Vietnamese.</p>
+      <p className="mt-2 text-sm text-ink/75">
+        These use tôi and bạn. With family and friends, people more often say anh, chị or em.
       </p>
 
       <ol className="mt-6 space-y-3">
-        {lessons.map((lesson) => {
-          const unlocked = isEssentialLessonUnlocked(lesson.id, progress);
-          const done = isEssentialLessonComplete(lesson.id, progress);
-          const doneCount = lesson.sentenceIds.filter((id) => isSentenceComplete(id, progress))
-            .length;
+        {(progress ? lessons : []).map((lesson) => {
+          const unlocked = isEssentialLessonUnlocked(lesson.id, progress!);
+          const done = isEssentialLessonComplete(lesson.id, progress!);
+          const doneCount = lesson.sentenceIds.filter((id) => isSentenceComplete(id, progress!)).length;
           return (
             <li key={lesson.id}>
               {unlocked ? (
@@ -46,7 +40,7 @@ export function SentencesHubClient() {
                 >
                   <p className="quiet-label">
                     Lesson {lesson.order}
-                    {done ? " · complete" : ` · ${doneCount}/10`}
+                    {done ? " · done" : ` · ${doneCount} of ${lesson.sentenceIds.length}`}
                   </p>
                   <p className="mt-1 font-display text-xl text-ink">{lesson.titleEn}</p>
                   <p className="text-sm text-ink/75" lang="vi">
@@ -54,8 +48,8 @@ export function SentencesHubClient() {
                   </p>
                 </Link>
               ) : (
-                <div className="ami-card px-4 py-4 opacity-55">
-                  <p className="quiet-label">Lesson {lesson.order} · locked</p>
+                <div className="ami-card px-4 py-4 bg-soft">
+                  <p className="quiet-label">Lesson {lesson.order} · opens later</p>
                   <p className="mt-1 font-display text-xl text-ink">{lesson.titleEn}</p>
                 </div>
               )}
@@ -63,15 +57,6 @@ export function SentencesHubClient() {
           );
         })}
       </ol>
-
-      <div className="mt-6 flex flex-col gap-2">
-        <Link href="/vocab/pack" className="teacher-btn-secondary w-full text-center">
-          Back to First 100 Words
-        </Link>
-        <Link href="/learn" className="teacher-btn-secondary w-full text-center">
-          Learn path
-        </Link>
-      </div>
     </div>
   );
 }

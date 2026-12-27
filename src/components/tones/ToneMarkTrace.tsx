@@ -7,17 +7,16 @@ type Props = {
   strokePath: string;
   guideEn: string;
   markLabel: string;
-  onStamped?: () => void;
 };
 
 /**
  * Animated stroke demo + finger/mouse trace for tone marks.
- * Shape practice only — never scored as handwriting accuracy.
+ * The screen around it owns the next button. Tracing is never scored.
  */
-export function ToneMarkTrace({ strokePath, guideEn, markLabel, onStamped }: Props) {
+export function ToneMarkTrace({ strokePath, guideEn, markLabel }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
-  const [stamped, setStamped] = useState(false);
+  const [clears, setClears] = useState(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -31,7 +30,7 @@ export function ToneMarkTrace({ strokePath, guideEn, markLabel, onStamped }: Pro
     canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-  }, [strokePath, stamped]);
+  }, [strokePath, clears]);
 
   function pos(e: React.PointerEvent<HTMLCanvasElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -45,7 +44,7 @@ export function ToneMarkTrace({ strokePath, guideEn, markLabel, onStamped }: Pro
     const ctx = canvasRef.current?.getContext("2d");
     if (!ctx) return;
     const { x, y } = pos(e);
-    ctx.strokeStyle = "var(--coral)";
+    ctx.strokeStyle = "#b04d2a";
     ctx.lineWidth = 4;
     ctx.lineCap = "round";
     ctx.beginPath();
@@ -65,11 +64,6 @@ export function ToneMarkTrace({ strokePath, guideEn, markLabel, onStamped }: Pro
     drawing.current = false;
   }
 
-  function stamp() {
-    setStamped(true);
-    onStamped?.();
-  }
-
   return (
     <div className="space-y-3">
       <p className="text-sm text-ink/75">{guideEn}</p>
@@ -77,11 +71,8 @@ export function ToneMarkTrace({ strokePath, guideEn, markLabel, onStamped }: Pro
         <div className="ami-card px-4 py-6 text-center">
           <p className="font-display text-2xl text-ink">No mark</p>
           <p className="mt-1 text-sm text-ink/75">
-            Ngang is a tone category with no written mark — five marks cover the other five.
+            Ngang has no written mark. The other five tones each have one.
           </p>
-          <button type="button" className="teacher-btn-primary mt-4" onClick={stamp}>
-            Got it — continue
-          </button>
         </div>
       ) : (
         <>
@@ -110,11 +101,8 @@ export function ToneMarkTrace({ strokePath, guideEn, markLabel, onStamped }: Pro
               onPointerCancel={onUp}
             />
           </div>
-          <p className="text-xs text-ink/75">
-            Trace the dashed guide — shape practice only, never a handwriting score.
-          </p>
-          <button type="button" className="teacher-btn-secondary w-full" onClick={stamp}>
-            Stamp practice · continue
+          <button type="button" className="text-link" onClick={() => setClears((n) => n + 1)}>
+            Clear and trace again
           </button>
         </>
       )}

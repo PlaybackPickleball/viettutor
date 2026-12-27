@@ -58,14 +58,7 @@ export function TonePitchGraph({
   return (
     <div className={`overflow-hidden rounded-2xl bg-ink/[0.04] px-3 py-2 ${className}`}>
       <div className="flex items-center justify-between gap-2">
-        <p className="quiet-label">
-          {mode === "measured" ? "Measured pitch (local)" : "Illustrative pitch patterns"}
-        </p>
-        {mode === "illustrative" ? (
-          <span className="text-xs text-ink/75">teaching shape · not a lab plot</span>
-        ) : (
-          <span className="text-xs text-ink/75">normalized to your baseline</span>
-        )}
+        <p className="quiet-label">{mode === "measured" ? "Your voice" : "How your voice moves"}</p>
       </div>
       <svg
         key={`${gid}-${playKey}`}

@@ -16,7 +16,6 @@ type Props = {
  * No invented pronunciation scores; compare by ear.
  */
 export function SpeakCompareAssess({
-  expectedText,
   onPlayNative,
   onPracticed,
 }: Props) {
@@ -90,8 +89,8 @@ export function SpeakCompareAssess({
     stoppingRef.current = false;
 
     if (reason === "no-speech" || blob.size < 800 || durationMs < 280) {
-      setError("That take was empty or too quiet — speak, then pause.");
-      setTip("No grade for this take — retry when ready, or Skip speaking.");
+      setError("That was too quiet to hear. Speak, then pause.");
+      setTip(null);
       return;
     }
 
@@ -100,7 +99,7 @@ export function SpeakCompareAssess({
     setBlobUrl(url);
     setError(null);
     setTip(
-      `Replay “${expectedText}” and your take — compare by ear. Transcript match is off; we will not invent a score.`,
+      "Play both and compare them by ear. This isn’t scored.",
     );
     markPracticed();
   }
@@ -110,7 +109,7 @@ export function SpeakCompareAssess({
     setTip(null);
     if (recording) return;
     if (typeof window !== "undefined" && !window.isSecureContext) {
-      setError("Microphone needs HTTPS or localhost.");
+      setError("The microphone isn’t available on this page.");
       return;
     }
     try {
@@ -143,7 +142,7 @@ export function SpeakCompareAssess({
         { silenceMs: 1600, maxMs: 4000, speechThreshold: 0.04 },
       );
     } catch {
-      setError("Mic permission denied — allow the mic and try again.");
+      setError("The microphone isn’t available. Allow it in your browser, or skip speaking.");
       setRecording(false);
     }
   }
@@ -153,11 +152,11 @@ export function SpeakCompareAssess({
       <div className="flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
-          className="teacher-btn-amber py-2 text-sm"
+          className="teacher-btn-secondary py-2 text-sm"
           disabled={recording}
           onClick={() => void start()}
         >
-          {recording ? "Listening…" : "Record pronunciation"}
+          {recording ? "Listening…" : "Record myself"}
         </button>
         {onPlayNative ? (
           <button
@@ -169,7 +168,7 @@ export function SpeakCompareAssess({
               void Promise.resolve(onPlayNative()).finally(() => setPlayingNative(false));
             }}
           >
-            {playingNative ? "Playing…" : "Play native"}
+            {playingNative ? "Playing…" : "Play the model"}
           </button>
         ) : null}
         {blobUrl ? (
@@ -181,7 +180,7 @@ export function SpeakCompareAssess({
               void a.play();
             }}
           >
-            Play your take
+            Play my recording
           </button>
         ) : null}
       </div>
@@ -201,12 +200,7 @@ export function SpeakCompareAssess({
         <p className="text-sm leading-relaxed text-ink/80" role="status">
           {tip}
         </p>
-      ) : (
-        <p className="text-xs text-ink/75">
-          Record and replay — local compare by ear. No transcript panel and no invented pronunciation
-          score.
-        </p>
-      )}
+      ) : null}
     </div>
   );
 }

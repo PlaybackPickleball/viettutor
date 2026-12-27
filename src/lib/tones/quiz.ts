@@ -62,7 +62,7 @@ export function buildToneLessonQuiz(toneId: ToneId, dialect: ToneDialect): ToneQ
     {
       id: `${toneId}-listen`,
       kind: "listen-choose",
-      promptEn: `Listen — which tone is this?`,
+      promptEn: "Which tone do you hear?",
       toneId,
       audioUtterance: card.utterance,
       options: listenChoices,
@@ -70,7 +70,7 @@ export function buildToneLessonQuiz(toneId: ToneId, dialect: ToneDialect): ToneQ
       acceptOptionIds: listenAccept,
       hintEn:
         dialect === "southern" && (toneId === "hoi" || toneId === "nga")
-          ? "Southern hỏi/ngã often merge — either is accepted when listening."
+          ? "In the South, hỏi and ngã often sound the same, so either is right."
           : `That was ${card.nameVi} (${card.written}).`,
     },
     {
@@ -85,10 +85,10 @@ export function buildToneLessonQuiz(toneId: ToneId, dialect: ToneDialect): ToneQ
     {
       id: `${toneId}-type`,
       kind: "type-form",
-      promptEn: `Type the ${card.nameVi} form (with diacritics).`,
+      promptEn: `Type “ma” with the ${card.nameVi} mark.`,
       toneId,
       expectedWritten: card.written,
-      hintEn: `Answer: ${card.written} — ${card.meaningEn}`,
+      hintEn: `The answer is ${card.written} (${card.meaningEn}).`,
     },
     {
       id: `${toneId}-form`,
@@ -112,7 +112,7 @@ export function buildToneLessonQuiz(toneId: ToneId, dialect: ToneDialect): ToneQ
     {
       id: `${toneId}-trace`,
       kind: "trace-stamp",
-      promptEn: `Trace the ${card.nameVi} mark (shape practice — not scored for accuracy).`,
+      promptEn: `Trace the ${card.nameVi} mark. This one isn’t scored.`,
       toneId,
       hintEn: card.strokeGuideEn,
     },
@@ -129,7 +129,7 @@ export function buildMasteryQuiz(dialect: ToneDialect): ToneQuizQuestion[] {
     pool.push({
       id: `mastery-listen-${card.id}`,
       kind: "listen-choose",
-      promptEn: "Listen — identify the tone.",
+      promptEn: "Which tone do you hear?",
       toneId: card.id,
       audioUtterance: card.utterance,
       options: shuffle([
@@ -169,7 +169,7 @@ export function buildMasteryQuiz(dialect: ToneDialect): ToneQuizQuestion[] {
     pool.push({
       id: `mastery-graph-${card.id}`,
       kind: "match-graph",
-      promptEn: "Match the pitch pattern to the tone.",
+      promptEn: "Which tone moves like this?",
       toneId: card.id,
       options: shuffle([
         { id: card.id, label: card.nameVi, glossEn: card.written },
@@ -184,10 +184,10 @@ export function buildMasteryQuiz(dialect: ToneDialect): ToneQuizQuestion[] {
     pool.push({
       id: `mastery-type-${card.id}`,
       kind: "type-form",
-      promptEn: `Type the ${card.nameVi} form.`,
+      promptEn: `Type “ma” with the ${card.nameVi} mark.`,
       toneId: card.id,
       expectedWritten: card.written,
-      hintEn: `Answer: ${card.written}`,
+      hintEn: `The answer is ${card.written}.`,
     });
   }
   return shuffle(pool).slice(0, 12);

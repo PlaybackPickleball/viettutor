@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { useEffect, useMemo, useState } from "react";
+import { LessonHeader, minutesLeft } from "@/components/lesson/LessonHeader";
 import { VocabFlashcard } from "@/components/vocabulary/VocabFlashcard";
+import { loadLessonStep, saveLessonStep } from "@/lib/nav/lessonStep";
 import {
   getPackLesson,
   gradePackWord,
@@ -28,13 +29,18 @@ export function VocabLessonClient({ lessonId }: Props) {
   const [index, setIndex] = useState(0);
   const [unlocked] = useState(() => isPackLessonUnlocked(lessonId, loadPackProgress()));
 
+  const stepKey = `/vocab/pack/${lessonId}`;
+
+  useEffect(() => {
+    setIndex(loadLessonStep(stepKey, queue.length));
+  }, [stepKey, queue.length]);
+
   if (!lesson) {
     return (
       <div className="studio-shell scene-wash">
-        <BrandMark />
-        <p className="mt-10 text-ink/75">Lesson not found.</p>
+        <LessonHeader backHref="/vocab/pack" backLabel="Words" title="We couldn’t find that lesson" />
         <Link href="/vocab/pack" className="teacher-btn-secondary mt-4 inline-block">
-          Back to First 100
+          See all word lessons
         </Link>
       </div>
     );
@@ -43,11 +49,10 @@ export function VocabLessonClient({ lessonId }: Props) {
   if (!unlocked) {
     return (
       <div className="studio-shell scene-wash">
-        <BrandMark />
-        <h1 className="mt-6 font-display text-2xl text-ink">Locked</h1>
-        <p className="mt-2 text-ink/75">Finish the previous pack lesson first.</p>
+        <LessonHeader backHref="/vocab/pack" backLabel="Words" title={lesson.titleEn} />
+        <p className="text-ink/80">This one opens after you finish the lesson before it.</p>
         <Link href="/vocab/pack" className="teacher-btn-secondary mt-4 inline-block">
-          Back to First 100
+          See all word lessons
         </Link>
       </div>
     );
@@ -62,6 +67,7 @@ export function VocabLessonClient({ lessonId }: Props) {
       queue.map((w) => w.id),
     );
     saveMasteryState(state);
+    saveLessonStep(stepKey, 0);
     router.push(`/vocab/pack/${lessonId}/quiz`);
   }
 
@@ -70,30 +76,26 @@ export function VocabLessonClient({ lessonId }: Props) {
       goToQuiz();
       return;
     }
-    setIndex((i) => i + 1);
+    saveLessonStep(stepKey, index + 1);
+    setIndex(index + 1);
+    window.scrollTo({ top: 0 });
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <BrandMark />
-          <p className="quiet-label mt-3">
-            First 100 · {index + 1}/{queue.length}
-            {index < review.length ? " · review" : " · new"}
-          </p>
-          <h1 className="mt-1 font-display text-2xl text-ink">{lesson.titleEn}</h1>
-          <p className="text-sm text-ink/75" lang="vi">
-            {lesson.titleVi} · {lesson.categoryHint}
-          </p>
-        </div>
-        <Link href="/vocab/pack" className="teacher-btn-secondary px-3 py-2 text-sm">
-          Map
-        </Link>
-      </header>
+    <div className="studio-shell scene-wash">
+      <LessonHeader
+        backHref="/vocab/pack"
+        backLabel="Words"
+        title={lesson.titleEn}
+        titleVi={lesson.titleVi}
+        step={index + 1}
+        total={queue.length + 1}
+        minutesLeft={minutesLeft(8, index, queue.length + 1)}
+      />
 
       {word ? (
         <VocabFlashcard
+          key={word.id}
           word={word}
           onSpoken={() => markPackWordSpoken(word.id)}
           onKnow={() => {
@@ -106,10 +108,6 @@ export function VocabLessonClient({ lessonId }: Props) {
           }}
         />
       ) : null}
-
-      <p className="mt-4 text-center text-sm text-ink/75">
-        After cards: short quiz (80% to unlock next)
-      </p>
     </div>
   );
 }

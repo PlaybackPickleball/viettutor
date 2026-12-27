@@ -110,7 +110,7 @@ export function recordToneLessonQuiz(
 ): ToneProgressState {
   const state = loadToneProgress();
   const prev = state.lessons[toneId] ?? emptyLesson();
-  const ratio = total <= 0 ? 1 : correct / total;
+  const ratio = total <= 0 ? 0 : correct / total;
   const best = Math.max(prev.bestQuizRatio, ratio);
   const mastered = best >= TONE_MASTERY_THRESHOLD;
   const nextLesson: ToneLessonRecord = {
@@ -130,7 +130,7 @@ export function recordToneLessonQuiz(
 
 export function recordMasteryTest(correct: number, total: number): ToneProgressState {
   const state = loadToneProgress();
-  const ratio = total <= 0 ? 1 : correct / total;
+  const ratio = total <= 0 ? 0 : correct / total;
   const best = Math.max(state.masteryTest.bestRatio, ratio);
   const next = {
     ...state,

@@ -4,16 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
 import { TonePitchGraph } from "@/components/tones/TonePitchGraph";
 import { pickRecorderMime, watchVoiceActivity } from "@/lib/audioRecord";
-import {
-  HEURISTIC_ASSESSMENT_LABEL,
-  MOCK_ASSESSMENT_LABEL,
-  type CoachToneAssessment,
-} from "@/lib/pronunciation/coachTypes";
-import {
-  assessToneHeuristic,
-  mockToneAssessment,
-  templateSvgPath,
-} from "@/lib/pronunciation/pitchCompare";
+import { HEURISTIC_ASSESSMENT_LABEL, type CoachToneAssessment } from "@/lib/pronunciation/coachTypes";
+import { assessToneHeuristic, mockToneAssessment, templateSvgPath } from "@/lib/pronunciation/pitchCompare";
 import type { ToneDialect, ToneId } from "@/lib/tones/types";
 import { getToneCard } from "@/lib/tones/catalog";
 import { playAnswerCue } from "@/lib/sfx";
@@ -28,8 +20,6 @@ type Props = {
   utterance?: string;
   /** Display syllable (hand font). */
   written?: string;
-  /** When true, Results can show mock overlay before a real take. */
-  allowMockPreview?: boolean;
   /**
    * @deprecated Transcript match / Deepgram is product-off. Ignored.
    */
@@ -38,6 +28,8 @@ type Props = {
   itemId?: string;
   /** Called only when local pitch finds a clear plausible contour (no invented %). */
   onCompleted?: (assessment: CoachToneAssessment) => void;
+  /** Called after any usable recording, whatever the result. */
+  onTake?: () => void;
   /** Optional skip mic — parent can also render Skip speaking. */
   onSkipSpeaking?: () => void;
   /** Off when the screen around it already shows the word. */
@@ -61,9 +53,9 @@ export function PronunciationExercise({
   baselineHz = null,
   utterance,
   written,
-  allowMockPreview = false,
   onCompleted,
   onSkipSpeaking,
+  onTake,
   showWritten = true,
   showSkipSpeaking = false,
 }: Props) {
@@ -79,9 +71,7 @@ export function PronunciationExercise({
   const [elapsedMs, setElapsedMs] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
-  const [assessment, setAssessment] = useState<CoachToneAssessment>(() =>
-    mockToneAssessment(toneId),
-  );
+  const [assessment, setAssessment] = useState<CoachToneAssessment>(() => mockToneAssessment(toneId));
   const [playKey, setPlayKey] = useState(0);
   const [analyzing, setAnalyzing] = useState(false);
 
@@ -175,12 +165,12 @@ export function PronunciationExercise({
     stoppingRef.current = false;
 
     if (reason === "no-speech" || blob.size < 800 || durationMs < 280) {
-      setError("That take was empty or too quiet — speak, then pause.");
+      setError("That was too quiet to hear. Speak, then pause.");
       setAssessment({
         ...mockToneAssessment(toneId),
         mode: "heuristic",
         label: HEURISTIC_ASSESSMENT_LABEL,
-        tip: "Pitch wasn’t clear enough to judge — retry when ready (no grade for this take).",
+        tip: "We couldn’t hear the pitch clearly, so there’s no result. Try again when you’re ready.",
         verdict: "inconclusive",
         transcript: null,
       });
@@ -193,6 +183,7 @@ export function PronunciationExercise({
     setBlobUrl(url);
     setError(null);
     setAnalyzing(true);
+    onTake?.();
     setScreen("results");
 
     let pitchResult: CoachToneAssessment;
@@ -214,7 +205,7 @@ export function PronunciationExercise({
         ...mockToneAssessment(toneId),
         mode: "heuristic",
         label: HEURISTIC_ASSESSMENT_LABEL,
-        tip: "Unable to decode that recording for pitch — replay still works. Try again.",
+        tip: "We couldn’t read the pitch in that recording. You can still play it back.",
         verdict: "inconclusive",
         transcript: null,
       };
@@ -251,9 +242,7 @@ export function PronunciationExercise({
       streamRef.current = stream;
       const mime = pickRecorderMime();
       mimeRef.current = mime ?? "audio/webm";
-      const recorder = mime
-        ? new MediaRecorder(stream, { mimeType: mime })
-        : new MediaRecorder(stream);
+      const recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
       chunksRef.current = [];
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) chunksRef.current.push(e.data);
@@ -282,7 +271,7 @@ export function PronunciationExercise({
         { silenceMs: 1600, maxMs: 4000, leadInMs: 350 },
       );
     } catch {
-      setError("Microphone permission needed — or unavailable on this device.");
+      setError("The microphone isn’t available. Allow it in your browser, or skip speaking.");
       setRecording(false);
       setScreen("listen");
     }
@@ -297,10 +286,7 @@ export function PronunciationExercise({
   }
 
   const referencePath = assessment.referencePath || templateSvgPath(toneId);
-  const showMockBadge =
-    assessment.mode === "mock" || (allowMockPreview && !assessment.learnerPath);
-  const needsRetry =
-    assessment.verdict === "inconclusive" || assessment.verdict === "unlikely";
+  const needsRetry = assessment.verdict === "inconclusive" || assessment.verdict === "unlikely";
   const curves = [
     {
       path: referencePath,
@@ -322,7 +308,7 @@ export function PronunciationExercise({
     <section className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <p className="quiet-label">Say it</p>
-        <span className="text-xs uppercase tracking-wider text-ink/75">
+        <span className="text-sm text-ink/75">
           {screen === "listen" ? "1 · Listen" : screen === "record" ? "2 · Record" : "3 · Results"}
         </span>
       </div>
@@ -335,26 +321,18 @@ export function PronunciationExercise({
 
       {screen === "listen" ? (
         <div className="space-y-3 animate-riseIn">
-          <p className="text-center text-sm text-ink/75">
-            Listen, then record yourself and compare the two.
-          </p>
+          <p className="text-center text-sm text-ink/75">Listen, then record yourself and compare the two.</p>
           <ListenControls
             ref={listenRef}
             text={sayText}
             onListened={() => setListened(true)}
+            onContinueWithoutAudio={() => setListened(true)}
           />
           <TonePitchGraph
             mode="illustrative"
             curves={[{ path: referencePath, color: accent, label: "Reference" }]}
             playKey={0}
           />
-          {allowMockPreview ? (
-            <p className="rounded-xl bg-ink/[0.04] px-3 py-2 text-xs text-ink/75">
-              <span className="font-semibold text-coral-ink">{MOCK_ASSESSMENT_LABEL}</span>
-              {" — "}
-              illustrative curve only until you record.
-            </p>
-          ) : null}
           {error ? (
             <p className="rounded-xl bg-coral/10 px-3 py-2 text-sm text-coral-ink" role="alert">
               {error}
@@ -394,17 +372,12 @@ export function PronunciationExercise({
 
       {screen === "record" ? (
         <div className="space-y-3 animate-riseIn">
-          <p className="text-center text-sm text-ink/75">
-            Speak once, then pause.
-          </p>
+          <p className="text-center text-sm text-ink/75">Speak once, then pause.</p>
           <p className="text-center text-xs font-medium text-coral-ink" aria-live="polite">
             {recording ? "Recording…" : "Starting mic…"}
           </p>
           <div className="flex flex-col items-center gap-3 py-2">
-            <div
-              className="relative flex h-20 w-20 items-center justify-center"
-              aria-live="polite"
-            >
+            <div className="relative flex h-20 w-20 items-center justify-center" aria-live="polite">
               <span
                 className="absolute inset-0 rounded-full bg-coral/25 transition-transform"
                 style={{ transform: `scale(${1 + level * 0.55})` }}
@@ -413,13 +386,8 @@ export function PronunciationExercise({
                 {recording ? "Listening" : "…"}
               </span>
             </div>
-            <p className="font-display text-2xl text-coral-ink tabular-nums">
-              {formatMs(elapsedMs)}
-            </p>
-            <div
-              className="flex h-10 w-full max-w-xs items-end justify-center gap-0.5"
-              aria-hidden
-            >
+            <p className="font-display text-2xl text-coral-ink tabular-nums">{formatMs(elapsedMs)}</p>
+            <div className="flex h-10 w-full max-w-xs items-end justify-center gap-0.5" aria-hidden>
               {(levelHistory.current.length
                 ? levelHistory.current
                 : Array.from({ length: 24 }, () => 0.08)
@@ -447,16 +415,7 @@ export function PronunciationExercise({
       {screen === "results" ? (
         <div className="space-y-3 animate-riseIn">
           <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`rounded-md px-2 py-0.5 text-xs uppercase tracking-wider ${
-                showMockBadge || assessment.mode === "mock"
-                  ? "bg-amber/20 text-ink/75"
-                  : "bg-ink/10 text-ink/75"
-              }`}
-            >
-              {assessment.label}
-            </span>
-            <span className="quiet-label ml-auto">
+            <span className="text-sm font-medium text-ink">
               {analyzing
                 ? "Analyzing…"
                 : assessment.verdict === "plausible"
@@ -492,14 +451,14 @@ export function PronunciationExercise({
                   void a.play();
                 }}
               >
-                Play your take
+                Play my recording
               </button>
             ) : null}
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <button type="button" className="teacher-btn-primary flex-1" onClick={() => retry()}>
-              {needsRetry ? "Try again" : "Retry"}
+              {needsRetry ? "Try again" : "Record again"}
             </button>
             <button
               type="button"
