@@ -8,6 +8,7 @@ import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { listAlphabetGroups } from "@/lib/alphabetFoundations/groups";
 import {
   alphabetOverallProgress,
+  isAlphabetGroupUnlocked,
   loadAlphabetFoundations,
   resolveAlphabetContinue,
   type AlphabetFoundationsState,
@@ -60,14 +61,10 @@ export function AlphabetHubClient() {
       ) : null}
 
       <ol className="mt-6 space-y-3">
-        {groups.map((g, idx) => {
+        {groups.map((g) => {
           const gProg = state.groups[g.id];
           const done = Boolean(gProg?.completed);
-          const prior = groups.slice(0, idx);
-          const priorsDoneOrFamiliar = prior.every(
-            (p) => state.groups[p.id]?.completed || familiar.has(p.id),
-          );
-          const unlocked = done || familiar.has(g.id) || priorsDoneOrFamiliar || idx === 0;
+          const unlocked = isAlphabetGroupUnlocked(g.id, state);
           const reviewable = done || familiar.has(g.id);
           return (
             <li key={g.id} className="ami-card px-4 py-3">

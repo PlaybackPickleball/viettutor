@@ -1,165 +1,177 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { AdventureChapter, sectionKey } from "@/components/learn/AdventureChapter";
+import { StampEarned } from "@/components/learn/StampEarned";
 import { AppHeader } from "@/components/nav/AppHeader";
 import { useOnShow } from "@/hooks/useOnShow";
+import { needsHomePathChooser, resolveHomePrimary } from "@/lib/experience/resume";
 import { inboxOverall, loadFamilyInbox } from "@/lib/familyInbox/progress";
-import {
-  getJourneyUnit,
-  journeyLessonStatus,
-  type JourneyLesson,
-  type JourneyLessonStatus,
-} from "@/lib/journey";
-import { loadRoadmap, nextRoadmapStage, type RoadmapStage } from "@/lib/learn/roadmap";
+import { loadAdventureMap, mapPositions, markCurrent, type Chapter } from "@/lib/learn/adventureMap";
+import { loadAdventure, saveMapView, takeNewlyCompleted, type MapView } from "@/lib/learn/adventureStamps";
 
 type LearnState = {
-  stages: RoadmapStage[];
-  nextId: string | null;
+  chapters: Chapter[];
+  stamped: Set<string>;
+  resumeStep: string | null;
   inbox: { completed: number; total: number };
-  firstWords: { lesson: JourneyLesson; status: JourneyLessonStatus }[];
 };
 
 function readLearn(): LearnState {
-  const stages = loadRoadmap();
+  const next = resolveHomePrimary();
+  // Before a path is chosen the marker falls to the first open lesson.
+  const chapters = markCurrent(loadAdventureMap(), needsHomePathChooser() ? "" : next.href);
+  const current = mapPositions(chapters).find((p) => p.checkpoint.state === "current")?.checkpoint;
+  const { stamps } = loadAdventure();
   return {
-    stages,
-    nextId: nextRoadmapStage(stages)?.id ?? null,
+    chapters,
+    stamped: new Set(chapters.filter((c) => c.done || stamps[c.id]).map((c) => c.id)),
+    resumeStep:
+      next.stepNumber && current?.href === next.href ? `Step ${next.stepNumber} of ${next.stepTotal}` : null,
     inbox: inboxOverall(loadFamilyInbox()),
-    firstWords: (getJourneyUnit("u1")?.lessons ?? []).map((lesson) => ({
-      lesson,
-      status: journeyLessonStatus(lesson),
-    })),
   };
 }
 
 export function LearnPathClient() {
   const [state, setState] = useState<LearnState | null>(null);
-  useOnShow(() => setState(readLearn()));
+  const [view, setView] = useState<MapView>("map");
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+  const centered = useRef(false);
+
+  useOnShow(() => {
+    const next = readLearn();
+    const positions = mapPositions(next.chapters);
+    const completed = positions.filter((p) => p.checkpoint.state === "completed").map((p) => p.checkpoint.id);
+    const added = takeNewlyCompleted(completed);
+    setFresh((prev) => new Set([...prev, ...added]));
+    setState(next);
+    if (state) return;
+    setView(loadAdventure().view);
+    const at = positions.find((p) => p.checkpoint.state === "current");
+    if (at) setOpen(new Set([at.chapter.id, sectionKey(at.chapter, at.section)]));
+  });
+
+  useLayoutEffect(() => {
+    if (!state || centered.current) return;
+    centered.current = true;
+    holdCurrentInView();
+  }, [state]);
+
+  function toggle(key: string) {
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }
+
+  function changeView(next: MapView) {
+    saveMapView(next);
+    setView(next);
+  }
+
+  const total = state?.chapters.reduce((n, c) => n + c.total, 0) ?? 0;
+  const completed = state?.chapters.reduce((n, c) => n + c.completed, 0) ?? 0;
 
   return (
     <div className="studio-shell scene-wash overflow-x-clip">
       <AppHeader title="Learn" titleVi="Học" />
 
-      {!state ? <p className="text-ink/75">Loading…</p> : null}
-
-      {state ? (
+      {!state ? (
+        <p className="text-ink/75" role="status">
+          Loading your map…
+        </p>
+      ) : (
         <>
-          <section aria-labelledby="roadmap-heading">
-            <h2 className="font-display text-xl text-ink" id="roadmap-heading">
-              Your roadmap
-            </h2>
-            <ol className="mt-3 space-y-2">
-              {state.stages.map((stage) => (
-                <Stage key={stage.id} stage={stage} next={stage.id === state.nextId} />
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-ink/80">
+              {completed} of {total} lessons completed
+            </p>
+            <div
+              className="flex rounded-2xl bg-paper p-1 ring-1 ring-[#e0d0bc]"
+              role="group"
+              aria-label="Show lessons as"
+            >
+              {(["map", "list"] as const).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={view === id}
+                  className={`rounded-xl px-4 text-sm font-medium ${view === id ? "bg-coral-deep text-paper" : "text-ink/80"}`}
+                  onClick={() => changeView(id)}
+                >
+                  {id === "map" ? "Map" : "List"}
+                </button>
               ))}
-            </ol>
-          </section>
+            </div>
+          </div>
 
           <Link
             href="/family-inbox"
-            className="mt-6 block rounded-[1.75rem] bg-coral/15 px-5 py-5 ring-1 ring-coral/30"
+            className="mt-3 flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-coral/15 px-4 py-2.5 ring-1 ring-coral/30"
           >
-            <span className="block text-sm text-ink/80" lang="vi">
-              Tin nhắn gia đình
+            <span>
+              <span className="font-medium text-ink">Family Inbox</span>{" "}
+              <span className="text-sm text-ink/80">
+                · {state.inbox.completed} of {state.inbox.total} answered
+              </span>
+              <span className="block text-sm text-ink/80">Real family messages, open any time</span>
             </span>
-            <span className="mt-1 block font-display text-2xl text-ink">Family Inbox</span>
-            <span className="mt-1 block text-ink/80">
-              Má texts you: “<span lang="vi">Con ăn cơm chưa?</span>” Read it, understand it, and answer her.
-            </span>
-            <span className="mt-3 block text-sm font-medium text-coral-ink">
-              {state.inbox.completed > 0
-                ? `${state.inbox.completed} of ${state.inbox.total} messages answered`
-                : `Open ${state.inbox.total} messages, about 2 min each`}{" "}
+            <span className="text-coral-ink" aria-hidden>
               →
             </span>
           </Link>
 
-          <section className="mt-6" aria-labelledby="first-words-heading">
-            <h2 className="font-display text-xl text-ink" id="first-words-heading">
-              First words and greetings
-            </h2>
-            <p className="mt-1 text-sm text-ink/75">Short lessons you can take alongside the roadmap.</p>
-            <ul className="mt-3 divide-y divide-[#e8d9c8] rounded-2xl bg-paper ring-1 ring-[#e8d9c8]">
-              {state.firstWords.map(({ lesson, status }) => {
-                const open = (status === "available" || status === "completed") && lesson.href;
-                const row = (
-                  <>
-                    <span className="text-ink">{lesson.titleEn}</span>
-                    <span className="shrink-0 text-sm text-ink/75">
-                      {status === "completed" ? "Done" : open ? `${lesson.durationMin} min` : "Opens later"}
-                    </span>
-                  </>
-                );
-                return (
-                  <li key={lesson.id}>
-                    {open ? (
-                      <Link
-                        href={lesson.href!}
-                        className="flex min-h-[3.25rem] items-center justify-between gap-3 px-4 py-2.5 font-medium"
-                      >
-                        {row}
-                      </Link>
-                    ) : (
-                      <div className="flex min-h-[3.25rem] items-center justify-between gap-3 bg-soft px-4 py-2.5">
-                        {row}
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+          <ol className={view === "map" ? "mt-2" : "mt-4 space-y-3"} aria-label="Chapters">
+            {state.chapters.map((chapter, i) => (
+              <AdventureChapter
+                key={chapter.id}
+                chapter={chapter}
+                stamped={state.stamped.has(chapter.id)}
+                last={i === state.chapters.length - 1}
+                view={view}
+                resumeStep={state.resumeStep}
+                fresh={fresh}
+                isOpen={(key) => open.has(key)}
+                onToggle={toggle}
+              />
+            ))}
+          </ol>
+          <StampEarned floating />
         </>
-      ) : null}
+      )}
     </div>
   );
 }
 
-function Stage({ stage, next }: { stage: RoadmapStage; next: boolean }) {
-  const body = (
-    <>
-      <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-          stage.done || next ? "bg-coral-deep text-paper" : "bg-ink/10 text-ink/80"
-        }`}
-        aria-hidden
-      >
-        {stage.done ? "✓" : stage.order}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="font-display text-lg text-ink">{stage.titleEn}</span>{" "}
-        <span className="text-sm text-ink/75" lang="vi">
-          {stage.titleVi}
-        </span>
-        <span className="block text-sm text-ink/75">
-          {!stage.available
-            ? stage.blurbEn
-            : stage.completed > 0
-              ? `${stage.completed} of ${stage.total} ${stage.unitEn} done`
-              : stage.blurbEn}
-        </span>
-        {next && stage.nextTitleEn ? (
-          <span className="mt-1 block text-sm font-medium text-coral-ink">Next: {stage.nextTitleEn} →</span>
-        ) : null}
-      </span>
-    </>
-  );
-  return (
-    <li>
-      {stage.href ? (
-        <Link
-          href={stage.href}
-          className={`flex items-center gap-3 rounded-2xl px-4 py-3 ring-1 ${
-            next ? "bg-paper ring-2 ring-coral" : "bg-paper ring-[#e8d9c8]"
-          }`}
-          aria-current={next ? "step" : undefined}
-        >
-          {body}
-        </Link>
-      ) : (
-        <div className="flex items-center gap-3 rounded-2xl bg-soft px-4 py-3">{body}</div>
-      )}
-    </li>
-  );
+/** Safari can put back its own saved scroll just after a reload, so hold the position until that settles. */
+function holdCurrentInView() {
+  const input = ["pointerdown", "touchstart", "wheel", "keydown"];
+  const startedAt = performance.now();
+  let touched = false;
+  const stop = () => {
+    touched = true;
+    input.forEach((type) => window.removeEventListener(type, stop));
+  };
+  input.forEach((type) => window.addEventListener(type, stop, { passive: true }));
+  const hold = () => {
+    if (touched) return;
+    centerCurrent();
+    if (performance.now() - startedAt < 700) requestAnimationFrame(hold);
+    else stop();
+  };
+  hold();
+}
+
+/** Leaves the page at the top when the current lesson is already in view there. */
+function centerCurrent() {
+  const node = document.querySelector('[data-state="current"]');
+  if (!node) return;
+  const box = node.getBoundingClientRect();
+  const top = box.top + window.scrollY;
+  const tabBar = document.querySelector('nav[aria-label="Primary"]')?.getBoundingClientRect().height ?? 0;
+  const visible = window.innerHeight - tabBar;
+  window.scrollTo(0, top + box.height <= visible - 16 ? 0 : top + box.height / 2 - visible / 2);
 }

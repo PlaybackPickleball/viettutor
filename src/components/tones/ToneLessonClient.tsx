@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { StampEarned } from "@/components/learn/StampEarned";
 import { LessonAction } from "@/components/lesson/LessonAction";
 import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
@@ -162,6 +163,7 @@ export function ToneLessonClient({ toneId }: { toneId: string }) {
             : `${score.correct} of ${score.total} correct.`}{" "}
           {passed ? "" : "Eight in ten completes this tone. Your best result is kept."}
         </p>
+        <StampEarned />
         <LessonAction>
           {passed ? (
             <Link

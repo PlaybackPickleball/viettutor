@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
+import { StampEarned } from "@/components/learn/StampEarned";
 import { LessonAction } from "@/components/lesson/LessonAction";
 import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { ListenControls } from "@/components/ListenControls";
@@ -119,6 +120,7 @@ export function VocabQuizClient({ lessonId }: Props) {
             : `${result.correct} of ${result.total} correct.`}{" "}
           {result.passed ? "They’ll come back in Review." : "Get 8 in 10 right to open the next lesson."}
         </p>
+        <StampEarned />
         <LessonAction>
           {result.passed ? (
             <Link

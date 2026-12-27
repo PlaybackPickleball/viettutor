@@ -55,6 +55,22 @@ export default {
           "70%": { opacity: "1", transform: "scale(1.04) translateY(0)" },
           "100%": { opacity: "1", transform: "scale(1) translateY(0)" },
         },
+        // The current lesson on the map.
+        fadeIn: { "0%": { opacity: "0" }, "100%": { opacity: "1" } },
+        gentlePulse: {
+          "0%, 100%": { transform: "scale(1)", opacity: "0.45" },
+          "50%": { transform: "scale(1.22)", opacity: "0" },
+        },
+        stampPress: {
+          "0%": { opacity: "0", transform: "scale(1.7) rotate(6deg)" },
+          "60%": { opacity: "1", transform: "scale(0.95) rotate(-8deg)" },
+          "100%": { opacity: "1", transform: "scale(1) rotate(-6deg)" },
+        },
+        petal: {
+          "0%": { opacity: "0", transform: "translate(0, 0) rotate(0deg)" },
+          "20%": { opacity: "0.9" },
+          "100%": { opacity: "0", transform: "translate(var(--drift), 7rem) rotate(200deg)" },
+        },
         sparkle: {
           "0%, 100%": { opacity: "0.35", transform: "scale(1)" },
           "50%": { opacity: "1", transform: "scale(1.12)" },
@@ -71,6 +87,10 @@ export default {
         strokeDraw: "strokeDraw 1.6s ease-in-out forwards",
         pulseRing: "pulseRing 1.4s ease-out infinite",
         pop: "pop 0.45s ease-out backwards",
+        fadeIn: "fadeIn 1.2s ease-out backwards",
+        gentlePulse: "gentlePulse 2.6s ease-in-out infinite",
+        stampPress: "stampPress 0.7s ease-out backwards",
+        petal: "petal 2.4s ease-in both",
         sparkle: "sparkle 1.8s ease-in-out infinite",
         welcomeGlow: "welcomeGlow 8s ease-in-out infinite",
         welcomeGlowSlow: "welcomeGlow 10s ease-in-out infinite reverse",

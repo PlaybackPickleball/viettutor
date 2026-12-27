@@ -12,7 +12,9 @@ export function NavMemory() {
     const url = `${path}${window.location.search}`;
     recordVisit(url);
 
-    const y = takeScrollRestore(url);
+    const saved = takeScrollRestore(url);
+    // The map opens on the current lesson instead.
+    const y = path === "/learn" ? null : saved;
     let frame = 0;
     if (y) {
       // Screens read saved progress after mount, so wait until the page is tall enough.

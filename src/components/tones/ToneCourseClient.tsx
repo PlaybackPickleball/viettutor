@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { StampEarned } from "@/components/learn/StampEarned";
 import { LessonAction } from "@/components/lesson/LessonAction";
 import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { ListenControls } from "@/components/ListenControls";
@@ -78,7 +79,6 @@ export function ToneCourseClient() {
     const loaded = loadToneProgress();
     setState(loaded);
     setChapter(chapterFromQuery() ?? firstIncomplete(loaded));
-    markJourneyLessonComplete("u2-l04");
   }, []);
 
   const graphChoices = useMemo(() => {
@@ -115,6 +115,7 @@ export function ToneCourseClient() {
 
   function finishChapter(id: ToneChapterId, next: ToneChapterId) {
     setState(markToneChapterDone(id));
+    if (id === "intro") markJourneyLessonComplete("u2-l04");
     go(next);
   }
 
@@ -369,6 +370,7 @@ export function ToneCourseClient() {
 
       {chapter === "practice" ? (
         <>
+          <StampEarned />
           {practice === "menu" ? (
             <div className="space-y-2">
               <p className="text-ink/80">

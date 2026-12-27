@@ -260,6 +260,19 @@ export function alphabetOverallProgress(state: AlphabetFoundationsState = loadAl
   };
 }
 
+/** A group opens once every group before it is finished or was marked familiar by the placement check. */
+export function isAlphabetGroupUnlocked(
+  groupId: string,
+  state: AlphabetFoundationsState = loadAlphabetFoundations(),
+): boolean {
+  const cleared = (id: string) =>
+    Boolean(state.groups[id]?.completed) || Boolean(state.placement?.familiarGroupIds.includes(id));
+  const groups = listAlphabetGroups();
+  const idx = groups.findIndex((g) => g.id === groupId);
+  if (idx < 0) return false;
+  return cleared(groupId) || groups.slice(0, idx).every((g) => cleared(g.id));
+}
+
 /**
  * Next group to open: placement start if nothing completed past it;
  * otherwise first incomplete by order; else first group for review.
@@ -300,7 +313,7 @@ export function resolveAlphabetContinue(
     }
   }
 
-  const first = sorted[0]!;
+  const first = sorted.find((g) => !state.groups[g.id]?.completed) ?? sorted[0]!;
   return {
     groupId: first.id,
     href: `/alphabet/g/${first.id}`,

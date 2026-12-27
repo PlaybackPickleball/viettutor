@@ -11,7 +11,7 @@ test.describe("Alphabet Foundations", () => {
   }) => {
     await seedVietnameseLearner(page);
     await page.goto("/learn");
-    await expect(page.getByRole("link", { name: /^1?\s*Alphabet/ })).toHaveAttribute("href", "/alphabet");
+    await expect(page.locator('[data-state="current"]')).toHaveAttribute("href", "/alphabet/g/g1");
     await page.goto("/");
     await page.getByRole("button", { name: /I’m brand new/ }).click();
     await expect(page.locator("[data-home-primary]")).toHaveAttribute("href", /\/alphabet/);

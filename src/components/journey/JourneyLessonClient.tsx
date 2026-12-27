@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { StampEarned } from "@/components/learn/StampEarned";
 import { LessonAction } from "@/components/lesson/LessonAction";
 import { LessonHeader, minutesLeft } from "@/components/lesson/LessonHeader";
 import {
@@ -138,6 +139,7 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
             </p>
           </>
         ) : null}
+        <StampEarned />
         <LessonAction>
           <Link
             href={next ? `/learn/${next.id}` : unitId === "u2" ? "/danh-van" : "/learn"}

@@ -6,6 +6,7 @@ import { AudioStatusBadge } from "@/components/alphabet/AudioStatusBadge";
 import { LetterTeachCard } from "@/components/alphabet/LetterTeachCard";
 import { getChartLetter } from "@/lib/alphabetFoundations/chart";
 import { BrandMark } from "@/components/BrandMark";
+import { StampEarned } from "@/components/learn/StampEarned";
 import { LessonAction } from "@/components/lesson/LessonAction";
 import { LessonHeader, minutesLeft } from "@/components/lesson/LessonHeader";
 import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
@@ -167,6 +168,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
             Worth another look: <span lang="vi">{missedFlash.join(", ")}</span>
           </p>
         ) : null}
+        <StampEarned />
         <LessonAction>
           <Link href={next ? `/alphabet/g/${next.id}` : "/dau-thanh"} className="teacher-btn-primary w-full text-center">
             {next ? `Next group: ${next.titleEn}` : "Next: Tones"}
