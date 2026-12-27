@@ -45,13 +45,21 @@ export function BilingualKaraokeStage({
   tapHint = "Tap a word to hear it spoken",
 }: Props) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
-  const activeLine = findLineAtMs(song.lines, currentMs) ?? song.lines[0] ?? null;
+  // No fallback to the first line: it would stay lit through the intro however the lyrics are shifted.
+  const activeLine = findLineAtMs(song.lines, currentMs);
   const activeTok = findTokenAtMs(song.lines, currentMs);
 
   useEffect(() => {
     if (!activeLine) return;
-    const el = scrollerRef.current?.querySelector(`[data-line-id="${activeLine.id}"]`);
-    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+    const box = scrollerRef.current;
+    const el = box?.querySelector(`[data-line-id="${activeLine.id}"]`);
+    if (!box || !el) return;
+    // scrollIntoView would also scroll the page and move the controls while they are being tapped.
+    // Safari's scroll anchoring does the same, so the box also opts out of overflow-anchor.
+    const line = el.getBoundingClientRect();
+    const view = box.getBoundingClientRect();
+    const top = box.scrollTop + line.top - view.top - (view.height - line.height) / 2;
+    box.scrollTo({ top, behavior: "smooth" });
   }, [activeLine?.id]);
 
   const showGloss = showWordGlosses ?? (mode === "learn" && showEnglish);
@@ -60,7 +68,7 @@ export function BilingualKaraokeStage({
   return (
     <div
       ref={scrollerRef}
-      className="ami-card max-h-[min(52vh,28rem)] overflow-y-auto scroll-smooth px-3 py-4"
+      className="ami-card max-h-[min(52vh,28rem)] overflow-y-auto scroll-smooth px-3 py-4 [overflow-anchor:none]"
     >
       <p className="mb-3 text-center text-xs text-ink/75">{tapHint}</p>
       <ul className="space-y-6">

@@ -3,11 +3,7 @@
  * Gloss indexes are validated against the original Vietnamese tokens — never guessed.
  */
 
-import {
-  lyricTokensForLine,
-  phraseGlossesFromWordGlosses,
-  validatePhraseGlosses,
-} from "./glossAlign";
+import { lyricTokensForLine, phraseGlossesFromWordGlosses, validatePhraseGlosses } from "./glossAlign";
 import type { MyKaraokeLine, MyKaraokePhraseGloss } from "./types";
 
 export type TranslatedGlossIn = {
@@ -112,14 +108,16 @@ export function normalizeGlosses(textVi: string, glosses: string[]): string[] {
  * Missing glosses stay blank. They do not force another translation call.
  */
 export function linesNeedingTranslate(lines: MyKaraokeLine[]): number[] {
-  return lines
-    .map((line, index) => (!line.textEn.trim() ? index : -1))
-    .filter((index) => index >= 0);
+  return lines.map((line, index) => (!line.textEn.trim() ? index : -1)).filter((index) => index >= 0);
 }
 
 export function songHasMachineEnglish(lines: MyKaraokeLine[]): boolean {
   return lines.some((l) => l.translationSource === "machine" && Boolean(l.textEn.trim()));
 }
+
+/** Shown wherever imported karaoke displays or offers machine English. */
+export const MACHINE_TRANSLATION_NOTICE =
+  "Machine translated, so it is not 100% accurate. Some translated words might not make sense.";
 
 export function lineHasDisplayEnglish(line: MyKaraokeLine): boolean {
   return (

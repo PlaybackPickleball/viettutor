@@ -66,10 +66,11 @@ export default {
       },
       animation: {
         breathe: "breathe 5s ease-in-out infinite",
-        riseIn: "riseIn 0.55s ease-out both",
+        // Not "both": a held transform would make fixed panels inside the page scroll with it.
+        riseIn: "riseIn 0.55s ease-out backwards",
         strokeDraw: "strokeDraw 1.6s ease-in-out forwards",
         pulseRing: "pulseRing 1.4s ease-out infinite",
-        pop: "pop 0.45s ease-out both",
+        pop: "pop 0.45s ease-out backwards",
         sparkle: "sparkle 1.8s ease-in-out infinite",
         welcomeGlow: "welcomeGlow 8s ease-in-out infinite",
         welcomeGlowSlow: "welcomeGlow 10s ease-in-out infinite reverse",

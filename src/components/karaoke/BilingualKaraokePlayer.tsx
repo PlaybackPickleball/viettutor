@@ -15,6 +15,14 @@ import {
   songHasIntro,
   vocalsStartAudioSec,
 } from "@/lib/karaoke/engine";
+import { applyKaraokeLineSync, shiftLoop } from "@/lib/karaoke/lyricSync";
+import {
+  loadCatalogLyricSync,
+  NO_LYRIC_SYNC,
+  saveCatalogLyricSync,
+  type CatalogLyricSync,
+} from "@/lib/karaoke/lyricSyncStore";
+import { LyricSyncControls } from "@/components/karaoke/LyricSyncControls";
 import { AiSayInput } from "@/components/karaoke/AiSayInput";
 import { SingSpeakMic } from "@/components/SingSpeakMic";
 import { loadPathProgress, pathStatusForWritten } from "@/lib/phonics/learningPath";
@@ -45,6 +53,8 @@ type Props = {
   /** Optional seek when returning from Learn-the-Lyrics “Sing this phrase”. */
   initialSeekSec?: number | null;
   seekNonce?: number;
+  /** Learner earlier/later controls. Admin preview shows the published timing untouched. */
+  learnerSync?: boolean;
 };
 
 /**
@@ -55,6 +65,7 @@ export function BilingualKaraokePlayer({
   song,
   initialSeekSec = null,
   seekNonce: externalSeekNonce = 0,
+  learnerSync = true,
 }: Props) {
   const [mode, setMode] = useState<KaraokeMode>("learn");
   const [playing, setPlaying] = useState(false);
@@ -80,10 +91,33 @@ export function BilingualKaraokePlayer({
   const [ttsBusy, setTtsBusy] = useState(false);
   const [playbackError, setPlaybackError] = useState<string | null>(null);
 
-  /** Single timing source: audio.currentTime, shifted by approved globalOffsetMs. */
-  const tMs = secToMs(tSec) - (song.globalOffsetMs ?? 0);
+  const [sync, setSync] = useState<CatalogLyricSync>(NO_LYRIC_SYNC);
+
+  useEffect(() => {
+    setSync(learnerSync ? loadCatalogLyricSync(song.id) : NO_LYRIC_SYNC);
+  }, [learnerSync, song.id]);
+
+  const playbackSong = useMemo(
+    () => ({
+      ...applyKaraokeLineSync(song, sync.lineSyncMs),
+      globalOffsetMs: (song.globalOffsetMs ?? 0) + sync.adjustMs,
+    }),
+    [song, sync],
+  );
+
+  function saveSync(next: CatalogLyricSync) {
+    setSync(saveCatalogLyricSync(song.id, next));
+  }
+
+  function nudgeLyrics(deltaMs: number) {
+    saveSync({ ...sync, adjustMs: sync.adjustMs + deltaMs });
+    setLoop((l) => shiftLoop(l, deltaMs));
+  }
+
+  /** Single timing source: audio.currentTime, shifted by the approved offset and the learner's own. */
+  const tMs = secToMs(tSec) - (playbackSong.globalOffsetMs ?? 0);
   const durationSec = msToSec(song.durationMs);
-  const activeLine = useMemo(() => findLineAtMs(song.lines, tMs), [song.lines, tMs]);
+  const activeLine = useMemo(() => findLineAtMs(playbackSong.lines, tMs), [playbackSong.lines, tMs]);
 
   useEffect(() => () => stopSpeaking(), []);
 
@@ -111,7 +145,8 @@ export function BilingualKaraokePlayer({
   }
 
   /** Line under the playhead, or nearest phrase when between lines / paused. */
-  const practiceLine = activeLine ?? phraseForRewind(song.lines, tMs) ?? song.lines[0] ?? null;
+  const practiceLine =
+    activeLine ?? phraseForRewind(playbackSong.lines, tMs) ?? playbackSong.lines[0] ?? null;
 
   async function hearWord(token: LyricToken | string, opts?: { slow?: boolean }) {
     const word = typeof token === "string" ? token.trim() : token.text.trim();
@@ -160,7 +195,7 @@ export function BilingualKaraokePlayer({
   }
 
   function audioSecForLine(line: LyricLine) {
-    const offsetSec = msToSec(song.globalOffsetMs ?? 0);
+    const offsetSec = msToSec(playbackSong.globalOffsetMs ?? 0);
     return {
       start: Math.max(0, msToSec(line.startMs) + offsetSec),
       end: Math.max(0, msToSec(line.endMs) + offsetSec),
@@ -178,17 +213,17 @@ export function BilingualKaraokePlayer({
   }
 
   function rewindAndRepeatPhrase() {
-    repeatPhrase(phraseForRewind(song.lines, tMs) ?? practiceLine);
+    repeatPhrase(phraseForRewind(playbackSong.lines, tMs) ?? practiceLine);
   }
 
   function repeatPreviousPhrase() {
-    const current = phraseForRewind(song.lines, tMs) ?? practiceLine;
-    const prev = adjacentLine(song.lines, current?.id, -1) ?? current;
+    const current = phraseForRewind(playbackSong.lines, tMs) ?? practiceLine;
+    const prev = adjacentLine(playbackSong.lines, current?.id, -1) ?? current;
     repeatPhrase(prev);
   }
 
-  const vocalsStartSec = vocalsStartAudioSec(song);
-  const hasIntro = songHasIntro(song);
+  const vocalsStartSec = vocalsStartAudioSec(playbackSong);
+  const hasIntro = songHasIntro(playbackSong);
   const inIntro = hasIntro && vocalsStartSec != null && tSec < vocalsStartSec - 0.35;
 
   /** Jump past instrumental intro to the first lyric / vocals. */
@@ -285,7 +320,7 @@ export function BilingualKaraokePlayer({
 
       <div className="mt-4">
         <BilingualKaraokeStage
-          song={song}
+          song={playbackSong}
           currentMs={tMs}
           mode={mode}
           selectedId={selected?.id ?? null}
@@ -362,9 +397,29 @@ export function BilingualKaraokePlayer({
           <p className="mt-1 text-center text-xs text-ink/75">
             {formatKaraokeTime(tSec)} / {formatKaraokeTime(durationSec)}
           </p>
+          {learnerSync ? (
+            <LyricSyncControls
+              adjustMs={sync.adjustMs}
+              currentLine={activeLine?.textVi ?? null}
+              lines={song.lines.map((line) => ({
+                id: line.id,
+                textVi: line.textVi,
+                adjustMs: sync.lineSyncMs[line.id] ?? 0,
+              }))}
+              onNudge={nudgeLyrics}
+              onReset={() => nudgeLyrics(-sync.adjustMs)}
+              onNudgeLine={(id, deltaMs) =>
+                saveSync({
+                  ...sync,
+                  lineSyncMs: { ...sync.lineSyncMs, [id]: (sync.lineSyncMs[id] ?? 0) + deltaMs },
+                })
+              }
+              onResetLines={() => saveSync({ ...sync, lineSyncMs: {} })}
+            />
+          ) : null}
           {loop && activeLine ? (
             <p className="mt-2 text-center text-xs text-coral-ink" lang="vi">
-              Repeating: {phraseForRewind(song.lines, tMs)?.textVi ?? activeLine.textVi}
+              Repeating: {phraseForRewind(playbackSong.lines, tMs)?.textVi ?? activeLine.textVi}
             </p>
           ) : (
             <p className="mt-2 text-center text-xs text-ink/75">

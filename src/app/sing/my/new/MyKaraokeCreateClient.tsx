@@ -21,6 +21,7 @@ import {
   searchLrclib,
   type LrclibHit,
 } from "@/lib/myKaraoke/lrclib";
+import { MACHINE_TRANSLATION_NOTICE } from "@/lib/myKaraoke/applyTranslate";
 import { rememberTranslateConsent } from "@/lib/myKaraoke/translateIntent";
 import { probeAudioDuration } from "@/lib/sing/localMedia";
 import {
@@ -393,27 +394,28 @@ export function MyKaraokeCreateClient() {
             </span>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-ink/75">
-            Search using the song title and artist. Copy the lyrics or download a synchronized .LRC file when
-            available, then return here to import it.
+            Lyricsify is recommended because you can download the .LRC file, which already has the timing.
+            Uploading that file works better than copying lyrics. Search with the song title and artist,
+            download the .LRC, then return here and upload it.
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <a
-              href="https://lrclib.net/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="teacher-btn-secondary flex min-h-14 flex-col items-start px-4 py-3 text-left"
-            >
-              <span className="font-medium text-ink">Search LRCLIB ↗</span>
-              <span className="mt-1 text-xs text-ink/75">Find synchronized lyrics for your song.</span>
-            </a>
             <a
               href="https://www.lyricsify.com/"
               target="_blank"
               rel="noopener noreferrer"
-              className="teacher-btn-secondary flex min-h-14 flex-col items-start px-4 py-3 text-left"
+              className="teacher-btn-primary flex min-h-14 flex-col items-center px-4 py-3 text-center"
             >
-              <span className="font-medium text-ink">Search Lyricsify ↗</span>
-              <span className="mt-1 text-xs text-ink/75">Explore another lyrics library.</span>
+              <span className="font-medium">Search Lyricsify ↗</span>
+              <span className="mt-1 text-xs">Recommended. Download the .LRC file, then upload it here.</span>
+            </a>
+            <a
+              href="https://lrclib.net/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="teacher-btn-secondary flex min-h-14 flex-col items-center px-4 py-3 text-center"
+            >
+              <span className="font-medium text-ink">Search LRCLIB ↗</span>
+              <span className="mt-1 text-xs text-ink/75">Another lyrics library if you need it.</span>
             </a>
           </div>
           <details className="mt-4 rounded-2xl bg-soft/70 px-3 py-3 text-sm text-ink/75">
@@ -597,6 +599,7 @@ export function MyKaraokeCreateClient() {
           <p className="mt-1 text-sm text-ink/75">
             Translate to English sends only the lyrics. Your music stays on your device.
           </p>
+          <p className="mt-1 text-sm text-ink/75">{MACHINE_TRANSLATION_NOTICE}</p>
           <p className="mt-1 text-sm text-ink/75">
             {hasTiming
               ? "Timestamps are ready. You can still adjust timing after opening the song."
