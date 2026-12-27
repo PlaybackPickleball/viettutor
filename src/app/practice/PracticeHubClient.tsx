@@ -77,7 +77,7 @@ export function PracticeHubClient() {
   ];
 
   return (
-    <div className="studio-shell scene-wash overflow-x-hidden">
+    <div className="studio-shell scene-wash overflow-x-clip">
       <AppHeader title="Practice" titleVi="Luyện tập" />
 
       <section className="ami-card px-4 py-5" aria-labelledby="review-heading">

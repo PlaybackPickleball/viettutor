@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
 import { LessonAction } from "@/components/lesson/LessonAction";
 import { LessonHeader, minutesLeft } from "@/components/lesson/LessonHeader";
-import { PathExerciseView, hearsBeforeReading, type ExerciseOutcome } from "@/components/phonics/path/PathExerciseView";
+import {
+  PathExerciseView,
+  hearsBeforeReading,
+  type ExerciseOutcome,
+} from "@/components/phonics/path/PathExerciseView";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
 import {
   journeyUnitIdFromWorld,
@@ -74,7 +77,6 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
   if (!ready) {
     return (
       <div className="studio-shell scene-wash">
-        <BrandMark />
         <p className="mt-10 text-ink/75">Loading lesson…</p>
       </div>
     );
@@ -83,9 +85,8 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
   if (locked || !isJourneyUnitUnlocked(unitId)) {
     return (
       <div className="studio-shell scene-wash">
-        <BrandMark />
-        <p className="mt-8 font-display text-2xl text-ink">Lesson locked</p>
-        <p className="mt-2 text-ink/75">Finish the previous lesson to continue this unit.</p>
+        <LessonHeader backHref="/learn" backLabel="Learn" title="This lesson opens later" />
+        <p className="text-ink/80">Finish the lesson before it first.</p>
         <Link href="/learn" className="teacher-btn-primary mt-6 w-full text-center">
           Back to Learn
         </Link>
@@ -126,10 +127,15 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
         </p>
         {graded > 0 ? (
           <>
-            <p className="mt-6 text-center text-3xl tracking-widest text-coral-ink" aria-label={`${stars} of 3 stars`}>
+            <p
+              className="mt-6 text-center text-3xl tracking-widest text-coral-ink"
+              aria-label={`${stars} of 3 stars`}
+            >
               {starsText(stars)}
             </p>
-            <p className="mt-2 text-center text-sm text-ink/75">Stars come from your answers, not from your speaking.</p>
+            <p className="mt-2 text-center text-sm text-ink/75">
+              Stars come from your answers, not from your speaking.
+            </p>
           </>
         ) : null}
         <LessonAction>
@@ -152,7 +158,9 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
         // The lesson title can name the sound being tested.
         title={exercise && hearsBeforeReading(exercise) ? "Listening check" : lesson.titleEn}
         titleVi={
-          lesson.titleVi === lesson.titleEn || (exercise && hearsBeforeReading(exercise)) ? undefined : lesson.titleVi
+          lesson.titleVi === lesson.titleEn || (exercise && hearsBeforeReading(exercise))
+            ? undefined
+            : lesson.titleVi
         }
         step={exIndex + 1}
         total={lesson.exercises.length}

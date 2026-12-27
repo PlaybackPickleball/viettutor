@@ -52,7 +52,7 @@ export function AlphabetPlacementClient() {
 
   if (result && startGroup) {
     return (
-      <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
+      <div className="studio-shell scene-wash animate-riseIn overflow-x-clip">
         <LessonHeader backHref="/alphabet" backLabel="Alphabet" title="Here’s a good place to start" />
         <p className="text-ink/80">{result.noteEn}</p>
         <p className="mt-4 font-display text-xl text-ink">
@@ -86,7 +86,7 @@ export function AlphabetPlacementClient() {
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
+    <div className="studio-shell scene-wash animate-riseIn overflow-x-clip">
       <LessonHeader
         backHref="/alphabet"
         backLabel="Alphabet"

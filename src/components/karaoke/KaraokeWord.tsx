@@ -34,7 +34,7 @@ export function KaraokeWord({
     <button
       type="button"
       onClick={() => onTap(token)}
-      className={`inline-flex max-w-full flex-col items-center rounded-xl px-1.5 py-1 transition active:scale-[0.97] ${
+      className={`inline-flex min-w-11 max-w-full flex-col items-center rounded-xl px-1.5 py-1 transition active:scale-[0.97] ${
         speaking
           ? "bg-coral/25 ring-2 ring-coral/50"
           : selected

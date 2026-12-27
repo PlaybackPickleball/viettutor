@@ -36,7 +36,7 @@ export function AlphabetHubClient() {
   const familiar = new Set(state.placement?.familiarGroupIds ?? []);
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
+    <div className="studio-shell scene-wash animate-riseIn overflow-x-clip">
       <LessonHeader backHref="/learn" backLabel="Learn" title="Alphabet" titleVi="Bảng chữ cái" />
       <p className="text-ink/80">
         29 letters in {prog.total} short groups, about {groups[0]?.durationMin ?? 3} minutes each.
@@ -58,10 +58,6 @@ export function AlphabetHubClient() {
           Already know some letters? Check what you know
         </Link>
       ) : null}
-
-      <div className="mt-4">
-        <AlphabetIntro />
-      </div>
 
       <ol className="mt-6 space-y-3">
         {groups.map((g, idx) => {
@@ -111,6 +107,10 @@ export function AlphabetHubClient() {
           );
         })}
       </ol>
+
+      <div className="mt-4">
+        <AlphabetIntro />
+      </div>
 
       <LessonAction>
         <Link href={cont.href} className="teacher-btn-primary w-full text-center">

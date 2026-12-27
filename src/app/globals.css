@@ -65,6 +65,7 @@ body {
     bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom));
     padding-bottom: 0.75rem;
     margin-inline: -1.25rem;
+    margin-bottom: -1.25rem;
     padding-inline: 1.25rem;
     background: linear-gradient(180deg, transparent, #f3e8dc 1rem);
   }

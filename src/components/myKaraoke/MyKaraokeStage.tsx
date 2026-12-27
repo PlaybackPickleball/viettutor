@@ -47,7 +47,7 @@ function KaraokeStyleWord({
     <button
       type="button"
       onClick={onTap}
-      className="inline-flex max-w-full flex-col items-center rounded-xl px-1.5 py-1 transition hover:bg-soft/80 active:scale-[0.97]"
+      className="inline-flex min-w-11 max-w-full flex-col items-center rounded-xl px-1.5 py-1 transition hover:bg-soft/80 active:scale-[0.97]"
       aria-label={`Hear ${text}`}
       title={`Hear “${text}”`}
       lang="vi"

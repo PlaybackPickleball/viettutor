@@ -36,7 +36,7 @@ export function FamilyInboxHubClient() {
   const missions = listInboxMissions();
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
+    <div className="studio-shell scene-wash animate-riseIn overflow-x-clip">
       <LessonHeader backHref="/learn" backLabel="Learn" title="Family Inbox" titleVi="Tin nhắn gia đình" />
       <p className="text-ink/80">
         Read a message from a Vietnamese family, hear it, and write back. The family is made up, and nothing

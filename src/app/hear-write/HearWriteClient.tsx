@@ -13,7 +13,6 @@ import {
   HEAR_WRITE_ITEMS,
   HEAR_WRITE_LEVELS,
   answersMatch,
-  getHearWriteLevel,
   itemsForLevel,
   levelMasteryCounts,
   loadHearWriteProgress,
@@ -84,7 +83,8 @@ export function HearWriteClient({
 
   const item: HearWriteItem | undefined = pool[index];
   const counts = levelMasteryCounts(progress, level);
-  const levelMeta = getHearWriteLevel(level);
+  const nextLevel = HEAR_WRITE_LEVELS.find((l) => l.id === progress.unlockedLevel + 1);
+  const nextLevelHint = nextLevel ? unlockRequirementLabel(progress, nextLevel.id) : null;
   const letterStrokes =
     item && graphemeIsSingleLetter(item.written)
       ? getLetter(letterIdForGrapheme(item.written))?.strokes
@@ -121,50 +121,28 @@ export function HearWriteClient({
     <div className="studio-shell scene-wash animate-riseIn">
       <LessonHeader backHref="/practice" backLabel="Practice" title="Hear and write" titleVi="Nghe và viết" />
 
-      <section className="ami-card px-4 py-4">
-        <p className="quiet-label">Level</p>
-        <div className="mt-3 flex flex-col gap-2">
-          {HEAR_WRITE_LEVELS.map((l) => {
-            const locked = l.id > progress.unlockedLevel;
-            const active = l.id === level;
-            const unlockHint = locked ? unlockRequirementLabel(progress, l.id) : null;
-            return (
-              <div key={l.id} className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={locked}
-                  onClick={() => setLevel(l.id)}
-                  className={`rounded-2xl px-3 py-2 text-sm transition ${
-                    active
-                      ? "bg-coral/15 font-medium text-ink ring-2 ring-coral"
-                      : locked
-                        ? "bg-ink/5 text-ink/75"
-                        : "bg-soft text-ink/75 hover:ring-1 hover:ring-coral/30"
-                  }`}
-                >
-                  {l.titleEn}
-                  {locked ? " · opens later" : ""}
-                </button>
-                {unlockHint ? <span className="text-xs text-ink/75">{unlockHint}</span> : null}
-              </div>
-            );
-          })}
-        </div>
-        <p className="mt-3 text-xs text-ink/75">
-          {levelMeta.summaryEn} · {counts.mastered} of {counts.total} done
-        </p>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/10">
-          <div
-            className="h-full rounded-full bg-coral transition-all"
-            style={{
-              width: `${counts.total ? Math.round((counts.mastered / counts.total) * 100) : 0}%`,
-            }}
-          />
-        </div>
-      </section>
+      <label className="block">
+        <span className="text-sm text-ink/80">Level</span>
+        <select
+          className="mt-1 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-2 text-ink"
+          value={level}
+          onChange={(e) => setLevel(Number(e.target.value) as typeof level)}
+        >
+          {HEAR_WRITE_LEVELS.map((l) => (
+            <option key={l.id} value={l.id} disabled={l.id > progress.unlockedLevel}>
+              {l.titleEn}
+              {l.id > progress.unlockedLevel ? " (opens later)" : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="mt-2 text-sm text-ink/80">
+        {counts.mastered} of {counts.total} done
+        {nextLevelHint ? ` · ${nextLevelHint}` : ""}
+      </p>
 
       {item ? (
-        <section className="ami-card mt-5 space-y-4 px-4 py-5">
+        <section className="ami-card mt-4 space-y-3 px-4 py-5">
           <div className="flex items-center justify-between gap-2 text-xs text-ink/75">
             <span>
               Sound {index + 1} of {pool.length}

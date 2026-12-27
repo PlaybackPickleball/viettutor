@@ -472,7 +472,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
     <div className="studio-shell scene-wash animate-riseIn">
       <BackLink href="/sing/my" label="My songs" />
       <input
-        className="mt-1 w-full bg-transparent font-display text-3xl text-ink outline-none"
+        className="mt-1 min-h-11 w-full bg-transparent font-display text-3xl text-ink outline-none"
         lang="vi"
         aria-label="Song title"
         value={song.title}

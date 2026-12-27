@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CelebrateBanner } from "@/components/CelebrateBanner";
 import { GraphemeHero } from "@/components/GraphemeHero";
@@ -12,6 +13,7 @@ import { praiseForStep } from "@/lib/motivation";
 import { loadProgress, markHeard } from "@/lib/progress";
 
 export function HearClient({ letter }: { letter: LetterLesson }) {
+  const router = useRouter();
   const [ready, setReady] = useState(false);
   const [justEarned, setJustEarned] = useState(false);
   const [tick, setTick] = useState(0);
@@ -44,6 +46,7 @@ export function HearClient({ letter }: { letter: LetterLesson }) {
         phoneticHint={letter.phoneticHint}
         nativePath={alphabetNativePathForLetter(letter.id)}
         onListened={onListened}
+        onContinueWithoutAudio={() => router.push(`/studio/${letter.id}/say`)}
       />
       <div className="mt-auto pt-10">
         <Link
@@ -53,11 +56,7 @@ export function HearClient({ letter }: { letter: LetterLesson }) {
         >
           Next: Say it
         </Link>
-        {!ready ? (
-          <p className="mt-3 text-center text-sm text-ink/75">
-            Press Listen at least once to continue (works even if speech audio fails).
-          </p>
-        ) : null}
+        {!ready ? <p className="mt-3 text-center text-sm text-ink/75">Listen once to continue.</p> : null}
       </div>
     </StudioChrome>
   );

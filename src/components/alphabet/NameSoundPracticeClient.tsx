@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
 import { getAlphabetGroup } from "@/lib/alphabetFoundations/groups";
 import {
@@ -80,9 +80,8 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
   if (done) {
     return (
       <div className="studio-shell scene-wash animate-riseIn">
-        <BrandMark href="/alphabet" />
-        <h1 className="mt-4 font-display text-3xl text-ink">Practice saved</h1>
-        <p className="mt-2 text-ink/75">Optional name and sound practice for {group.titleEn} is done.</p>
+        <LessonHeader backHref="/alphabet" backLabel="Alphabet" title="Practice saved" />
+        <p className="mt-2 text-ink/75">You practiced the names and sounds of {group.titleEn}.</p>
         <Link href="/danh-van" className="teacher-btn-primary mt-6 w-full text-center">
           Ready to blend? Start Đánh Vần
         </Link>
@@ -102,13 +101,16 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
-      <BrandMark href="/alphabet" />
-      <p className="quiet-label mt-4">Optional · {group.titleEn}</p>
-      <h1 className="mt-1 font-display text-3xl text-ink">Name or sound?</h1>
-      <p className="mt-2 text-sm text-ink/75">
-        {index + 1} of {questions.length}
-      </p>
+    <div className="studio-shell scene-wash animate-riseIn overflow-x-clip">
+      <LessonHeader
+        backHref="/alphabet"
+        backLabel="Alphabet"
+        title="Name or sound?"
+        titleVi={group.titleEn}
+        step={index + 1}
+        total={questions.length}
+        unit="Question"
+      />
 
       <section
         className="ami-card mt-5 px-4 py-5"
@@ -118,11 +120,7 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
         data-answer={question.answerText ?? ""}
       >
         <p className="text-ink">{question.promptEn}</p>
-        <button
-          type="button"
-          className="teacher-btn-primary mt-4"
-          onClick={() => void hear(question)}
-        >
+        <button type="button" className="teacher-btn-primary mt-4" onClick={() => void hear(question)}>
           Play
         </button>
 
@@ -132,8 +130,7 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
             onSubmit={(event) => {
               event.preventDefault();
               const ok =
-                typed.trim().toLocaleLowerCase("vi") ===
-                (question.answerText ?? "").toLocaleLowerCase("vi");
+                typed.trim().toLocaleLowerCase("vi") === (question.answerText ?? "").toLocaleLowerCase("vi");
               if (ok) {
                 setSolved(true);
                 setFeedback("Yes — that is the whole word.");
@@ -162,7 +159,7 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
               className="mt-3 w-full text-sm text-ink/75 underline"
               onClick={() => {
                 setSolved(true);
-                setFeedback("You repeated the word. This check does not score pronunciation.");
+                setFeedback("You repeated the word. Speaking isn’t scored.");
               }}
             >
               I repeated it
@@ -204,7 +201,7 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
         ) : null}
       </section>
 
-      <Link href="/alphabet" className="mt-6 block text-center text-sm text-ink/75 underline">
+      <Link href="/alphabet" className="text-link mt-4 w-full justify-center">
         Skip this optional practice
       </Link>
     </div>

@@ -630,7 +630,7 @@ export function MyKaraokeCreateClient() {
         </div>
       ) : null}
 
-      <label className="mt-5 flex items-start gap-3 text-sm text-ink/75">
+      <label className="mt-5 flex min-h-11 items-start gap-3 text-sm text-ink/75">
         <input
           type="checkbox"
           className="mt-1"
@@ -644,7 +644,7 @@ export function MyKaraokeCreateClient() {
         </span>
       </label>
 
-      <label className="mt-4 flex items-start gap-3 text-sm text-ink/75">
+      <label className="mt-4 flex min-h-11 items-start gap-3 text-sm text-ink/75">
         <input
           type="checkbox"
           className="mt-1"

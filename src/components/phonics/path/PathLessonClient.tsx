@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
 import { LessonAction } from "@/components/lesson/LessonAction";
 import { LessonHeader, minutesLeft } from "@/components/lesson/LessonHeader";
-import { PathExerciseView, hearsBeforeReading, type ExerciseOutcome } from "@/components/phonics/path/PathExerciseView";
+import {
+  PathExerciseView,
+  hearsBeforeReading,
+  type ExerciseOutcome,
+} from "@/components/phonics/path/PathExerciseView";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
 import { browserStore } from "@/lib/experience/store";
 import { forgetTabPage } from "@/lib/nav/memory";
@@ -74,7 +77,6 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
   if (!progress) {
     return (
       <div className="studio-shell scene-wash">
-        <BrandMark />
         <p className="mt-10 text-ink/75">Loading lesson…</p>
       </div>
     );
@@ -83,13 +85,10 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
   if (!lesson.playable) {
     return (
       <div className="studio-shell scene-wash">
-        <BrandMark />
-        <p className="mt-8 font-display text-2xl text-ink">Coming later</p>
-        <p className="mt-2 text-ink/75">
-          This lesson isn’t available yet.
-        </p>
+        <LessonHeader backHref="/danh-van" backLabel="Spelling aloud" title="Coming later" />
+        <p className="text-ink/80">This lesson isn’t available yet.</p>
         <Link href="/danh-van" className="teacher-btn-primary mt-6 w-full text-center">
-          Back to path
+          Back to Spelling aloud
         </Link>
       </div>
     );
@@ -98,11 +97,10 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
   if (!unlocked) {
     return (
       <div className="studio-shell scene-wash">
-        <BrandMark />
-        <p className="mt-8 font-display text-2xl text-ink">Lesson locked</p>
-        <p className="mt-2 text-ink/75">Finish the previous lesson to continue this path.</p>
+        <LessonHeader backHref="/danh-van" backLabel="Spelling aloud" title="This lesson opens later" />
+        <p className="text-ink/80">Finish the lesson before it first.</p>
         <Link href="/danh-van" className="teacher-btn-primary mt-6 w-full text-center">
-          Back to path
+          Back to Spelling aloud
         </Link>
       </div>
     );
@@ -157,7 +155,10 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
         <LessonHeader backHref="/danh-van" backLabel="Spelling aloud" title="Lesson complete" />
         <p className="text-ink/80">{praise}</p>
         {gradedRef.current > 0 ? (
-          <p className="mt-6 text-center text-3xl tracking-widest text-coral-ink" aria-label={`${stars} of 3 stars`}>
+          <p
+            className="mt-6 text-center text-3xl tracking-widest text-coral-ink"
+            aria-label={`${stars} of 3 stars`}
+          >
             {starsText(stars)}
           </p>
         ) : null}

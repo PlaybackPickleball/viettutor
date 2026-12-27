@@ -2,25 +2,17 @@ import Link from "next/link";
 
 export function AlphabetIntro() {
   return (
-    <section className="ami-card mb-5 px-4 py-5">
-      <h2 className="font-display text-2xl text-ink">One Letter, Two Ways to Read It</h2>
-      <p className="mt-3 text-sm leading-6 text-ink/75">
-        Just like in English, Vietnamese letters have names and sounds. Knowing a letter’s name helps
-        you recognize and identify it. Knowing its sound helps you combine letters to read words.
+    <section className="ami-card px-4 py-4">
+      <h2 className="font-display text-xl text-ink">One letter, two ways to say it</h2>
+      <p className="mt-2 text-ink/80">
+        Every letter has a name and a sound. The letter B is called <span lang="vi">bê</span>, but you read it
+        as <span lang="vi">bờ</span>: <span lang="vi">bờ + a = ba</span>.
       </p>
-      <p className="mt-3 text-sm leading-6 text-ink/75">
-        For example, the letter B is called bê, but when we spell the word ba, we use its sound bờ: bờ
-        + a = ba.
+      <p className="mt-2 text-sm text-ink/75">
+        For 17 consonants the name and the sound are different. Q always comes with U. C and K share a sound,
+        and so do I and Y.
       </p>
-      <p className="mt-3 text-sm leading-6 text-ink/75">
-        Learn both, and you’ll discover how Vietnamese words are built.
-      </p>
-      <p className="mt-3 text-sm leading-6 text-ink/75">
-        There are 17 consonant letters with different names and spelling sounds. Q is taught with U as
-        QU. C and K share the same basic starting sound and follow different spelling rules. I and Y
-        are different letters that can represent the same vowel sound.
-      </p>
-      <Link href="/danh-van" className="teacher-btn-primary mt-4 w-full text-center">
+      <Link href="/danh-van" className="text-link mt-1">
         Ready to blend? Start Đánh Vần
       </Link>
     </section>

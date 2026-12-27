@@ -58,7 +58,7 @@ export function DashboardClient() {
   const choosing = Boolean(home && (home.chooser || changing));
 
   return (
-    <div className="studio-shell scene-wash overflow-x-hidden">
+    <div className="studio-shell scene-wash overflow-x-clip">
       <div className="relative -mx-5 -mt-6 px-5 pt-6">
         <Image
           src="/home/home-hero-pagoda.jpg"

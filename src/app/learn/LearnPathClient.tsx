@@ -38,7 +38,7 @@ export function LearnPathClient() {
   useOnShow(() => setState(readLearn()));
 
   return (
-    <div className="studio-shell scene-wash overflow-x-hidden">
+    <div className="studio-shell scene-wash overflow-x-clip">
       <AppHeader title="Learn" titleVi="Học" />
 
       {!state ? <p className="text-ink/75">Loading…</p> : null}

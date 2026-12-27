@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { AppHeader } from "@/components/nav/AppHeader";
 import { lookupLocal, QT_MAX_CHARS } from "@/lib/quickTranslate";
 import {
   loadTranslateAddressee,
@@ -24,10 +24,7 @@ import {
   stopTranslatorSpeech,
   translatorSpeechAvailable,
 } from "@/lib/quickTranslate/speech";
-import {
-  normalizeTranslateText,
-  type TranslateLang,
-} from "@/lib/quickTranslate/translateText";
+import { normalizeTranslateText, type TranslateLang } from "@/lib/quickTranslate/translateText";
 import { ensureVocabSaved, findVocabByExpression } from "@/lib/vocab/store";
 
 const MAX_CHARS = 500;
@@ -332,14 +329,17 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
     void runTranslate(next, source, target, "manual", addressee);
   }
 
-  async function playResult(item?: { translation: string; target: TranslateLang; nativePath?: string | null; speakText?: string }) {
+  async function playResult(item?: {
+    translation: string;
+    target: TranslateLang;
+    nativePath?: string | null;
+    speakText?: string;
+  }) {
     const current = item ?? result;
     if (!current) return;
     setPlayNote(null);
     const spoken =
-      current.target === "vi"
-        ? current.speakText?.trim() || current.translation
-        : current.translation;
+      current.target === "vi" ? current.speakText?.trim() || current.translation : current.translation;
     const played = await speakTranslatorText(
       spoken,
       current.target,
@@ -404,22 +404,9 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
 
   return (
     <div className="studio-shell scene-wash animate-riseIn pb-44">
-      <div className="flex items-start justify-between gap-3">
-        <BrandMark size="lg" href="/" />
-        <Link href="/" className="text-sm font-medium text-ink/75 underline">
-          Home
-        </Link>
-      </div>
+      <AppHeader title="Translate" titleVi="Dịch" />
 
-      <header className="mt-6">
-        <p className="quiet-label">ẤMi Viet</p>
-        <h1 className="mt-1 font-display text-3xl text-ink">Quick Translator</h1>
-        <p className="mt-1 text-sm text-ink/75">
-          Translate Vietnamese and English instantly. Learn new words and communicate with confidence.
-        </p>
-      </header>
-
-      <section className="ami-card mt-5 px-4 py-4" aria-label="Translator input">
+      <section className="ami-card px-4 py-4" aria-label="Translator input">
         <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_auto_1fr]">
           <label className="text-xs font-medium text-ink/75">
             From
@@ -580,10 +567,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
             {result.provider === "local" ? " · lesson dictionary" : ""}
             {result.cached ? " · saved translation" : ""}
           </p>
-          <p
-            className="mt-2 font-display text-2xl text-ink"
-            lang={result.target === "vi" ? "vi" : "en"}
-          >
+          <p className="mt-2 font-display text-2xl text-ink" lang={result.target === "vi" ? "vi" : "en"}>
             {result.translation}
           </p>
           <div className="mt-4 flex flex-wrap gap-2 pr-12">
@@ -610,9 +594,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
               Save word
             </button>
           </div>
-          {result.contextNote ? (
-            <p className="mt-3 text-xs text-ink/75">{result.contextNote}</p>
-          ) : null}
+          {result.contextNote ? <p className="mt-3 text-xs text-ink/75">{result.contextNote}</p> : null}
           {result.audioLabel && result.provider === "local" ? (
             <p className="mt-3 text-xs text-ink/75">{result.audioLabel}</p>
           ) : null}
@@ -659,8 +641,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
                     {item.translation}
                   </p>
                   <p className="mt-1 text-xs text-ink/75">
-                    {langLabel(item.source)} → {langLabel(item.target)} ·{" "}
-                    {new Date(item.at).toLocaleString()}
+                    {langLabel(item.source)} → {langLabel(item.target)} · {new Date(item.at).toLocaleString()}
                   </p>
                 </button>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -674,9 +655,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
                   <button
                     type="button"
                     className="text-xs font-medium text-coral-ink underline"
-                    onClick={() =>
-                      void playResult({ translation: item.translation, target: item.target })
-                    }
+                    onClick={() => void playResult({ translation: item.translation, target: item.target })}
                   >
                     Speak
                   </button>

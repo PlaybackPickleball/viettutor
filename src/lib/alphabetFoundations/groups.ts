@@ -147,7 +147,7 @@ const GROUP_1: AlphabetGroup = {
   titleVi: "Nhóm 1",
   durationMin: 3,
   letters: ["a", "b", "m", "o"],
-  focusEn: "Open a and o with lips b/m — build ba and ma.",
+  focusEn: "Your first four letters. Read ba and ma.",
   polished: true,
   words: [vocabPack("ba", "dad / three (context)", 6), vocabPack("ma", "ghost / cheek (context)", null)],
   steps: [
@@ -259,7 +259,7 @@ const GROUP_2: AlphabetGroup = {
   titleVi: "Nhóm 2",
   durationMin: 3,
   letters: ["ă", "â", "n", "t"],
-  focusEn: "Short ă vs soft â — vowels, not tones — then ăn and âm.",
+  focusEn: "Two new vowels, ă and â. Read ăn and âm.",
   polished: true,
   words: [vocabPack("ăn", "to eat", 51), vocabPack("âm", "sound (context)", null)],
   steps: [
@@ -351,7 +351,7 @@ const GROUP_3: AlphabetGroup = {
   titleVi: "Nhóm 3",
   durationMin: 3,
   letters: ["e", "ê", "i", "y"],
-  focusEn: "Open e vs closed ê; i and y in the same vowel family.",
+  focusEn: "Hear e and ê apart. I and y share a sound.",
   polished: false,
   words: [vocabPack("em", "younger sibling / you (affectionate)", 5), vocabPack("bê", "letter name bê", null)],
   steps: [
@@ -375,7 +375,7 @@ const GROUP_3: AlphabetGroup = {
       ],
       correctId: "ee",
       hintEn: "ê is tighter than e.",
-      vowelHintEn: "e vs ê — mouth opening is the contrast.",
+      vowelHintEn: "Your mouth is more open for e than for ê.",
     },
     {
       kind: "say",
@@ -430,7 +430,7 @@ const GROUP_4: AlphabetGroup = {
   titleVi: "Nhóm 4",
   durationMin: 3,
   letters: ["ô", "ơ", "u", "ư"],
-  focusEn: "o-family and u-family: o/ô/ơ and u/ư contrasts.",
+  focusEn: "Hear o, ô and ơ apart, then u and ư.",
   polished: false,
   words: [
     vocabPack("tô", "bowl / to toast (context)", null),
@@ -492,7 +492,7 @@ const GROUP_4: AlphabetGroup = {
     {
       kind: "recall",
       id: "g4-recall",
-      promptEn: "u vs ư — which has the horn?",
+      promptEn: "Which letter has the horn, u or ư?",
       choices: [
         { id: "uw", label: "ư" },
         { id: "u", label: "u" },
@@ -513,7 +513,7 @@ const GROUP_5: AlphabetGroup = {
   titleVi: "Nhóm 5",
   durationMin: 3,
   letters: ["c", "k", "g", "h"],
-  focusEn: "Spelling in context: ca vs kê; g before a; h lightly.",
+  focusEn: "C and k share a sound, as in ca and kê.",
   polished: false,
   words: [vocabPack("ca", "to sing / case (context)", null), vocabPack("kê", "ke (context)", null)],
   steps: [
@@ -589,7 +589,7 @@ const GROUP_6: AlphabetGroup = {
   titleVi: "Nhóm 6",
   durationMin: 3,
   letters: ["d", "đ", "l", "r"],
-  focusEn: "Southern examples for d/đ/l/r — no forced Northern trill.",
+  focusEn: "Hear d and đ apart, the Southern way.",
   polished: false,
   words: [
     vocabPack("da", "skin / youth (context)", null),
@@ -638,7 +638,7 @@ const GROUP_6: AlphabetGroup = {
     {
       kind: "recall",
       id: "g6-recall",
-      promptEn: "Southern r — pick the letter (no forced Northern roll).",
+      promptEn: "Hear the Southern r. Pick the letter.",
       choices: [
         { id: "r", label: "r", glossEn: "Southern soft" },
         { id: "l", label: "l" },
@@ -659,7 +659,7 @@ const GROUP_7: AlphabetGroup = {
   titleVi: "Nhóm 7",
   durationMin: 3,
   letters: ["p", "q", "s", "v", "x"],
-  focusEn: "qu as in qua — contextual, not invented isolated q drills.",
+  focusEn: "Q always comes with u, as in qua.",
   polished: false,
   words: [vocabPack("qua", "to cross / through", null), vocabPack("xa", "far", null)],
   steps: [

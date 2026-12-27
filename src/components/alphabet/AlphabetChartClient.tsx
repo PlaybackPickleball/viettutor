@@ -1,16 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { AlphabetIntro } from "@/components/alphabet/AlphabetIntro";
 import { LetterTeachCard } from "@/components/alphabet/LetterTeachCard";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
 import { letterNameCue } from "@/lib/alphabetFoundations/letterSounds";
-import {
-  ALPHABET_CHART_LETTERS,
-  ALPHABET_CONTEXT_DIGRAPHS,
-} from "@/lib/alphabetFoundations/chart";
+import { ALPHABET_CHART_LETTERS, ALPHABET_CONTEXT_DIGRAPHS } from "@/lib/alphabetFoundations/chart";
 import { markChartOpened } from "@/lib/alphabetFoundations/progress";
 import { browserStore } from "@/lib/experience/store";
 
@@ -44,24 +40,11 @@ export function AlphabetChartClient() {
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <BrandMark href="/alphabet" />
-          <p className="quiet-label mt-3">Reference · not a lesson</p>
-          <h1 className="mt-1 font-display text-3xl text-ink">29 letters</h1>
-          <p className="mt-2 text-sm text-ink/75">
-            Each letter shows its name and its đánh vần sound · tap a letter to hear the name · ă/â
-            are vowels, not tones
-          </p>
-        </div>
-        <Link
-          href="/alphabet"
-          className="shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-ink/75 ring-1 ring-[#e8d9c8]"
-        >
-          Back
-        </Link>
-      </header>
+    <div className="studio-shell scene-wash animate-riseIn overflow-x-clip">
+      <LessonHeader backHref="/alphabet" backLabel="Alphabet" title="29 letters" titleVi="Bảng chữ cái" />
+      <p className="mb-4 text-sm text-ink/80">
+        Each letter has a name and a reading sound. Tap a letter to hear its name.
+      </p>
 
       <div className="overflow-hidden rounded-2xl ring-1 ring-[#e8d9c8]">
         <div className="grid grid-cols-[3.25rem_1fr_1fr] gap-2 bg-soft px-3 py-2 text-xs font-medium uppercase tracking-wide text-ink/75">
@@ -111,8 +94,7 @@ export function AlphabetChartClient() {
       <section className="mt-6 text-sm text-ink/75">
         <p className="quiet-label">Not among the 29</p>
         <p className="mt-2">
-          Multi-letter patterns in context:{" "}
-          <span lang="vi">{ALPHABET_CONTEXT_DIGRAPHS.join(" · ")}</span>
+          Multi-letter patterns in context: <span lang="vi">{ALPHABET_CONTEXT_DIGRAPHS.join(" · ")}</span>
         </p>
       </section>
 
