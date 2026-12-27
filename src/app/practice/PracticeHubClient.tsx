@@ -1,132 +1,149 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { useState } from "react";
+import { AppHeader } from "@/components/nav/AppHeader";
+import { useOnShow } from "@/hooks/useOnShow";
+import { browserStore } from "@/lib/experience/store";
+import { todaysRecommendations, type Recommendation } from "@/lib/learn/recommendations";
 import { continueHref, loadProgress } from "@/lib/progress";
-import { continuePathHref, loadPathProgress, skillsDueForReview } from "@/lib/phonics/learningPath";
-import { markJourneyLessonComplete } from "@/lib/journey";
+import { reviewCount } from "@/lib/review/queue";
+import { loadVocab } from "@/lib/vocab/store";
+
+type Drill = { href: string; title: string; titleVi: string; blurb?: string };
+
+type PracticeState = {
+  due: number;
+  savedWords: number;
+  studioHref: string;
+  speakHref: string;
+  recommendations: Recommendation[];
+};
 
 export function PracticeHubClient() {
-  const [speakHref, setSpeakHref] = useState("/studio/a/say");
-  const [writeHref, setWriteHref] = useState("/hear-write");
-  const [pathHref, setPathHref] = useState("/danh-van");
-  const [due, setDue] = useState(0);
+  const [state, setState] = useState<PracticeState | null>(null);
 
-  useEffect(() => {
-    const alphabet = loadProgress();
-    const path = loadPathProgress();
-    const letter = alphabet.currentLetterId || "a";
-    setSpeakHref(`/studio/${letter}/say`);
-    setWriteHref("/hear-write");
-    setPathHref(continuePathHref(path));
-    setDue(skillsDueForReview(path, 8).length);
-  }, []);
+  useOnShow(() => {
+    const letters = loadProgress();
+    setState({
+      due: reviewCount(),
+      savedWords: loadVocab().length,
+      studioHref: continueHref(letters),
+      speakHref: `/studio/${letters.currentLetterId || "a"}/say`,
+      recommendations: todaysRecommendations(browserStore()),
+    });
+  });
+
+  const due = state?.due ?? 0;
+  const groups: { title: string; titleVi: string; drills: Drill[] }[] = [
+    {
+      title: "Listen & Speak",
+      titleVi: "Nghe và nói",
+      drills: [
+        { href: state?.speakHref ?? "/studio/a/say", title: "Say a letter", titleVi: "Nói chữ cái" },
+        { href: "/dau-thanh?chapter=practice", title: "Tones", titleVi: "Dấu thanh" },
+      ],
+    },
+    {
+      title: "Read & Spell",
+      titleVi: "Đọc và đánh vần",
+      drills: [
+        { href: "/danh-van", title: "Spelling aloud", titleVi: "Đánh vần" },
+        { href: "/vocab/pack", title: "First 100 words", titleVi: "100 từ đầu tiên" },
+        {
+          href: "/vocab",
+          title: "Saved words",
+          titleVi: "Từ đã lưu",
+          blurb: state ? `${state.savedWords} saved` : undefined,
+        },
+        { href: "/scan", title: "Scan Vietnamese", titleVi: "Quét chữ", blurb: "Read a sign, menu or note" },
+      ],
+    },
+    {
+      title: "Write & Type",
+      titleVi: "Viết và gõ",
+      drills: [
+        { href: "/hear-write", title: "Hear and write", titleVi: "Nghe và viết" },
+        { href: "/keyboard/telex", title: "Type Vietnamese", titleVi: "Gõ tiếng Việt" },
+        { href: "/practice/handwriting", title: "Handwriting", titleVi: "Viết tay", blurb: "Optional" },
+        {
+          href: state?.studioHref ?? "/studio/a",
+          title: "Alphabet Studio",
+          titleVi: "Luyện chữ cái",
+          blurb: "Optional: hear, say, and write one letter",
+        },
+      ],
+    },
+  ];
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
-      <header className="mb-6">
-        <BrandMark />
-        <p className="quiet-label mt-3">Standalone drills</p>
-        <h1 className="mt-1 font-display text-3xl text-ink">Practice</h1>
-        <p className="mt-1 text-ink/75">
-          Learning order: letters, tones, spelling, typing, then words. Local compare only, no invented
-          scores.
+    <div className="studio-shell scene-wash overflow-x-hidden">
+      <AppHeader title="Practice" titleVi="Luyện tập" />
+
+      <section className="ami-card px-4 py-5" aria-labelledby="review-heading">
+        <h2 className="font-display text-2xl text-ink" id="review-heading">
+          Review{" "}
+          <span className="text-base text-ink/75" lang="vi">
+            Ôn tập
+          </span>
+        </h2>
+        <p className="mt-1 text-ink/80">
+          {!state
+            ? "Loading…"
+            : due > 0
+              ? `${due} item${due === 1 ? "" : "s"} ready to review.`
+              : "Nothing is due right now. What you learn comes back here."}
         </p>
-      </header>
+        {due > 0 ? (
+          <Link href="/danh-van/review" className="teacher-btn-primary mt-4 w-full text-center">
+            Start review
+          </Link>
+        ) : null}
+      </section>
 
-      <ul className="space-y-3">
-        <PracticeLink
-          href={continueHref(loadProgress())}
-          title="Alphabet studio"
-          blurb="Classic Hear · Say · Write · Link for letters."
-        />
-        <PracticeLink
-          href={speakHref}
-          title="Speak"
-          blurb="Studio Say with local compare by ear."
-        />
-        <PracticeLink
-          href="/dau-thanh"
-          title="Dấu Thanh · Tones"
-          blurb="Six tones before Đánh Vần — listen, trace marks, quiz ≥80%."
-        />
-        <PracticeLink
-          href={pathHref}
-          title="Đánh Vần · Build syllables"
-          blurb="Continue Hear → Recognize → Say → Recall on the Foundations path."
-        />
-        <PracticeLink
-          href="/danh-van/review"
-          title="Daily Review"
-          blurb={
-            due > 0
-              ? `${due} skills due for spaced revisit.`
-              : "Nothing due — practice is clear until skills resurface."
-          }
-        />
-        <PracticeLink
-          href="/keyboard/telex"
-          title="Learn Vietnamese Typing"
-          blurb="Set up Telex and practice Vietnamese letters, tones, and words."
-        />
-        <PracticeLink
-          href={writeHref}
-          title="Hear & Write"
-          blurb="Dictation recall — type what you hear (optional handwriting practice)."
-          onOpen={() => markJourneyLessonComplete("u1-l06")}
-        />
-        <PracticeLink
-          href="/vocab/pack"
-          title="First 100 words"
-          blurb="Illustrated flashcards · 5–7 new + review · local Say."
-        />
-        <PracticeLink
-          href="/translate"
-          title="Quick Translate"
-          blurb="Vietnamese ↔ English · type, paste, or speak."
-        />
-        <PracticeLink href="/scan" title="Photograph Vietnamese" blurb="Scan and read in context." />
-        <PracticeLink
-          href="/practice/handwriting"
-          title="Handwriting practice"
-          blurb="Optional Mali letter tracing — shape practice, not scored."
-        />
-      </ul>
+      {groups.map((group) => (
+        <section key={group.title} className="mt-6">
+          <h2 className="font-display text-lg text-ink">
+            {group.title}{" "}
+            <span className="text-sm text-ink/75" lang="vi">
+              {group.titleVi}
+            </span>
+          </h2>
+          <ul className="mt-2 divide-y divide-[#e8d9c8] rounded-2xl bg-paper ring-1 ring-[#e8d9c8]">
+            {group.drills.map((drill) => (
+              <Row key={drill.title} {...drill} />
+            ))}
+          </ul>
+        </section>
+      ))}
 
-      <p className="mt-8 text-center text-sm text-ink/75">
-        Guided course lives on{" "}
-        <Link href="/learn" className="font-medium text-coral-ink underline-offset-2 hover:underline">
-          Learn
-        </Link>
-        .
-      </p>
+      {state && state.recommendations.length > 0 ? (
+        <section className="mt-6">
+          <h2 className="font-display text-lg text-ink">Today’s recommendations</h2>
+          <ul className="mt-2 divide-y divide-[#e8d9c8] rounded-2xl bg-paper ring-1 ring-[#e8d9c8]">
+            {state.recommendations.map((r) => (
+              <Row key={r.id} href={r.href} title={r.titleEn} blurb={r.detailEn} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }
 
-function PracticeLink({
-  href,
-  title,
-  blurb,
-  onOpen,
-}: {
-  href: string;
-  title: string;
-  blurb: string;
-  onOpen?: () => void;
-}) {
+function Row({ href, title, titleVi, blurb }: { href: string; title: string; titleVi?: string; blurb?: string }) {
   return (
     <li>
-      <Link
-        href={href}
-        onClick={onOpen}
-        className="ami-card flex items-center justify-between gap-3 px-4 py-4 transition hover:bg-paper"
-      >
-        <div>
-          <p className="font-display text-lg text-ink">{title}</p>
-          <p className="mt-0.5 text-sm text-ink/75">{blurb}</p>
-        </div>
+      <Link href={href} className="flex min-h-[3.25rem] items-center justify-between gap-3 px-4 py-2.5">
+        <span>
+          <span className="font-medium text-ink">{title}</span>
+          {titleVi ? (
+            <span className="ml-2 text-sm text-ink/75" lang="vi">
+              {titleVi}
+            </span>
+          ) : null}
+          {blurb ? <span className="block text-sm text-ink/75">{blurb}</span> : null}
+        </span>
         <span className="text-coral-ink" aria-hidden>
           →
         </span>

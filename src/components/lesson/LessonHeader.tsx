@@ -9,10 +9,12 @@ type Props = {
   step?: number;
   total?: number;
   minutesLeft?: number;
+  /** Word before the count. */
+  unit?: string;
 };
 
 /** The same top bar and step indicator for every lesson type. */
-export function LessonHeader({ backHref, backLabel, title, titleVi, step, total, minutesLeft }: Props) {
+export function LessonHeader({ backHref, backLabel, title, titleVi, step, total, minutesLeft, unit = "Step" }: Props) {
   const hasSteps = typeof step === "number" && typeof total === "number" && total > 0;
   return (
     <header className="mb-4">
@@ -20,7 +22,7 @@ export function LessonHeader({ backHref, backLabel, title, titleVi, step, total,
         <BackLink href={backHref} label={backLabel} />
         {hasSteps ? (
           <p className="text-sm font-medium text-ink/80">
-            Step {step} of {total}
+            {unit} {step} of {total}
             {minutesLeft ? <span className="font-normal"> · about {minutesLeft} min left</span> : null}
           </p>
         ) : null}

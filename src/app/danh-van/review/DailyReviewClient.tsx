@@ -1,363 +1,190 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { useEffect, useRef, useState } from "react";
+import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { ListenControls } from "@/components/ListenControls";
 import { SpeakCompareAssess } from "@/components/phonics/path/SpeakCompareAssess";
+import { stopSpeaking } from "@/lib/audio";
+import { needsHomePathChooser, resolveHomePrimary } from "@/lib/experience/resume";
+import { browserStore } from "@/lib/experience/store";
 import {
-  getSkill,
-  loadPathProgress,
-  recordExerciseResult,
-  skillsDueForReview,
-  type PathProgressState,
-} from "@/lib/phonics/learningPath";
-import {
-  dueVocab,
-  gradeVocabItem,
-  isSongVocab,
-  loadVocab,
-  type SavedVocabItem,
-} from "@/lib/vocab/store";
-import {
-  duePackWordIds,
-  getPackWord,
-  gradePackWord,
-  loadPackProgress,
-  packImageUrl,
-  type PackWord,
-} from "@/lib/vocabulary";
+  allDueReviewKeys,
+  currentReviewSession,
+  gradeReviewItem,
+  loadReviewSources,
+  markReviewed,
+  nextReviewDay,
+  remainingReviewKeys,
+  reviewItemFromKey,
+  type ReviewGrade,
+  type ReviewSession,
+} from "@/lib/review/queue";
+import { packImageUrl, vocabNativePathForWord } from "@/lib/vocabulary";
 
-type QueueItem =
-  | { kind: "skill"; id: string; labelEn: string; labelVi: string; listenText: string }
-  | { kind: "vocab"; item: SavedVocabItem }
-  | { kind: "pack"; word: PackWord };
+type NextUp = { href: string; label: string };
 
-function localDay(date = new Date()): string {
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
+function nextUp(): NextUp {
+  const store = browserStore();
+  if (needsHomePathChooser(store)) return { href: "/", label: "Choose where to start" };
+  const target = resolveHomePrimary(store);
+  return { href: target.href, label: `Next: ${target.lessonTitle}` };
 }
 
-function reviewEmptyCopy(progress: PathProgressState, vocab: SavedVocabItem[]): string {
-  const today = localDay();
-  const tomorrowDate = new Date();
-  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
-  const tomorrow = localDay(tomorrowDate);
-  const saved = vocab.length;
-  const upcoming = Object.values(progress.skills).filter(
-    (skill) => skill.nextReviewAt && skill.nextReviewAt > today,
-  );
-  const next = upcoming
-    .map((skill) => skill.nextReviewAt)
-    .filter((day): day is string => Boolean(day))
-    .sort()[0];
-  const savedBit = saved === 1 ? "1 word saved" : `${saved} words saved`;
-  if (next === tomorrow) return `${savedBit}. Next review tomorrow.`;
-  if (next) return `${savedBit}. Next review ${next}.`;
-  return `${savedBit}. Nothing is due today.`;
-}
-
-function skillListenText(skillId: string, labelVi: string): string {
-  if (skillId === "letter-a") return "a";
-  if (skillId === "letter-b") return "bờ";
-  if (skillId === "letter-o") return "o";
-  if (skillId === "vocab-bo") return "bò";
-  if (skillId === "vocab-ba-ma") return "ba";
-  if (skillId.startsWith("tone-")) return labelVi;
-  if (skillId.startsWith("pack-v-")) {
-    const id = skillId.replace("pack-v-", "v");
-    return getPackWord(id)?.vi ?? labelVi;
-  }
-  return labelVi || skillId;
-}
-
-/** Prefer a short written form for write/say practice (not teaching-sound spellings). */
-function practiceWritten(item: QueueItem): string {
-  if (item.kind === "vocab") return item.item.expression;
-  if (item.kind === "pack") return item.word.vi;
-  if (item.id === "letter-a") return "a";
-  if (item.id === "letter-b") return "b";
-  if (item.id === "letter-o") return "o";
-  if (item.id === "vocab-bo") return "bò";
-  if (item.id === "vocab-ba-ma") return "ba";
-  return item.listenText;
+function dayLabel(day: string): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(y!, m! - 1, d!).toLocaleDateString("en", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
 }
 
 export function DailyReviewClient() {
-  const [progress, setProgress] = useState<PathProgressState | null>(null);
-  const [vocab, setVocab] = useState<SavedVocabItem[]>([]);
-  const [index, setIndex] = useState(0);
+  /** Fixed for the whole sitting, so grading an item never moves the others. */
+  const [session, setSession] = useState<ReviewSession | null>(null);
   const [revealed, setRevealed] = useState(false);
-  const [doneNote, setDoneNote] = useState<string | null>(null);
-  const [said, setSaid] = useState(false);
+  const grading = useRef<string | null>(null);
 
-  function refresh() {
-    setProgress(loadPathProgress());
-    setVocab(loadVocab());
+  function start() {
+    setSession(currentReviewSession());
+    setRevealed(false);
+    grading.current = null;
   }
 
   useEffect(() => {
-    refresh();
+    start();
+    return () => stopSpeaking();
   }, []);
 
-  const queue = useMemo(() => {
-    if (!progress) return [] as QueueItem[];
-    const skillIds = skillsDueForReview(progress, 6);
-    const skills: QueueItem[] = skillIds.map((id) => {
-      const skill = getSkill(id);
-      const labelEn = skill?.labelEn ?? id;
-      const labelVi = skill?.labelVi ?? id;
-      return {
-        kind: "skill",
-        id,
-        labelEn,
-        labelVi,
-        listenText: skillListenText(id, labelVi),
-      };
-    });
-    const words: QueueItem[] = dueVocab(vocab)
-      .filter(isSongVocab)
-      .slice(0, 4)
-      .map((item) => ({ kind: "vocab", item }));
-    const packDue: QueueItem[] = duePackWordIds(loadPackProgress())
-      .slice(0, 4)
-      .map((id) => getPackWord(id))
-      .filter((w): w is NonNullable<typeof w> => Boolean(w))
-      .map((word) => ({ kind: "pack", word }));
-    return [...skills, ...packDue, ...words];
-  }, [progress, vocab]);
-
-  if (!progress) {
+  if (!session) {
     return (
       <div className="studio-shell scene-wash">
-        <BrandMark />
-        <p className="mt-10 text-ink/75">Loading review…</p>
+        <LessonHeader backHref="/practice" backLabel="Practice" title="Review" titleVi="Ôn tập" />
+        <p className="text-ink/75">Loading…</p>
       </div>
     );
   }
 
-  const current = queue[index];
+  const total = session.keys.length;
+  const key = remainingReviewKeys(session)[0];
+  const item = key ? reviewItemFromKey(key, loadReviewSources()) : null;
 
-  function advance() {
-    setRevealed(false);
-    setDoneNote(null);
-    setSaid(false);
-    if (index + 1 >= queue.length) {
-      setIndex(queue.length);
-      return;
-    }
-    setIndex((i) => i + 1);
-  }
-
-  function rememberSkill(ok: boolean) {
-    if (!current || current.kind !== "skill") return;
-    setProgress(recordExerciseResult(loadPathProgress(), [current.id], ok));
-    setDoneNote(ok ? "Marked remembered — spaced schedule updated." : "Marked again — due sooner.");
-    window.setTimeout(advance, 500);
-  }
-
-  function gradeWord(grade: "know" | "again") {
-    if (!current) return;
-    if (current.kind === "vocab") {
-      const next = gradeVocabItem(current.item.id, grade);
-      setVocab(next);
-    } else if (current.kind === "pack") {
-      gradePackWord(current.word.id, grade);
-      setProgress(loadPathProgress());
-    } else {
-      return;
-    }
-    setDoneNote(grade === "know" ? "Nice — longer interval." : "Again tomorrow.");
-    window.setTimeout(advance, 500);
-  }
-
-  if (!queue.length || index >= queue.length) {
+  if (!key || !item) {
+    const sources = loadReviewSources();
+    const left = allDueReviewKeys(sources).length;
+    const nextDay = nextReviewDay(sources);
+    const next = nextUp();
     return (
       <div className="studio-shell scene-wash animate-riseIn">
-        <BrandMark />
-        <p className="quiet-label mt-6">Daily Review</p>
-        <h1 className="mt-1 font-display text-3xl text-ink">
-          {queue.length === 0 ? "You’re caught up" : "Review complete"}
-        </h1>
-        <p className="mt-2 text-ink/75">
-          {queue.length === 0
-            ? reviewEmptyCopy(progress, vocab)
-            : "Self-graded only — no invented pronunciation scores."}
+        <LessonHeader
+          backHref="/practice"
+          backLabel="Practice"
+          title={total > 0 ? "Review complete" : "You’re caught up"}
+        />
+        <p className="text-ink/80" role="status">
+          {total > 0 ? `You reviewed ${session.doneKeys.length} of ${total}. ` : "Nothing is due right now. "}
+          {left > 0
+            ? `${left} more ${left === 1 ? "is" : "are"} ready whenever you are.`
+            : nextDay
+              ? `Your next review is ${dayLabel(nextDay)}.`
+              : ""}
         </p>
-        <div className="mt-8 flex flex-col gap-3">
-          <Link href="/danh-van" className="teacher-btn-primary w-full text-center">
-            Back to Đánh Vần
+        <LessonAction>
+          <Link href={next.href} className="teacher-btn-primary w-full text-center">
+            {next.label}
           </Link>
-          <Link href="/hear-write" className="teacher-btn-secondary w-full text-center">
-            Hear & Write drills
-          </Link>
-          <Link href="/vocab" className="teacher-btn-secondary w-full text-center">
-            Open word deck
-          </Link>
-        </div>
+          {left > 0 ? (
+            <button type="button" className="text-link" onClick={start}>
+              Review more
+            </button>
+          ) : null}
+        </LessonAction>
       </div>
     );
   }
 
-  const written = practiceWritten(current);
-  const writeHref = `/hear-write?written=${encodeURIComponent(written)}`;
+  function grade(result: ReviewGrade) {
+    // A quick second tap must not grade the next item.
+    if (!item || !session || grading.current === item.key) return;
+    grading.current = item.key;
+    stopSpeaking();
+    gradeReviewItem(item, result, browserStore());
+    setSession(markReviewed(session, item.key));
+    setRevealed(false);
+    window.scrollTo({ top: 0 });
+  }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
-      <header className="mb-5 flex items-start justify-between gap-3">
-        <div>
-          <BrandMark />
-          <p className="quiet-label mt-3">Daily Review</p>
-          <h1 className="mt-1 font-display text-2xl text-ink">Hear → Recognize → Say → Recall</h1>
-          <p className="text-sm text-ink/75">
-            {index + 1} / {queue.length} · spaced revisit
-          </p>
-        </div>
-        <Link href="/danh-van" className="teacher-btn-secondary px-4 py-2 text-sm">
-          Map
-        </Link>
-      </header>
+    <div className="studio-shell scene-wash">
+      <LessonHeader
+        backHref="/practice"
+        backLabel="Practice"
+        title="Review"
+        titleVi="Ôn tập"
+        step={session.doneKeys.length + 1}
+        total={total}
+        unit="Item"
+      />
 
-      <div className="ami-card space-y-5 px-4 py-5">
-        {current.kind === "skill" ? (
+      <section key={item.key} className="ami-card px-4 py-5 text-center" aria-live="polite">
+        <p className={`font-hand text-ink ${item.vi.length > 12 ? "text-3xl" : "text-5xl"}`} lang="vi">
+          {item.vi}
+        </p>
+        <ListenControls
+          className="mt-4 justify-center"
+          text={item.listenText}
+          nativePath={item.kind === "pack" ? vocabNativePathForWord(item.word) : undefined}
+          onContinueWithoutAudio={revealed ? undefined : () => setRevealed(true)}
+        />
+        {revealed ? (
           <>
-            <div>
-              <p className="quiet-label">1 · Hear</p>
-              <p className="mt-1 font-hand text-5xl text-ink" lang="vi">
-                {current.labelVi}
-              </p>
-              <p className="text-sm text-ink/75">{current.labelEn}</p>
-              <div className="mt-3">
-                <ListenControls text={current.listenText} />
-              </div>
-            </div>
-
-            <div>
-              <p className="quiet-label">2 · Write</p>
-              <Link href={writeHref} className="teacher-btn-secondary mt-2 inline-flex text-sm">
-                Hear & Write “{written}”
-              </Link>
-            </div>
-
-            <div>
-              <p className="quiet-label mb-2">3 · Say</p>
-              <SpeakCompareAssess
-                expectedText={written}
-                itemId={`review-${current.id}`}
-                onPracticed={() => setSaid(true)}
+            {item.kind === "pack" ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={packImageUrl(item.word)}
+                alt=""
+                width={1254}
+                height={1254}
+                className="mx-auto mt-4 h-28 w-28 rounded-2xl bg-paper object-contain"
               />
-              {said ? (
-                <p className="mt-2 text-xs text-ink/75">Practice saved — match is not a score.</p>
-              ) : null}
-            </div>
-
-            <div>
-              <p className="quiet-label mb-2">4 · Review</p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  className="teacher-btn-secondary"
-                  onClick={() => rememberSkill(false)}
-                >
-                  Again
-                </button>
-                <button
-                  type="button"
-                  className="teacher-btn-primary"
-                  onClick={() => rememberSkill(true)}
-                >
-                  I remember
-                </button>
-              </div>
-            </div>
+            ) : null}
+            <p className="mt-4 text-lg text-ink">{item.en}</p>
           </>
         ) : (
-          <>
-            <div>
-              <p className="quiet-label">1 · Hear</p>
-              <p className="mt-1 font-hand text-5xl text-ink" lang="vi">
-                {current.kind === "pack" ? current.word.vi : current.item.expression}
-              </p>
-              {current.kind === "pack" ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={packImageUrl(current.word)}
-                  alt=""
-                  width={1254}
-                  height={1254}
-                  loading="lazy"
-                  className="mx-auto mt-3 h-28 w-28 rounded-xl bg-paper object-contain object-center sm:h-32 sm:w-32"
-                />
-              ) : null}
-              <div className="mt-3">
-                <ListenControls
-                  text={current.kind === "pack" ? current.word.vi : current.item.expression}
-                />
-              </div>
-            </div>
-
-            <div>
-              <p className="quiet-label">2 · Write</p>
-              <Link href={writeHref} className="teacher-btn-secondary mt-2 inline-flex text-sm">
-                Hear & Write “{written}”
-              </Link>
-            </div>
-
-            <div>
-              <p className="quiet-label mb-2">3 · Say</p>
-              <SpeakCompareAssess
-                expectedText={written}
-                itemId={
-                  current.kind === "pack"
-                    ? `review-pack-${current.word.id}`
-                    : `review-vocab-${current.item.id}`
-                }
-                onPracticed={() => setSaid(true)}
-              />
-            </div>
-
-            <div>
-              <p className="quiet-label mb-2">4 · Review</p>
-              {!revealed ? (
-                <button
-                  type="button"
-                  className="teacher-btn-secondary mb-3 w-full"
-                  onClick={() => setRevealed(true)}
-                >
-                  Reveal meaning
-                </button>
-              ) : (
-                <p className="mb-3 text-sm text-ink/75" lang="en">
-                  {current.kind === "pack" ? current.word.en : current.item.meaningEn}
-                </p>
-              )}
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  className="teacher-btn-secondary"
-                  onClick={() => gradeWord("again")}
-                >
-                  Again
-                </button>
-                <button
-                  type="button"
-                  className="teacher-btn-primary"
-                  onClick={() => gradeWord("know")}
-                >
-                  Know
-                </button>
-              </div>
-            </div>
-          </>
+          <p className="mt-4 text-sm text-ink/75">Do you remember what it means?</p>
         )}
-        {doneNote ? <p className="text-sm text-ink/75">{doneNote}</p> : null}
-      </div>
+      </section>
 
-      <p className="mt-4 text-xs text-ink/75">
-        Spaced skills + First 100 pack + song words. Say practice is local compare — never a
-        pronunciation %.
-      </p>
+      <details key={`more-${item.key}`} className="mt-4 rounded-2xl bg-soft px-4">
+        <summary className="flex cursor-pointer items-center text-sm font-medium text-ink">
+          Say or write it (optional)
+        </summary>
+        <div className="pb-4">
+          <SpeakCompareAssess itemId={`review-${item.key}`} expectedText={item.vi} />
+          <Link href={`/hear-write?written=${encodeURIComponent(item.vi)}`} className="text-link mt-2 w-full">
+            Practice writing it
+          </Link>
+        </div>
+      </details>
+
+      <LessonAction>
+        {revealed ? (
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className="teacher-btn-secondary" onClick={() => grade("again")}>
+              Again
+            </button>
+            <button type="button" className="teacher-btn-primary" onClick={() => grade("know")}>
+              I remember
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="teacher-btn-primary w-full" onClick={() => setRevealed(true)}>
+            Show meaning
+          </button>
+        )}
+      </LessonAction>
     </div>
   );
 }
