@@ -59,6 +59,8 @@ export function markStageDone(
   sentenceId: string,
   stage: SentenceStage,
   state = loadSentencesProgress(),
+  /** False when the learner skipped the recording. */
+  spoke = true,
 ): SentencesProgressState {
   const prev = state.sentences[sentenceId] ?? {
     stagesDone: {},
@@ -74,7 +76,7 @@ export function markStageDone(
         ...prev,
         stagesDone,
         completedAt: allDone ? prev.completedAt ?? new Date().toISOString() : prev.completedAt,
-        spokenAt: stage === "speak" ? new Date().toISOString() : prev.spokenAt,
+        spokenAt: stage === "speak" && spoke ? new Date().toISOString() : prev.spokenAt,
         updatedAt: new Date().toISOString(),
       },
     },

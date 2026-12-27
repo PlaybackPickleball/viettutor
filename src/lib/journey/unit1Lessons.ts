@@ -69,7 +69,7 @@ const raw: LearningLesson[] = [
         lessonKey: "u1l01",
         written: "Xin chào",
         glossEn: "hello",
-        promptEn: "Say Xin chào — local compare by ear (not a score).",
+        promptEn: "Say Xin chào.",
         skillIds: ["speak-compare", "phrase-xin-chao"],
       }),
       listenChoose({
@@ -88,7 +88,7 @@ const raw: LearningLesson[] = [
       }),
       reviewChallenge({
         lessonKey: "u1l01",
-        promptEn: "Quick review — pick the open a sound.",
+        promptEn: "Pick the open a sound.",
         audio: "a",
         audioAssetId: "vi.south.vowel.a",
         choices: [
@@ -219,7 +219,7 @@ const raw: LearningLesson[] = [
         lessonKey: "u1l03",
         written: "ăn",
         glossEn: "to eat",
-        promptEn: "Say ăn — local compare by ear.",
+        promptEn: "Say ăn.",
         skillIds: ["speak-compare", "word-an"],
       }),
       soundMatch({
@@ -395,7 +395,7 @@ const raw: LearningLesson[] = [
           { id: "hi", label: "Xin chào", glossEn: "Hello" },
         ],
         correctId: "coffee",
-        hintEn: "Order phrase — early communicative win.",
+        hintEn: "một = one.",
         skillIds: ["phrase-mot-ca-phe"],
       }),
     ],
@@ -553,7 +553,7 @@ const raw: LearningLesson[] = [
     titleEn: "Mini conversation",
     titleVi: "Hội thoại nhỏ",
     summaryEn:
-      "Put it together: greet → introduce → order → thank. Then a karaoke fun challenge.",
+      "Put it together: greet → introduce → order → thank.",
     durationMin: 5,
     playable: true,
     prerequisiteSkillIds: ["phrase-mot-ca-phe", "phrase-toi-ten-la"],
@@ -578,7 +578,7 @@ const raw: LearningLesson[] = [
         lessonKey: "u1l08",
         written: "Tôi tên là",
         glossEn: "My name is…",
-        promptEn: "Say your introduction stem.",
+        promptEn: "Introduce yourself.",
         skillIds: ["speak-compare", "phrase-toi-ten-la"],
       }),
       speakCompare({
@@ -617,12 +617,12 @@ const raw: LearningLesson[] = [
           },
         ],
         correctId: "flow",
-        hintEn: "Greet, order, thank — early communicative win.",
+        hintEn: "Greet first, then order, then say thank you.",
         skillIds: ["u1-dialogue"],
       }),
       reviewChallenge({
         lessonKey: "u1l08",
-        promptEn: "Fun challenge cue — which phrase opens a chat?",
+        promptEn: "Which phrase opens a chat?",
         audio: "Xin chào",
         choices: [
           { id: "hi", label: "Xin chào", glossEn: "Hello" },
@@ -630,7 +630,7 @@ const raw: LearningLesson[] = [
           { id: "eat", label: "ăn", glossEn: "to eat" },
         ],
         correctId: "hi",
-        hintEn: "After this lesson, try a karaoke lyric on Sing for fun.",
+        hintEn: "It’s the greeting from your first lesson.",
         skillIds: ["phrase-xin-chao", "u1-dialogue"],
       }),
     ],

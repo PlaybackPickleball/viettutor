@@ -60,7 +60,7 @@ export function QwertyDemo({ telex, result }: Props) {
   return (
     <div className="rounded-2xl bg-soft px-3 py-3">
       <div className="flex items-end justify-between gap-3">
-        <p className="text-sm text-ink/60">
+        <p className="text-sm text-ink/75">
           Type <span className="font-medium text-ink">{telex}</span>
         </p>
         <p className="font-hand text-3xl text-ink" lang="vi">
@@ -74,7 +74,7 @@ export function QwertyDemo({ telex, result }: Props) {
               <span
                 key={key}
                 className={`flex h-10 min-w-0 flex-1 items-center justify-center rounded-md text-sm ${
-                  active === key ? "bg-coral text-paper" : "bg-paper text-ink ring-1 ring-[#e8d9c8]"
+                  active === key ? "bg-coral-deep text-paper" : "bg-paper text-ink ring-1 ring-[#e8d9c8]"
                 }`}
               >
                 {key}
@@ -85,14 +85,14 @@ export function QwertyDemo({ telex, result }: Props) {
         <div className="flex justify-center">
           <span
             className={`flex h-9 w-40 items-center justify-center rounded-md text-xs ${
-              active === "space" ? "bg-coral text-paper" : "bg-paper text-ink ring-1 ring-[#e8d9c8]"
+              active === "space" ? "bg-coral-deep text-paper" : "bg-paper text-ink ring-1 ring-[#e8d9c8]"
             }`}
           >
             space
           </span>
         </div>
       </div>
-      <p className="mt-3 text-sm text-ink/70" aria-live="polite">
+      <p className="mt-3 text-sm text-ink/75" aria-live="polite">
         {keys.slice(0, shown).map((key, i) => (
           <span key={`${key}-${i}`} className="mr-1 font-medium text-ink">
             {key === "space" ? "␣" : key}

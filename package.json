@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
-    "test:e2e:critical": "playwright test --project=desktop-chrome e2e/journey-a-new-student.spec.ts e2e/journey-b-returning.spec.ts e2e/journey-c-pronunciation.spec.ts e2e/journey-d-karaoke.spec.ts e2e/journey-e-english.spec.ts e2e/smoke-routes.spec.ts",
+    "test:e2e:critical": "playwright test --project=desktop-chrome e2e/journey-a-new-student.spec.ts e2e/journey-b-returning.spec.ts e2e/journey-c-pronunciation.spec.ts e2e/journey-d-karaoke.spec.ts e2e/journey-e-english.spec.ts e2e/ux-acceptance.spec.ts e2e/smoke-routes.spec.ts",
     "test:qa": "node scripts/run-qa.mjs",
     "test:qa:report": "node scripts/qa-report.mjs"
   },

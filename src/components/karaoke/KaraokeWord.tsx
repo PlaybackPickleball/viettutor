@@ -34,7 +34,7 @@ export function KaraokeWord({
     <button
       type="button"
       onClick={() => onTap(token)}
-      className={`inline-flex max-w-full flex-col items-center rounded-xl px-1.5 py-1 transition active:scale-[0.97] ${
+      className={`inline-flex min-w-11 max-w-full flex-col items-center rounded-xl px-1.5 py-1 transition active:scale-[0.97] ${
         speaking
           ? "bg-coral/25 ring-2 ring-coral/50"
           : selected
@@ -46,11 +46,11 @@ export function KaraokeWord({
       lang="vi"
     >
       <span className="relative inline-block text-2xl font-medium leading-snug tracking-tight">
-        <span className={done ? "text-coral" : "text-ink/35"}>{token.text}</span>
+        <span className={done ? "text-coral-ink" : "text-ink/75"}>{token.text}</span>
         {!done ? (
           <span
             aria-hidden
-            className="pointer-events-none absolute left-0 top-0 overflow-hidden whitespace-nowrap text-coral"
+            className="pointer-events-none absolute left-0 top-0 overflow-hidden whitespace-nowrap text-coral-ink"
             style={{ width: `${Math.round(progress * 1000) / 10}%` }}
           >
             {token.text}
@@ -61,12 +61,12 @@ export function KaraokeWord({
         ) : null}
       </span>
       {showGloss && gloss ? (
-        <span className="mt-0.5 max-w-[6.5rem] truncate text-center text-[11px] leading-tight text-ink/45">
+        <span className="mt-0.5 max-w-[6.5rem] truncate text-center text-xs leading-tight text-ink/75">
           {gloss}
         </span>
       ) : null}
       {speaking ? (
-        <span className="mt-0.5 text-[10px] font-medium text-coral">AI…</span>
+        <span className="mt-0.5 text-xs font-medium text-coral-ink">AI…</span>
       ) : null}
     </button>
   );

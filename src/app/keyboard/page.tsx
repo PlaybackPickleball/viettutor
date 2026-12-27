@@ -3,7 +3,7 @@ import { KeyboardGuideClient } from "@/components/keyboard/KeyboardGuideClient";
 
 export default function KeyboardSetupPage() {
   return (
-    <Suspense fallback={<p className="studio-shell text-ink/50">Opening the typing guide…</p>}>
+    <Suspense fallback={<p className="studio-shell text-ink/75">Opening the typing guide…</p>}>
       <KeyboardGuideClient />
     </Suspense>
   );

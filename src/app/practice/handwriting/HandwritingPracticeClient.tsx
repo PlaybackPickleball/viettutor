@@ -2,35 +2,20 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { LetterTraceCanvas } from "@/components/LetterTraceCanvas";
 import { StrokeDemo } from "@/components/StrokeDemo";
 import { ALL_LETTERS } from "@/lib/letters";
 
 /** Optional handwriting — kept out of mandatory Hear → Recognize → Say → Recall lessons. */
 export function HandwritingPracticeClient() {
-  const letters = useMemo(
-    () => ALL_LETTERS.filter((l) => l.grapheme.length === 1 || l.id.includes("-")),
-    [],
-  );
+  const letters = useMemo(() => ALL_LETTERS.filter((l) => l.grapheme.length === 1 || l.id.includes("-")), []);
   const [letterId, setLetterId] = useState(letters[0]?.id ?? "a");
   const letter = letters.find((l) => l.id === letterId) ?? letters[0];
 
   return (
     <div className="studio-shell scene-wash animate-riseIn">
-      <header className="mb-5 flex items-start justify-between gap-3">
-        <div>
-          <BrandMark />
-          <p className="quiet-label mt-3">Practice · optional</p>
-          <h1 className="mt-1 font-display text-3xl text-ink">Handwriting</h1>
-          <p className="mt-1 text-ink/60">
-            Mali tracing for shape practice — not part of core lessons, never scored.
-          </p>
-        </div>
-        <Link href="/practice" className="teacher-btn-secondary px-3 py-2 text-sm">
-          Practice
-        </Link>
-      </header>
+      <LessonHeader backHref="/practice" backLabel="Practice" title="Handwriting" titleVi="Viết tay" />
 
       <label className="block">
         <span className="quiet-label">Letter</span>

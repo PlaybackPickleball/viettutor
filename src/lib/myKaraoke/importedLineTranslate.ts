@@ -2,11 +2,13 @@
  * Imported My Karaoke line translation.
  * Line English comes from the same Google adapter as Quick Translate.
  * Word and phrase glosses are looked up or translated separately.
- * Unknown spans stay blank — glosses are never invented from the line translation.
+ * A word looked up alone has no context, so it is kept only when the translated
+ * line agrees with it. Unknown and uncertain spans stay blank.
  */
 
 import { googleTranslateConfigured, translateWithGoogle } from "@/lib/quickTranslate/googleTranslate";
 import { dictionaryPhraseGlosses } from "./dictionaryGlosses";
+import { contextualPhraseGlosses, finalParticleGloss } from "./contextGlosses";
 import { validatePhraseGlosses } from "./glossAlign";
 import { knownPhraseSpans } from "./phraseSpans";
 import type { MyKaraokePhraseGloss } from "./types";
@@ -145,7 +147,7 @@ export async function translateImportedLines(
     const missing: { start: number; end: number; query: string }[] = [];
     let index = 0;
     while (index < line.tokens.length) {
-      if (covered.has(index)) {
+      if (covered.has(index) || finalParticleGloss(line.tokens, index)) {
         index += 1;
         continue;
       }
@@ -189,10 +191,10 @@ export async function translateImportedLines(
       if (!meaning) continue;
       generated.push({ start: span.start, end: span.end, textEn: meaning });
     }
-    const glosses = validatePhraseGlosses(plan.line.tokens.length, [
-      ...plan.dictionary,
-      ...generated,
-    ]);
+    const glosses = contextualPhraseGlosses(
+      { textVi: plan.line.textVi, textEn: translationEn, tokens: plan.line.tokens },
+      validatePhraseGlosses(plan.line.tokens.length, [...plan.dictionary, ...generated]),
+    );
     const wordGlosses = wordGlossesIfComplete(plan.line.tokens.length, glosses);
     translated.push({
       lineId: plan.line.lineId,

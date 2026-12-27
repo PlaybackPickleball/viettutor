@@ -18,7 +18,7 @@ export function GuideIllustration({ device, step, practiceFrame }: Props) {
             <>
               <p className="text-center text-sm font-semibold">{step.screen}</p>
               {step.gear ? null : (
-                <p className="mt-1 text-center text-xs text-ink/55">
+                <p className="mt-1 text-center text-xs text-ink/75">
                   {step.hold
                     ? step.hold === "globe"
                       ? "Hold the globe key first"
@@ -33,7 +33,7 @@ export function GuideIllustration({ device, step, practiceFrame }: Props) {
                     <li
                       key={row}
                       className={`flex min-h-12 items-center justify-between rounded-xl px-3 text-sm ${
-                        active ? "bg-coral font-semibold text-paper" : "bg-paper text-ink/70"
+                        active ? "bg-coral font-semibold text-paper" : "bg-paper text-ink/75"
                       }`}
                     >
                       <span>{row}</span>
@@ -46,7 +46,7 @@ export function GuideIllustration({ device, step, practiceFrame }: Props) {
                 <div className="mt-3 rounded-xl bg-[#e7efe9] px-2 py-2">
                   <div className="flex justify-center gap-1">
                     {"QWERTYUIO".split("").map((key) => (
-                      <span key={key} className="flex h-7 w-6 items-center justify-center rounded bg-paper text-[10px]">
+                      <span key={key} className="flex h-7 w-6 items-center justify-center rounded bg-paper text-xs">
                         {key}
                       </span>
                     ))}
@@ -62,7 +62,7 @@ export function GuideIllustration({ device, step, practiceFrame }: Props) {
                   </div>
                 </div>
               ) : null}
-              <p className="mt-3 text-center text-xs text-ink/50">
+              <p className="mt-3 text-center text-xs text-ink/75">
                 {step.gear
                   ? "Look for the gear in the toolbar."
                   : step.screen === "Vietnamese"
@@ -72,7 +72,7 @@ export function GuideIllustration({ device, step, practiceFrame }: Props) {
             </>
           ) : (
             <div className="py-4 text-center">
-              <p className="text-xs font-semibold tracking-wide text-coral">TO EAT</p>
+              <p className="text-xs font-semibold tracking-wide text-coral-ink">TO EAT</p>
               <p className="mt-3 font-hand text-6xl" lang="vi">
                 {practice}
               </p>
@@ -81,19 +81,19 @@ export function GuideIllustration({ device, step, practiceFrame }: Props) {
                   <span
                     key={key}
                     className={`flex h-12 w-12 items-center justify-center rounded-xl text-lg font-semibold ${
-                      index === practiceFrame ? "bg-coral text-paper" : "bg-paper"
+                      index === practiceFrame ? "bg-coral-deep text-paper" : "bg-paper"
                     }`}
                   >
                     {key}
                   </span>
                 ))}
               </div>
-              <p className="mt-3 text-sm text-ink/60">aw makes ă</p>
+              <p className="mt-3 text-sm text-ink/75">aw makes ă</p>
             </div>
           )}
         </div>
       </div>
-      <figcaption className="mt-2 text-center text-xs text-ink/45">
+      <figcaption className="mt-2 text-center text-xs text-ink/75">
         Illustrated guide · {device === "iphone" ? "Apple keyboard" : "Gboard required"}
       </figcaption>
     </figure>

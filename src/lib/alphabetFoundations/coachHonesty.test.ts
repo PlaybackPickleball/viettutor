@@ -55,6 +55,7 @@ describe("alphabet coach honesty", () => {
 
   it("labels unreviewed / TTS audio clearly", () => {
     expect(audioStatusLabel("tts_fallback")).toBe("Synthetic voice");
-    expect(audioStatusLabel("native_unreviewed")).toMatch(/pending/i);
+    // "Recorded voice" makes no claim that a teacher has checked it.
+    expect(audioStatusLabel("native_unreviewed")).not.toMatch(/teacher|checked/i);
   });
 });

@@ -118,6 +118,6 @@ export function scorePlacement(
     familiarGroupIds,
     completedAt: nowIso,
     noteEn:
-      "Written and listening check only — we did not measure speaking. You can review any group anytime.",
+      "This checked reading and listening. We did not measure speaking. You can review any group any time.",
   };
 }

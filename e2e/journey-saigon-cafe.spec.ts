@@ -28,12 +28,12 @@ test.describe("Saigon café Xin chào pilot", () => {
 
     // Challenge: missing huyền via type path
     await expect(page.getByText(/Your turn|greet them/i).first()).toBeVisible({ timeout: 10_000 });
-    await page.getByRole("button", { name: /Prefer to type/i }).click();
-    await page.getByPlaceholder(/diacritics/i).fill("xin chao");
+    await page.getByRole("button", { name: /Type it instead/i }).click();
+    await page.getByPlaceholder(/Type with marks/i).fill("xin chao");
     await page.getByRole("button", { name: /^Check$/i }).click();
     await expect(page.getByText(/huyền mark: chào/i)).toBeVisible();
 
-    await page.getByPlaceholder(/diacritics/i).fill("Xin chào");
+    await page.getByPlaceholder(/Type with marks/i).fill("Xin chào");
     await page.getByRole("button", { name: /^Check$/i }).click();
 
     await expect(page.getByText(/You can now say hello in Vietnamese/i)).toBeVisible();
@@ -61,12 +61,12 @@ test.describe("Saigon café Xin chào pilot", () => {
     await page.getByRole("button", { name: /^chào/i }).click();
     await page.getByRole("button", { name: /^Check$/i }).click();
     await expect(page.getByText(/You can now say hello/i)).toBeVisible();
-    await expect(page.getByText(/replay does not add XP|Progress saved/i).first()).toBeVisible();
+    await expect(page.getByText(/Your progress is saved/i).first()).toBeVisible();
 
     await page.goto("/learn/u1-l01");
     await dismissGetStarted(page);
     await expect(page.getByRole("heading", { name: /Say hello at a Saigon café/i })).toBeVisible();
-    await expect(page.getByText(/finished this before|replay anytime/i).first()).toBeVisible({
+    await expect(page.getByText(/finished this before/i).first()).toBeVisible({
       timeout: 10_000,
     });
   });

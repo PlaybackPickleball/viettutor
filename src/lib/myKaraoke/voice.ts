@@ -85,7 +85,7 @@ export async function hearMyKaraokeText(
 ): Promise<MyKaraokeVoiceResult> {
   const trimmed = text.trim();
   if (!trimmed) {
-    return { kind: "unavailable", label: "No voice available for that selection." };
+    return { kind: "unavailable", label: "There’s nothing to say for that." };
   }
 
   stopSpeaking();
@@ -98,8 +98,8 @@ export async function hearMyKaraokeText(
       return {
         kind: pack ? "reviewed_vocab" : "southern_syllable",
         label: pack
-          ? "Reviewed ẤMi Viet vocabulary recording (spoken tones — not the song melody)."
-          : "Southern Vietnamese syllable recording (spoken tones — not the song melody).",
+          ? "Recorded voice, as spoken rather than sung."
+          : "Recorded Southern voice, as spoken rather than sung.",
       };
     } catch {
       /* fall through */
@@ -112,13 +112,13 @@ export async function hearMyKaraokeText(
     return {
       kind: "synthetic",
       label:
-        "Synthetic voice fallback (spoken tones — not the song melody). Natural TTS needs a signed-in session when configured.",
+        "Computer voice, as spoken rather than sung.",
     };
   } catch {
     return {
       kind: "unavailable",
       label:
-        "No voice available right now on this device (no reviewed clip, and synthetic speech failed). Karaoke still works.",
+        "The voice isn’t working right now. Your song still plays.",
     };
   }
 }

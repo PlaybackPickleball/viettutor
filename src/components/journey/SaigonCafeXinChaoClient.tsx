@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
+import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonHeader, minutesLeft } from "@/components/lesson/LessonHeader";
+import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
 import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
 import { browserStore } from "@/lib/experience/store";
-import { touchGuidedActivity } from "@/lib/experience/resume";
+import { CAFE_STEP_TOTAL, loadResume, touchGuidedActivity } from "@/lib/experience/resume";
+import { forgetTabPage } from "@/lib/nav/memory";
 import {
   isJourneyLessonComplete,
   loadJourneyProgress,
@@ -20,27 +24,27 @@ import {
   tilesMatchGreeting,
   xinChaoTileBank,
 } from "@/lib/journey/saigonCafeXinChao";
-import { speakVietnamese, stopSpeaking } from "@/lib/audio";
+import { stopSpeaking } from "@/lib/audio";
 
 type Step = "scene" | "build" | "challenge" | "finish" | "vowel";
 
-/**
- * Pilot mission for /learn/u1-l01 only — Say hello at a Saigon café.
- * Same lesson id / progress / next lesson; does not rewrite the journey engine.
- */
+/** The steps that are saved, in order. */
+const SAVED_STEPS: Step[] = ["scene", "build", "challenge"];
+
+/** The /learn/u1-l01 lesson: say hello at a Saigon café. */
 export function SaigonCafeXinChaoClient() {
   const [step, setStep] = useState<Step>("scene");
   const [ready, setReady] = useState(false);
   const [wasComplete, setWasComplete] = useState(false);
   const [workerWave, setWorkerWave] = useState(false);
-  const [audioBusy, setAudioBusy] = useState(false);
-  const [audioError, setAudioError] = useState<string | null>(null);
+  const [noAudio, setNoAudio] = useState(false);
+  const [playOnOpen, setPlayOnOpen] = useState(false);
+  const listenRef = useRef<ListenControlsHandle | null>(null);
   const [buildTiles, setBuildTiles] = useState<string[]>([]);
   const [challengeTiles, setChallengeTiles] = useState<string[]>([]);
   const [typed, setTyped] = useState("");
   const [showTyped, setShowTyped] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [misses, setMisses] = useState(0);
   const bank = useMemo(() => xinChaoTileBank(7), []);
   const liveId = useId();
   const gradedRef = useRef(false);
@@ -59,41 +63,47 @@ export function SaigonCafeXinChaoClient() {
       href: `/learn/${SAIGON_CAFE_LESSON_ID}`,
       engine: true as const,
     };
-    setWasComplete(isJourneyLessonComplete(lesson, journey));
-    touchGuidedActivity(browserStore(), SAIGON_CAFE_LESSON_ID, 0);
+    const complete = isJourneyLessonComplete(lesson, journey);
+    setWasComplete(complete);
+    const saved = loadResume(browserStore()).guided;
+    const savedIndex =
+      !complete && saved?.lessonId === SAIGON_CAFE_LESSON_ID ? (saved.exerciseIndex ?? 0) : 0;
+    const index = SAVED_STEPS[savedIndex] ? savedIndex : 0;
+    setStep(SAVED_STEPS[index]!);
+    touchGuidedActivity(browserStore(), SAIGON_CAFE_LESSON_ID, index);
     setReady(true);
     return () => stopSpeaking();
   }, []);
 
-  const playGreeting = useCallback(async (slow = false) => {
-    setAudioError(null);
-    setAudioBusy(true);
-    try {
-      await speakVietnamese(SAIGON_CAFE_GREETING, { slow });
-    } catch {
-      setAudioError("Audio didn’t play. Retry when you’re ready.");
-    } finally {
-      setAudioBusy(false);
-    }
-  }, []);
+  useEffect(() => {
+    if (step !== "build" || !playOnOpen) return;
+    setPlayOnOpen(false);
+    void listenRef.current?.play(false);
+  }, [step, playOnOpen]);
+
+  function go(next: Step) {
+    stopSpeaking();
+    setFeedback(null);
+    setStep(next);
+    touchGuidedActivity(browserStore(), SAIGON_CAFE_LESSON_ID, Math.max(0, SAVED_STEPS.indexOf(next)));
+  }
 
   function finishMission() {
     if (!gradedRef.current) {
       markJourneyLessonComplete(SAIGON_CAFE_LESSON_ID);
       gradedRef.current = true;
     }
-    touchGuidedActivity(browserStore(), SAIGON_CAFE_LESSON_ID, 0);
-    setStep("finish");
+    forgetTabPage(`/learn/${SAIGON_CAFE_LESSON_ID}`);
+    go("finish");
   }
 
   function checkBuild() {
     if (tilesMatchGreeting(buildTiles)) {
-      setFeedback("Nice — Xin chào.");
+      setFeedback("Nice. Xin chào!");
       setWorkerWave(true);
-      window.setTimeout(() => setStep("challenge"), 700);
+      window.setTimeout(() => go("challenge"), 700);
       return;
     }
-    setMisses((m) => m + 1);
     setFeedback(gradeXinChaoGreeting(buildTiles.join(" ")).hint ?? "Try Xin, then chào.");
   }
 
@@ -105,7 +115,6 @@ export function SaigonCafeXinChaoClient() {
       finishMission();
       return;
     }
-    setMisses((m) => m + 1);
     setFeedback(grade.hint);
   }
 
@@ -113,223 +122,115 @@ export function SaigonCafeXinChaoClient() {
     return (
       <div className="studio-shell scene-wash" role="status">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Opening the café…</p>
+        <p className="mt-10 text-ink/75">Opening the café…</p>
       </div>
     );
   }
 
+  const stepIndex = SAVED_STEPS.indexOf(step);
+  const showSteps = stepIndex >= 0;
+  const picked = step === "build" ? buildTiles : challengeTiles;
+  const setPicked = step === "build" ? setBuildTiles : setChallengeTiles;
+
   return (
-    <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <BrandMark />
-          <p className="quiet-label mt-3">Unit 1 · Discover · pilot</p>
-          <h1 className="mt-1 font-display text-2xl text-ink sm:text-3xl">
-            {step === "vowel" ? "Practice the vowel a" : "Say hello at a Saigon café"}
-          </h1>
-          <p className="mt-1 text-sm text-ink/55" lang="vi">
-            Xin chào · Southern first
-          </p>
-        </div>
-        <Link href="/learn" className="teacher-btn-secondary px-4 py-2 text-sm">
-          Learn
-        </Link>
-      </header>
+    <div className="studio-shell scene-wash">
+      <LessonHeader
+        backHref="/learn"
+        backLabel="Learn"
+        title={step === "vowel" ? "Practice the vowel a" : "Say hello at a Saigon café"}
+        step={showSteps ? stepIndex + 1 : undefined}
+        total={showSteps ? CAFE_STEP_TOTAL : undefined}
+        minutesLeft={showSteps ? minutesLeft(4, stepIndex, CAFE_STEP_TOTAL) : undefined}
+      />
 
       {step === "scene" ? (
-        <section className="ami-card relative overflow-hidden px-4 py-6" aria-labelledby={liveId}>
+        <section aria-labelledby={liveId}>
           <CafeScene waving={false} />
-          <p id={liveId} className="mt-5 font-display text-xl text-ink">
+          <h2 id={liveId} className="mt-5 font-display text-xl text-ink">
             A café worker looks up as you walk in.
-          </p>
-          <p className="mt-2 text-sm text-ink/60">
-            One greeting opens the conversation — about a minute.
-          </p>
-          <button
-            type="button"
-            className="teacher-btn-primary mt-6 w-full"
-            onClick={() => {
-              setStep("build");
-              void playGreeting(false);
-            }}
-          >
-            Hear the greeting
-          </button>
+          </h2>
+          <p className="mt-2 text-ink/80">Learn one greeting to open the conversation.</p>
           {wasComplete ? (
-            <p className="mt-3 text-center text-xs text-ink/45">
-              You’ve finished this before — replay anytime (no extra XP).
-            </p>
+            <p className="mt-3 text-sm text-ink/75">You’ve finished this before. Replay it any time.</p>
           ) : null}
         </section>
       ) : null}
 
-      {step === "build" ? (
+      {step === "build" || step === "challenge" ? (
         <section className="space-y-4" aria-live="polite">
-          <CafeScene waving={workerWave} />
-          <p className="font-display text-xl text-ink">Build the greeting</p>
-          <p className="text-sm text-ink/55">
-            Listen, then tap the tiles in order — keyboard works too (1–4).
-          </p>
-          <AudioRow
-            busy={audioBusy}
-            error={audioError}
-            onPlay={() => void playGreeting(false)}
-            onSlow={() => void playGreeting(true)}
-          />
-          <AssembledPhrase tiles={buildTiles} onClear={() => setBuildTiles([])} />
-          <TileBank
-            bank={bank}
-            used={buildTiles}
-            onTap={(tile) => {
-              setFeedback(null);
-              setBuildTiles((t) => [...t, tile]);
-            }}
-          />
-          <div className="flex flex-wrap gap-2">
+          <CafeScene waving={workerWave && step === "build"} />
+          <h2 className="font-display text-xl text-ink">
+            {step === "build" ? "Build the greeting you hear" : "Your turn: greet them"}
+          </h2>
+          {step === "build" ? (
+            noAudio ? (
+              <p className="text-ink/80">
+                The greeting is <span lang="vi">Xin chào</span>.
+              </p>
+            ) : (
+              <ListenControls
+                ref={listenRef}
+                text={SAIGON_CAFE_GREETING}
+                onContinueWithoutAudio={() => setNoAudio(true)}
+              />
+            )
+          ) : null}
+          {step === "challenge" && showTyped ? (
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="cafe-greeting" className="quiet-label">
+                  Your greeting
+                </label>
+                <KeyboardSetupLink />
+              </div>
+              <input
+                id="cafe-greeting"
+                type="text"
+                lang="vi"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                value={typed}
+                onChange={(e) => {
+                  setTyped(e.target.value.normalize("NFC"));
+                  setFeedback(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") checkChallenge();
+                }}
+                placeholder="Type with marks…"
+                className="mt-2 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 font-hand text-3xl text-ink outline-none ring-coral/40 focus:ring-2"
+                autoFocus
+              />
+            </div>
+          ) : (
+            <>
+              <AssembledPhrase tiles={picked} onClear={() => setPicked([])} blank={step === "challenge"} />
+              <TileBank
+                bank={bank}
+                used={picked}
+                onTap={(tile) => {
+                  setFeedback(null);
+                  setPicked((t) => [...t, tile]);
+                }}
+              />
+            </>
+          )}
+          {step === "challenge" ? (
             <button
               type="button"
-              className="teacher-btn-secondary"
+              className="text-link"
               onClick={() => {
-                setBuildTiles((t) => t.slice(0, -1));
+                setShowTyped((v) => !v);
+                setTyped("");
                 setFeedback(null);
               }}
             >
-              Undo
+              {showTyped ? "Use the tiles instead" : "Type it instead"}
             </button>
-            <button
-              type="button"
-              className="teacher-btn-primary flex-1"
-              disabled={buildTiles.length === 0}
-              onClick={checkBuild}
-            >
-              Check
-            </button>
-          </div>
-          {feedback ? <p className="text-sm text-ink/70">{feedback}</p> : null}
-          {workerWave ? (
-            <p className="text-center text-sm text-coral" lang="vi">
-              Worker: Xin chào! ★
-            </p>
           ) : null}
-        </section>
-      ) : null}
-
-      {step === "challenge" ? (
-        <section className="space-y-4" aria-live="polite">
-          <CafeScene waving={false} />
-          <p className="font-display text-xl text-ink">Your turn — greet them</p>
-          <p className="text-sm text-ink/55">
-            No translation on this step. Word tiles first; typing is optional.
-          </p>
-          <AssembledPhrase tiles={challengeTiles} onClear={() => setChallengeTiles([])} blank />
-          {!showTyped ? (
-            <>
-              <TileBank
-                bank={bank}
-                used={challengeTiles}
-                onTap={(tile) => {
-                  setFeedback(null);
-                  setChallengeTiles((t) => [...t, tile]);
-                }}
-              />
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="teacher-btn-secondary"
-                  onClick={() => {
-                    setChallengeTiles((t) => t.slice(0, -1));
-                    setFeedback(null);
-                  }}
-                >
-                  Undo
-                </button>
-                <button
-                  type="button"
-                  className="teacher-btn-primary flex-1"
-                  disabled={challengeTiles.length === 0}
-                  onClick={checkChallenge}
-                >
-                  Check
-                </button>
-              </div>
-              <button
-                type="button"
-                className="text-sm text-ink/45 underline-offset-2 hover:underline"
-                onClick={() => {
-                  setShowTyped(true);
-                  setTyped("");
-                  setFeedback(null);
-                }}
-              >
-                Prefer to type instead
-              </button>
-              <Link
-                href="/keyboard?from=/learn/u1-l01"
-                data-keyboard-guide-entry=""
-                className="mt-2 inline-flex min-h-12 items-center text-base font-medium text-coral underline-offset-2 hover:underline"
-              >
-                Set up Vietnamese typing
-              </Link>
-            </>
-          ) : (
-            <>
-              <div className="flex items-center justify-between gap-2">
-                <span className="quiet-label">Your greeting</span>
-                <KeyboardSetupLink />
-              </div>
-              <label className="block">
-                <span className="sr-only">Your greeting</span>
-                <input
-                  type="text"
-                  lang="vi"
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  value={typed}
-                  onChange={(e) => {
-                    setTyped(e.target.value.normalize("NFC"));
-                    setFeedback(null);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") checkChallenge();
-                  }}
-                  placeholder="Type with diacritics…"
-                  className="mt-2 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 font-hand text-3xl text-ink outline-none ring-coral/40 focus:ring-2"
-                  autoFocus
-                />
-              </label>
-              <Link
-                href="/keyboard?from=/learn/u1-l01"
-                data-keyboard-guide-entry=""
-                className="inline-flex min-h-12 items-center text-base font-medium text-coral underline-offset-2 hover:underline"
-              >
-                Set up Vietnamese typing
-              </Link>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="teacher-btn-secondary"
-                  onClick={() => {
-                    setShowTyped(false);
-                    setTyped("");
-                    setFeedback(null);
-                  }}
-                >
-                  Back to tiles
-                </button>
-                <button
-                  type="button"
-                  className="teacher-btn-primary flex-1"
-                  disabled={!typed.trim()}
-                  onClick={checkChallenge}
-                >
-                  Check
-                </button>
-              </div>
-            </>
-          )}
           {feedback ? (
-            <p className="rounded-2xl bg-soft px-4 py-3 text-sm text-ink/70" role="status">
+            <p className="rounded-2xl bg-soft px-4 py-3 text-sm text-ink" role="status">
               {feedback}
             </p>
           ) : null}
@@ -337,74 +238,60 @@ export function SaigonCafeXinChaoClient() {
       ) : null}
 
       {step === "finish" ? (
-        <section className="ami-card space-y-4 px-4 py-6 animate-riseIn">
+        <section className="space-y-4 animate-riseIn">
           <CafeScene waving />
           <h2 className="font-display text-2xl text-ink">You can now say hello in Vietnamese</h2>
-          <p className="text-sm text-ink/60" lang="vi">
-            Xin chào — Southern café greeting.
-          </p>
-          <AudioRow
-            busy={audioBusy}
-            error={audioError}
-            onPlay={() => void playGreeting(false)}
-            onSlow={() => void playGreeting(true)}
-            playLabel="Replay Xin chào"
-          />
-          <Link
-            href={`/learn/${SAIGON_CAFE_NEXT_LESSON_ID}`}
-            className="teacher-btn-primary flex w-full justify-center text-center"
-          >
-            Next: Tôi tên là…
-          </Link>
-          <button
-            type="button"
-            className="w-full text-sm text-ink/45 underline-offset-2 hover:underline"
-            onClick={() => setStep("vowel")}
-          >
-            Practice the vowel a (optional follow-up)
-          </button>
-          <p className="text-center text-xs text-ink/40">
-            {wasComplete || gradedRef.current
-              ? "Progress saved · replay does not add XP"
-              : "Lesson stamped on Learn"}
-          </p>
+          <ListenControls text={SAIGON_CAFE_GREETING} />
+          <p className="text-sm text-ink/75">Your progress is saved.</p>
         </section>
       ) : null}
 
       {step === "vowel" ? (
-        <section className="ami-card space-y-4 px-4 py-6">
-          <p className="quiet-label">Optional follow-up</p>
-          <p className="font-display text-xl text-ink">Practice the vowel a</p>
-          <p className="text-sm text-ink/55">
-            Open Southern “ah” — labeled practice only, not the greeting check.
-          </p>
-          <p className="text-center font-hand text-6xl text-ink" lang="vi">
+        <section className="space-y-4 text-center">
+          <p className="text-ink/80">Open your mouth and say “ah”.</p>
+          <p className="font-hand text-6xl text-ink" lang="vi">
             a
           </p>
+          <ListenControls text="a" className="justify-center" />
+        </section>
+      ) : null}
+
+      <LessonAction>
+        {step === "scene" ? (
           <button
             type="button"
             className="teacher-btn-primary w-full"
-            disabled={audioBusy}
             onClick={() => {
-              setAudioError(null);
-              setAudioBusy(true);
-              void speakVietnamese("a", {})
-                .catch(() => setAudioError("Audio didn’t play. Retry when you’re ready."))
-                .finally(() => setAudioBusy(false));
+              setPlayOnOpen(true);
+              go("build");
             }}
           >
-            {audioBusy ? "Playing…" : audioError ? "Retry a" : "Hear a"}
+            Hear the greeting
           </button>
-          {audioError ? (
-            <p className="text-sm text-amber" role="alert">
-              {audioError}
-            </p>
-          ) : null}
-          <button type="button" className="teacher-btn-secondary w-full" onClick={() => setStep("finish")}>
+        ) : step === "build" || step === "challenge" ? (
+          <button
+            type="button"
+            className="teacher-btn-primary w-full"
+            disabled={step === "challenge" && showTyped ? !typed.trim() : picked.length === 0 || (step === "build" && workerWave)}
+            onClick={step === "build" ? checkBuild : checkChallenge}
+          >
+            Check
+          </button>
+        ) : step === "vowel" ? (
+          <button type="button" className="teacher-btn-primary w-full" onClick={() => setStep("finish")}>
             Back to finish
           </button>
-        </section>
-      ) : null}
+        ) : (
+          <>
+            <Link href={`/learn/${SAIGON_CAFE_NEXT_LESSON_ID}`} className="teacher-btn-primary w-full text-center">
+              Next: Tôi tên là…
+            </Link>
+            <button type="button" className="text-link" onClick={() => setStep("vowel")}>
+              Practice the vowel a
+            </button>
+          </>
+        )}
+      </LessonAction>
     </div>
   );
 }
@@ -435,7 +322,7 @@ function CafeScene({ waving }: { waving?: boolean }) {
         </div>
         <div className="mt-1 h-16 w-20 rounded-t-[2rem] bg-coral/85" />
         <p
-          className={`absolute -right-2 top-2 rounded-full bg-paper px-2 py-0.5 text-[10px] text-ink/70 shadow-sm transition motion-reduce:transition-none ${
+          className={`absolute -right-2 top-2 rounded-full bg-paper px-2 py-0.5 text-xs text-ink/75 shadow-sm transition motion-reduce:transition-none ${
             waving ? "opacity-100" : "opacity-0"
           }`}
           lang="vi"
@@ -443,38 +330,6 @@ function CafeScene({ waving }: { waving?: boolean }) {
           Xin chào!
         </p>
       </div>
-    </div>
-  );
-}
-
-function AudioRow({
-  busy,
-  error,
-  onPlay,
-  onSlow,
-  playLabel = "Play",
-}: {
-  busy: boolean;
-  error: string | null;
-  onPlay: () => void;
-  onSlow: () => void;
-  playLabel?: string;
-}) {
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="teacher-btn-primary flex-1" disabled={busy} onClick={onPlay}>
-          {busy ? "Playing…" : error ? "Retry" : playLabel}
-        </button>
-        <button type="button" className="teacher-btn-secondary" disabled={busy} onClick={onSlow}>
-          Slow
-        </button>
-      </div>
-      {error ? (
-        <p className="text-sm text-amber" role="alert">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -494,7 +349,7 @@ function AssembledPhrase({
         {tiles.length ? tiles.join(" ") : blank ? "· · ·" : "Tap tiles…"}
       </p>
       {tiles.length ? (
-        <button type="button" className="text-xs text-ink/45 underline" onClick={onClear}>
+        <button type="button" className="text-link" onClick={onClear}>
           Clear
         </button>
       ) : null}
@@ -547,7 +402,7 @@ function TileBank({
             onClick={() => onTap(tile)}
           >
             <span className="block">{tile}</span>
-            <span className="mt-1 block text-[10px] font-sans text-ink/35">Key {i + 1}</span>
+            <span className="mt-1 hidden text-xs font-sans text-ink/75 sm:block">Key {i + 1}</span>
           </button>
         );
       })}

@@ -164,7 +164,8 @@ export function completePathLesson(
   const lesson = getPathLesson(lessonId);
   if (!lesson || !lesson.playable) return state;
 
-  const ratio = totalGraded === 0 ? 1 : correctCount / totalGraded;
+  // Nothing answered means nothing to score. The lesson still completes.
+  const ratio = totalGraded === 0 ? 0 : correctCount / totalGraded;
   const stars = starsFromRatio(ratio, lesson.starThresholds);
   const prev = state.lessons[lessonId];
   const alreadyXp = prev?.completed ? prev.xpEarned : 0;

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AudioStatusBadge } from "@/components/alphabet/AudioStatusBadge";
-import { BrandMark } from "@/components/BrandMark";
+import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { ListenControls } from "@/components/ListenControls";
 import { PLACEMENT_QUESTIONS, scorePlacement } from "@/lib/alphabetFoundations/placement";
 import { getAlphabetGroup } from "@/lib/alphabetFoundations/groups";
@@ -20,57 +21,57 @@ export function AlphabetPlacementClient() {
   const q = PLACEMENT_QUESTIONS[index];
   const total = PLACEMENT_QUESTIONS.length;
 
-  const startGroup = useMemo(
-    () => (result ? getAlphabetGroup(result.startGroupId) : null),
-    [result],
-  );
+  const startGroup = useMemo(() => (result ? getAlphabetGroup(result.startGroupId) : null), [result]);
+
+  function advance(nextAnswers: Record<string, string>) {
+    if (index + 1 >= total) {
+      const scored = scorePlacement(nextAnswers);
+      const store = browserStore();
+      savePlacementResult(store, scored);
+      touchAlphabetActivity(store, scored.startGroupId, 0);
+      setResult(scored);
+    } else {
+      setIndex((i) => i + 1);
+      setSelected(null);
+    }
+  }
 
   function submitChoice(id: string) {
     if (!q || selected) return;
     setSelected(id);
     const nextAnswers = { ...answers, [q.id]: id };
     setAnswers(nextAnswers);
-    window.setTimeout(() => {
-      if (index + 1 >= total) {
-        const scored = scorePlacement(nextAnswers);
-        const store = browserStore();
-        savePlacementResult(store, scored);
-        touchAlphabetActivity(store, scored.startGroupId, 0);
-        setResult(scored);
-      } else {
-        setIndex((i) => i + 1);
-        setSelected(null);
-      }
-    }, 280);
+    window.setTimeout(() => advance(nextAnswers), 280);
+  }
+
+  /** Audio failed, so the question stays unanswered and never counts as known. */
+  function skipQuestion() {
+    if (selected) return;
+    advance(answers);
   }
 
   if (result && startGroup) {
     return (
-      <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
-        <BrandMark href="/alphabet" />
-        <p className="quiet-label mt-4">Check complete</p>
-        <h1 className="mt-1 font-display text-3xl text-ink">Here’s a sensible start</h1>
-        <p className="mt-3 text-ink/65">{result.noteEn}</p>
+      <div className="studio-shell scene-wash animate-riseIn overflow-x-clip">
+        <LessonHeader backHref="/alphabet" backLabel="Alphabet" title="Here’s a good place to start" />
+        <p className="text-ink/80">{result.noteEn}</p>
         <p className="mt-4 font-display text-xl text-ink">
           Start at group {startGroup.order} · {startGroup.titleEn}
         </p>
         {result.familiarGroupIds.length > 0 ? (
-          <p className="mt-2 text-sm text-ink/55">
-            Familiar for written/listening (review anytime):{" "}
-            {result.familiarGroupIds.join(", ")}
+          <p className="mt-2 text-sm text-ink/75">
+            You already know:{" "}
+            {result.familiarGroupIds.map((id) => getAlphabetGroup(id)?.titleEn ?? id).join(", ")}. You can
+            review these any time.
           </p>
         ) : (
-          <p className="mt-2 text-sm text-ink/55">We’ll begin at group 1 — no rush.</p>
+          <p className="mt-2 text-sm text-ink/75">We’ll begin with the first group.</p>
         )}
-        <Link
-          href={`/alphabet/g/${startGroup.id}`}
-          className="teacher-btn-primary mt-8 w-full text-center"
-        >
-          Start · {startGroup.titleEn}
-        </Link>
-        <Link href="/alphabet" className="teacher-btn-secondary mt-3 w-full text-center">
-          Alphabet hub
-        </Link>
+        <LessonAction>
+          <Link href={`/alphabet/g/${startGroup.id}`} className="teacher-btn-primary w-full text-center">
+            Start: {startGroup.titleEn}
+          </Link>
+        </LessonAction>
       </div>
     );
   }
@@ -78,46 +79,29 @@ export function AlphabetPlacementClient() {
   if (!q) {
     return (
       <div className="studio-shell scene-wash">
-        <BrandMark />
-        <p className="mt-10 text-ink/50">No questions.</p>
+        <LessonHeader backHref="/alphabet" backLabel="Alphabet" title="Check what you know" />
+        <p className="text-ink/80">There are no questions right now.</p>
       </div>
     );
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <BrandMark href="/alphabet" />
-          <p className="quiet-label mt-3">Check what you know</p>
-          <h1 className="mt-1 font-display text-2xl text-ink">Written + listening</h1>
-          <p className="mt-1 text-sm text-ink/55">
-            No mic · ~2 min · does not measure speaking
-          </p>
-        </div>
-        <Link
-          href="/alphabet"
-          className="shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-ink/70 ring-1 ring-[#e8d9c8]"
-        >
-          Exit
-        </Link>
-      </header>
-
-      <div className="mb-4 h-2 overflow-hidden rounded-full bg-ink/10" aria-label="Check progress">
-        <div
-          className="h-full rounded-full bg-coral transition-all motion-reduce:transition-none"
-          style={{ width: `${Math.round(((index + 1) / total) * 100)}%` }}
-        />
-      </div>
+    <div className="studio-shell scene-wash animate-riseIn overflow-x-clip">
+      <LessonHeader
+        backHref="/alphabet"
+        backLabel="Alphabet"
+        title="Check what you know"
+        step={index + 1}
+        total={total}
+        unit="Question"
+      />
+      {index === 0 ? <p className="mb-4 text-ink/80">Reading and listening only. No speaking.</p> : null}
 
       <section className="ami-card px-4 py-5">
-        <p className="text-xs text-ink/45">
-          Question {index + 1} of {total}
-        </p>
         <p className="mt-2 text-ink/80">{q.promptEn}</p>
         {q.audio ? (
           <div className="mt-4">
-            <ListenControls text={q.audio} nativePath={q.nativePath} />
+            <ListenControls text={q.audio} nativePath={q.nativePath} onContinueWithoutAudio={skipQuestion} />
             {q.audioStatus ? <AudioStatusBadge status={q.audioStatus} /> : null}
           </div>
         ) : null}

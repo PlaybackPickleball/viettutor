@@ -198,7 +198,7 @@ export function AlignAdminClient({ songId }: { songId: string }) {
     return (
       <div className="studio-shell">
         <BrandMark />
-        <p className="mt-6 text-sm text-ink/55">
+        <p className="mt-6 text-sm text-ink/75">
           No karaoke document yet for <code>{songId}</code>. Upload audio, paste verified lyrics, and
           run forced alignment below.
         </p>
@@ -231,13 +231,13 @@ export function AlignAdminClient({ songId }: { songId: string }) {
     <div className="studio-shell scene-wash animate-riseIn">
       <div className="flex items-start justify-between gap-3">
         <BrandMark />
-        <Link href="/sing/admin" className="text-sm text-coral underline-offset-2 hover:underline">
+        <Link href="/sing/admin" className="text-sm text-coral-ink underline-offset-2 hover:underline">
           Admin
         </Link>
       </div>
       <p className="quiet-label mt-5">Song administration</p>
       <h1 className="mt-1 font-display text-2xl text-ink">Synchronization editor</h1>
-      <p className="mt-2 text-sm text-ink/55">
+      <p className="mt-2 text-sm text-ink/75">
         Demucs vocal isolation + Vietnamese forced alignment. Playback clock is{" "}
         <code>audio.currentTime</code> minus global offset. Edit individual word ms while listening.
       </p>
@@ -260,21 +260,21 @@ export function AlignAdminClient({ songId }: { songId: string }) {
 
       <section className="ami-card mt-4 px-4 py-4">
         <p className="quiet-label">Pipeline</p>
-        <ul className="mt-2 space-y-1 text-xs text-ink/55">
+        <ul className="mt-2 space-y-1 text-xs text-ink/75">
           {describePipeline().map((s) => (
             <li key={s.step}>
-              <span className="font-medium text-ink/70">{s.step}</span> · {s.provider}
+              <span className="font-medium text-ink/75">{s.step}</span> · {s.provider}
             </li>
           ))}
         </ul>
         {uncertain.length ? (
-          <p className="mt-2 text-xs text-coral">
+          <p className="mt-2 text-xs text-coral-ink">
             {uncertain.length} token(s) flagged for timing review.
           </p>
         ) : (
-          <p className="mt-2 text-xs text-ink/40">No low-confidence timing flags.</p>
+          <p className="mt-2 text-xs text-ink/75">No low-confidence timing flags.</p>
         )}
-        <p className="mt-1 text-xs text-ink/40">
+        <p className="mt-1 text-xs text-ink/75">
           pipeline: {song.pipelineVersion ?? "—"} · offset {song.globalOffsetMs ?? 0} ms ·{" "}
           {song.publishStatus}
         </p>
@@ -298,7 +298,7 @@ export function AlignAdminClient({ songId }: { songId: string }) {
           <button type="button" className="circle-btn" onClick={() => setPlaying((p) => !p)}>
             {playing ? "❚❚" : "▶"}
           </button>
-          <span className="text-sm text-ink/55">
+          <span className="text-sm text-ink/75">
             {formatKaraokeTime(tSec)} / {formatKaraokeTime(durationSec)} · lyric clock{" "}
             {formatKaraokeTime(Math.max(0, tMs / 1000))}
           </span>
@@ -368,7 +368,7 @@ export function AlignAdminClient({ songId }: { songId: string }) {
                   lang="vi"
                 >
                   {t.text}{" "}
-                  <span className="text-xs text-ink/40">
+                  <span className="text-xs text-ink/75">
                     {t.startMs}–{t.endMs} ms · {t.contextualEnglish}
                   </span>
                 </button>
@@ -499,7 +499,7 @@ function SyncIngest(props: {
         onChange={(e) => props.onLyrics(e.target.value)}
         placeholder="Paste exact lyrics…"
       />
-      <label className="mt-3 flex items-center gap-2 text-sm text-ink/70">
+      <label className="mt-3 flex items-center gap-2 text-sm text-ink/75">
         <input
           type="checkbox"
           checked={props.isolateVocals}
@@ -515,8 +515,8 @@ function SyncIngest(props: {
       >
         {props.busy ? "Aligning…" : "Run forced alignment"}
       </button>
-      {props.status ? <p className="mt-2 whitespace-pre-wrap text-xs text-ink/55">{props.status}</p> : null}
-      <p className="mt-2 text-[11px] text-ink/40">Song id: {props.songId}</p>
+      {props.status ? <p className="mt-2 whitespace-pre-wrap text-xs text-ink/75">{props.status}</p> : null}
+      <p className="mt-2 text-xs text-ink/75">Song id: {props.songId}</p>
     </section>
   );
 }

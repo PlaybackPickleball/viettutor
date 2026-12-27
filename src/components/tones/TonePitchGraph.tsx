@@ -58,14 +58,7 @@ export function TonePitchGraph({
   return (
     <div className={`overflow-hidden rounded-2xl bg-ink/[0.04] px-3 py-2 ${className}`}>
       <div className="flex items-center justify-between gap-2">
-        <p className="quiet-label">
-          {mode === "measured" ? "Measured pitch (local)" : "Illustrative pitch patterns"}
-        </p>
-        {mode === "illustrative" ? (
-          <span className="text-[10px] text-ink/40">teaching shape · not a lab plot</span>
-        ) : (
-          <span className="text-[10px] text-ink/40">normalized to your baseline</span>
-        )}
+        <p className="quiet-label">{mode === "measured" ? "Your voice" : "How your voice moves"}</p>
       </div>
       <svg
         key={`${gid}-${playKey}`}
@@ -119,7 +112,7 @@ export function TonePitchGraph({
         ) : null}
       </svg>
       {curves.some((c) => c.label) ? (
-        <ul className="mt-1 flex flex-wrap gap-2 text-[10px] text-ink/55">
+        <ul className="mt-1 flex flex-wrap gap-2 text-xs text-ink/75">
           {curves.map((c, i) =>
             c.label ? (
               <li key={i} className="inline-flex items-center gap-1">

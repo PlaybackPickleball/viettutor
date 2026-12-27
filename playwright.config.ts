@@ -57,5 +57,9 @@ export default defineConfig({
       name: "tablet-viewport",
       use: { ...devices["iPad Pro 11"] },
     },
+    // Safari’s engine. Needs `npx playwright install webkit --with-deps` first.
+    ...(process.env.PLAYWRIGHT_WEBKIT === "1"
+      ? [{ name: "iphone-webkit", use: { ...devices["iPhone 13"] } }]
+      : []),
   ],
 });

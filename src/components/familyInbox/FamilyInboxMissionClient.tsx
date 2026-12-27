@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AudioTraceBadge } from "@/components/familyInbox/AudioTraceBadge";
 import { BrandMark } from "@/components/BrandMark";
 import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
-import { ListenControls } from "@/components/ListenControls";
+import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonHeader, minutesLeft } from "@/components/lesson/LessonHeader";
+import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
 import { SpeakCompareAssess } from "@/components/phonics/path/SpeakCompareAssess";
-import { SOUTHERN_TONE_NOTE } from "@/lib/alphabetFoundations/coachHonesty";
-import { gradeInboxReply, nextInboxMission } from "@/lib/familyInbox/missions";
+import { gradeInboxReply, inboxSteps, nextInboxMission } from "@/lib/familyInbox/missions";
 import type { InboxMission } from "@/lib/familyInbox/types";
 import {
   completeInboxMission,
@@ -20,6 +21,7 @@ import { browserStore } from "@/lib/experience/store";
 import { touchFamilyInboxActivity } from "@/lib/experience/resume";
 import { stopSpeaking } from "@/lib/audio";
 import { playAnswerCue } from "@/lib/sfx";
+import { forgetTabPage } from "@/lib/nav/memory";
 
 type Step = "hear" | "understand" | "decode" | "reply" | "transfer" | "done";
 
@@ -46,8 +48,8 @@ export function FamilyInboxMissionClient({ mission }: Props) {
   const [transferSolved, setTransferSolved] = useState(false);
   const [transferFeedback, setTransferFeedback] = useState<string | null>(null);
   const [showTransferAudio, setShowTransferAudio] = useState(false);
-  const [spokeOptional, setSpokeOptional] = useState(false);
-  const [skippedSpeak, setSkippedSpeak] = useState(false);
+  const [showDecodeHint, setShowDecodeHint] = useState(false);
+  const listenRef = useRef<ListenControlsHandle | null>(null);
 
   const next = nextInboxMission(mission.id);
 
@@ -92,125 +94,120 @@ export function FamilyInboxMissionClient({ mission }: Props) {
     const store = browserStore();
     completeInboxMission(store, mission.id);
     touchFamilyInboxActivity(store, mission.id, 4);
+    forgetTabPage(`/family-inbox/m/${mission.id}`);
     go("done");
+  }
+
+  function sendReply() {
+    const result = gradeInboxReply(mission, tiles, typed);
+    setReplyFeedback(result.tipEn);
+    if (result.ok) {
+      setSent(true);
+      setReactionEn(result.reactionEn);
+    }
+    playAnswerCue(result.ok ? "correct" : "retry");
+  }
+
+  /** Reading a finished message again. Its completion and review date stay as they are. */
+  function readAgain() {
+    setHeard(false);
+    setShowGloss(false);
+    setPartsSeen([]);
+    setDecodeSolved(false);
+    setDecodeFeedback(null);
+    setShowDecodeHint(false);
+    setSelectedDecode(null);
+    setTiles([]);
+    setTyped("");
+    setReplyFeedback(null);
+    setSent(false);
+    setReactionEn(null);
+    setUnderstandPick(null);
+    setUnderstandFeedback(null);
+    setUnderstandSolved(false);
+    setTransferSolved(false);
+    setTransferFeedback(null);
+    setShowTransferAudio(false);
+    go("hear");
   }
 
   if (!ready) {
     return (
       <div className="studio-shell scene-wash" role="status">
         <BrandMark />
-        <p className="mt-10 text-ink/50">Opening inbox…</p>
+        <p className="mt-10 text-ink/75">Opening inbox…</p>
       </div>
     );
   }
 
   if (step === "done") {
     return (
-      <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
-        <BrandMark href="/family-inbox" />
-        <p className="quiet-label mt-4">Message handled</p>
-        <h1 className="mt-1 font-display text-3xl text-ink">{mission.reply.outcomeEn}</h1>
-        <p className="mt-3 rounded-2xl bg-soft px-4 py-3 text-ink/80">
-          {reactionEn ?? mission.reply.reactionEn}
-        </p>
-        <p className="mt-4 text-sm text-ink/55">Fun is the chat reaction — not stars or timers.</p>
-        <div className="mt-8 flex flex-col gap-3">
-          {next ? (
-            <Link href={`/family-inbox/m/${next.id}`} className="teacher-btn-primary w-full text-center">
-              Next message · {next.titleEn}
-            </Link>
-          ) : null}
-          <Link href="/family-inbox" className="teacher-btn-secondary w-full text-center">
-            Family Inbox
+      <div className="studio-shell scene-wash animate-riseIn">
+        <LessonHeader backHref="/family-inbox" backLabel="Family Inbox" title="Message answered" />
+        <p className="font-display text-xl text-ink">{mission.reply.outcomeEn}</p>
+        <p className="mt-3 rounded-2xl bg-soft px-4 py-3 text-ink">{reactionEn ?? mission.reply.reactionEn}</p>
+        <button type="button" className="text-link mt-3 self-start" onClick={readAgain}>
+          Read this message again
+        </button>
+        <LessonAction>
+          <Link
+            href={next ? `/family-inbox/m/${next.id}` : "/"}
+            className="teacher-btn-primary w-full text-center"
+          >
+            {next ? `Next message: ${next.titleEn}` : "See what’s next"}
           </Link>
-          <Link href="/alphabet" className="text-center text-sm text-ink/55 underline">
-            Need a letter? Chart / Alphabet · one tap back anytime
-          </Link>
-        </div>
+        </LessonAction>
       </div>
     );
   }
 
-  return (
-    <div className="studio-shell scene-wash animate-riseIn overflow-x-hidden">
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <BrandMark href="/family-inbox" />
-          <p className="quiet-label mt-3">Tin nhắn gia đình · Fiction</p>
-          <h1 className="mt-1 font-display text-2xl text-ink">{mission.titleEn}</h1>
-          <p className="mt-1 text-sm text-ink/55">
-            {mission.fromName} · {mission.fromRoleEn}
-          </p>
-        </div>
-        <Link
-          href="/family-inbox"
-          className="shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-ink/70 ring-1 ring-[#e8d9c8]"
-        >
-          Exit
-        </Link>
-      </header>
+  const steps = inboxSteps(mission);
+  const position = Math.max(0, steps.findIndex((s) => s === step));
 
-      {/* Chat bubble */}
-      <div className="ami-card px-4 py-4">
-        <p className="text-xs text-ink/45">{mission.fromName}</p>
-        <p className="mt-2 font-display text-2xl text-ink" lang="vi">
-          {mission.incoming.written}
-        </p>
-        {showGloss ? (
-          <p className="mt-2 text-sm text-ink/55">{mission.incoming.glossEn}</p>
-        ) : (
-          <button
-            type="button"
-            className="mt-2 text-sm font-medium text-coral underline"
-            onClick={() => setShowGloss(true)}
-          >
-            Show translation
-          </button>
-        )}
-      </div>
+  return (
+    <div className="studio-shell scene-wash">
+      <LessonHeader
+        backHref="/family-inbox"
+        backLabel="Family Inbox"
+        title={mission.titleEn}
+        titleVi={mission.titleVi}
+        step={position + 1}
+        total={steps.length}
+        minutesLeft={minutesLeft(mission.durationMin, position, steps.length)}
+      />
+
+      {step !== "transfer" ? (
+        <div className="ami-card px-4 py-3">
+          <p className="text-sm text-ink/75">{mission.fromName}</p>
+          <p className="mt-1 font-display text-2xl text-ink" lang="vi">
+            {mission.incoming.written}
+          </p>
+          {showGloss ? (
+            <p className="mt-1 text-sm text-ink/80">{mission.incoming.glossEn}</p>
+          ) : (
+            <button type="button" className="text-link" onClick={() => setShowGloss(true)}>
+              Show translation
+            </button>
+          )}
+        </div>
+      ) : null}
 
       {step === "hear" ? (
-        <section className="ami-card mt-4 px-4 py-5">
-          <p className="text-sm text-ink/65">
-            One bubble · one action. Translation stays behind the tap until you want it.
-          </p>
-          <div className="mt-4">
-            <ListenControls
-              text={mission.incoming.audio.text}
-              nativePath={mission.incoming.audio.nativePath}
-              onListened={() => setHeard(true)}
-            />
-            <AudioTraceBadge
-              status={mission.incoming.audio.status}
-              traceNote={mission.incoming.audio.traceNote}
-            />
-          </div>
-          {!heard ? (
-            <button
-              type="button"
-              className="mt-3 w-full text-sm text-ink/50 underline"
-              onClick={() => {
-                stopSpeaking();
-                setHeard(true);
-              }}
-            >
-              Continue without audio
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className={`teacher-btn-primary mt-6 w-full ${heard ? "" : "opacity-40"}`}
-            disabled={!heard}
-            onClick={() => go(mission.understand ? "understand" : "decode")}
-          >
-            Continue
-          </button>
+        <section className="mt-4">
+          <ListenControls
+            ref={listenRef}
+            text={mission.incoming.audio.text}
+            nativePath={mission.incoming.audio.nativePath}
+            onListened={() => setHeard(true)}
+            onContinueWithoutAudio={() => go(mission.understand ? "understand" : "decode")}
+          />
+          <AudioTraceBadge status={mission.incoming.audio.status} />
         </section>
       ) : null}
 
       {step === "understand" && mission.understand ? (
         <section className="ami-card mt-4 px-4 py-5">
-          <p className="text-sm font-medium text-ink">{mission.understand.promptEn}</p>
+          <h2 className="font-display text-lg text-ink">{mission.understand.promptEn}</h2>
           <ul className="mt-3 space-y-2">
             {mission.understand.choices.map((choice) => (
               <li key={choice.id}>
@@ -239,25 +236,20 @@ export function FamilyInboxMissionClient({ mission }: Props) {
             ))}
           </ul>
           {understandFeedback ? (
-            <p className="mt-3 text-sm text-ink/65" role="status">
+            <p className="mt-3 text-sm text-ink/75" role="status">
               {understandFeedback}
             </p>
-          ) : null}
-          {understandSolved ? (
-            <button type="button" className="teacher-btn-primary mt-6 w-full" onClick={() => go("decode")}>
-              Look at a useful word
-            </button>
           ) : null}
         </section>
       ) : null}
 
       {step === "decode" ? (
         <section className="ami-card mt-4 px-4 py-5">
-          <p className="text-sm text-ink/65">{mission.decode.promptEn}</p>
+          <h2 className="font-display text-lg text-ink">{mission.decode.promptEn}</h2>
           <p className="mt-4 text-center font-display text-5xl text-ink" lang="vi">
             {mission.decode.targetWord}
           </p>
-          <p className="mt-1 text-center text-sm text-ink/50">{mission.decode.targetGlossEn}</p>
+          <p className="mt-1 text-center text-sm text-ink/75">{mission.decode.targetGlossEn}</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             {mission.decode.parts.map((p) => (
               <button
@@ -275,9 +267,6 @@ export function FamilyInboxMissionClient({ mission }: Props) {
               </button>
             ))}
           </div>
-          <p className="mt-2 text-center text-xs text-ink/45">
-            Teaching parts + natural whole word — not every letter.
-          </p>
           <div className="mt-4">
             <ListenControls
               text={mission.decode.wordAudio.text}
@@ -285,13 +274,9 @@ export function FamilyInboxMissionClient({ mission }: Props) {
             />
             <AudioTraceBadge
               status={mission.decode.wordAudio.status}
-              traceNote={mission.decode.wordAudio.traceNote}
             />
           </div>
           <p className="mt-5 text-sm font-medium text-ink">{mission.decode.contrastPromptEn}</p>
-          {decodeFeedback && !decodeSolved ? (
-            <p className="mt-1 text-xs text-ink/50">{mission.decode.contrastHintEn}</p>
-          ) : null}
           <ul className="mt-3 space-y-2">
             {mission.decode.choices.map((c) => (
               <li key={c.id}>
@@ -315,32 +300,31 @@ export function FamilyInboxMissionClient({ mission }: Props) {
                   }}
                 >
                   <span lang="vi">{c.label}</span>
-                  {c.glossEn ? (
-                    <span className="mt-0.5 block text-[11px] text-ink/45">{c.glossEn}</span>
+                  {decodeSolved && c.glossEn ? (
+                    <span className="mt-0.5 block text-xs text-ink/75">{c.glossEn}</span>
                   ) : null}
                 </button>
               </li>
             ))}
           </ul>
-          {decodeFeedback ? <p className="mt-3 text-sm text-ink/65">{decodeFeedback}</p> : null}
-          {decodeSolved ? (
-            <button type="button" className="teacher-btn-primary mt-6 w-full" onClick={() => go("reply")}>
-              Build a reply
-            </button>
+          {decodeFeedback ? <p className="mt-3 text-sm text-ink/75">{decodeFeedback}</p> : null}
+          {!decodeSolved ? (
+            showDecodeHint ? (
+              <p className="mt-3 rounded-2xl bg-soft px-4 py-3 text-sm text-ink/80">
+                Hint: {mission.decode.contrastHintEn}
+              </p>
+            ) : (
+              <button type="button" className="text-link" onClick={() => setShowDecodeHint(true)}>
+                Need a hint?
+              </button>
+            )
           ) : null}
-          <p className="mt-4 text-center text-xs text-ink/40">
-            Miss a letter?{" "}
-            <Link href="/alphabet/chart" className="underline">
-              Open chart
-            </Link>{" "}
-            — drill ≠ reading mastery.
-          </p>
         </section>
       ) : null}
 
       {step === "reply" ? (
         <section className="ami-card mt-4 px-4 py-5">
-          <p className="text-sm text-ink/65">{mission.reply.promptEn}</p>
+          <h2 className="font-display text-lg text-ink">{mission.reply.promptEn}</h2>
           <p className="mt-4 min-h-[2.5rem] text-center font-display text-2xl text-ink" lang="vi">
             {tiles.join(" ") || "·"}
           </p>
@@ -349,7 +333,7 @@ export function FamilyInboxMissionClient({ mission }: Props) {
               <button
                 key={`${tile}-${i}`}
                 type="button"
-                className="rounded-2xl bg-soft px-3 py-2 text-sm text-ink ring-1 ring-[#e8d9c8]"
+                className="rounded-2xl bg-soft px-4 py-2 text-base text-ink ring-1 ring-[#e8d9c8]"
                 lang="vi"
                 disabled={sent}
                 onClick={() => setTiles((t) => [...t, tile])}
@@ -358,35 +342,30 @@ export function FamilyInboxMissionClient({ mission }: Props) {
               </button>
             ))}
           </div>
-          <div className="mt-3 flex gap-2">
-            <button
-              type="button"
-              className="flex-1 text-sm text-ink/50 underline"
-              disabled={sent}
-              onClick={() => {
-                setTiles([]);
-                setTyped("");
-                setReplyFeedback(null);
-              }}
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              className="flex-1 text-sm text-ink/50 underline"
-              disabled={sent || tiles.length === 0}
-              onClick={() => setTiles((current) => current.slice(0, -1))}
-            >
-              Remove last tile
-            </button>
-            <button
-              type="button"
-              className="flex-1 text-sm text-ink/50 underline"
-              onClick={() => setShowType((v) => !v)}
-            >
-              {showType ? "Hide typing" : "Type instead (optional)"}
-            </button>
-          </div>
+          {!sent ? (
+            <div className="mt-2 flex flex-wrap justify-center gap-x-5">
+              {tiles.length > 0 ? (
+                <>
+                  <button type="button" className="text-link" onClick={() => setTiles((t) => t.slice(0, -1))}>
+                    Undo
+                  </button>
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => {
+                      setTiles([]);
+                      setReplyFeedback(null);
+                    }}
+                  >
+                    Clear
+                  </button>
+                </>
+              ) : null}
+              <button type="button" className="text-link" onClick={() => setShowType((v) => !v)}>
+                {showType ? "Hide typing" : "Type instead"}
+              </button>
+            </div>
+          ) : null}
           {showType ? (
             <>
             <div className="mt-3 flex justify-end">
@@ -404,93 +383,39 @@ export function FamilyInboxMissionClient({ mission }: Props) {
             </>
           ) : null}
 
-          {/* Optional say — tiles are decoding, not spoken proof */}
-          <div className="mt-5 rounded-2xl bg-soft px-3 py-3">
-            <p className="text-xs text-ink/50">Optional · Say it aloud / Build the sound</p>
-            <p className="mt-1 text-xs text-ink/45">{SOUTHERN_TONE_NOTE}</p>
-            {!skippedSpeak ? (
-              <>
-                <div className="mt-3">
-                  <SpeakCompareAssess
-                    itemId={`inbox-${mission.id}-reply`}
-                    expectedText={mission.reply.primary.written}
-                    onPracticed={() => setSpokeOptional(true)}
-                  />
-                </div>
-                <button
-                  type="button"
-                  title="Skip speaking"
-                  className="mt-2 w-full text-sm text-ink/50 underline"
-                  onClick={() => setSkippedSpeak(true)}
-                >
-                  Skip speaking
-                </button>
-              </>
-            ) : (
-              <p className="mt-2 text-xs text-ink/55">Speaking skipped — tiles still count as decoding.</p>
-            )}
-            {spokeOptional ? (
-              <p className="mt-2 text-xs text-ink/55">Recorded once — soft match only, never a %.</p>
-            ) : null}
-          </div>
-
-          {!sent ? (
-            <button
-              type="button"
-              className="teacher-btn-primary mt-6 w-full"
-              onClick={() => {
-                const result = gradeInboxReply(mission, tiles, typed);
-                setReplyFeedback(result.tipEn);
-                if (result.ok) {
-                  setSent(true);
-                  setReactionEn(result.reactionEn);
-                  playAnswerCue("correct");
-                } else {
-                  playAnswerCue("retry");
-                }
-              }}
-            >
-              Send practice reply
-            </button>
-          ) : (
-            <>
-              <p className="mt-4 rounded-2xl bg-coral/10 px-4 py-3 text-ink">
-                {reactionEn ?? mission.reply.reactionEn}
-              </p>
-              {replyFeedback ? <p className="mt-2 text-sm text-ink/55">{replyFeedback}</p> : null}
-              <button
-                type="button"
-                className="teacher-btn-primary mt-6 w-full"
-                onClick={() => {
-                  if (mission.transfer) go("transfer");
-                  else finishMission();
-                }}
-              >
-                {mission.transfer ? "Next bubble" : "Done"}
-              </button>
-            </>
-          )}
-          {replyFeedback && !sent ? (
-            <p className="mt-3 text-sm text-coral/90" role="status">
+          {sent ? (
+            <p className="mt-4 rounded-2xl bg-coral/10 px-4 py-3 text-ink">
+              {reactionEn ?? mission.reply.reactionEn}
+            </p>
+          ) : null}
+          {replyFeedback ? (
+            <p className="mt-3 text-sm font-medium text-ink" role="status">
               {replyFeedback}
             </p>
           ) : null}
-          <p className="mt-3 text-xs text-ink/40">
-            Practice send only — never a real text. One Send · no Continue then Next.
-          </p>
+
+          <details className="mt-4 rounded-2xl bg-soft px-4 py-2">
+            <summary className="flex cursor-pointer items-center text-sm font-medium text-ink">
+              Say your reply aloud (optional)
+            </summary>
+            <div className="pb-3">
+              <SpeakCompareAssess
+                itemId={`inbox-${mission.id}-reply`}
+                expectedText={mission.reply.primary.written}
+              />
+            </div>
+          </details>
+          <p className="mt-3 text-sm text-ink/75">This is practice. Nothing is sent to anyone.</p>
         </section>
       ) : null}
 
       {step === "transfer" && mission.transfer ? (
         <section className="ami-card mt-4 px-4 py-5">
-          <p className="quiet-label">Later / next pattern</p>
-          <p className="mt-2 text-sm text-ink/65">{mission.transfer.promptEn}</p>
+          <h2 className="font-display text-lg text-ink">{mission.transfer.promptEn}</h2>
           <p className="mt-4 font-display text-2xl text-ink" lang="vi">
             {mission.transfer.written}
           </p>
-          {!showTransferAudio ? (
-            <p className="mt-2 text-xs text-ink/45">No answer or audio before your attempt.</p>
-          ) : (
+          {!showTransferAudio ? null : (
             <div className="mt-3">
               <ListenControls
                 text={mission.transfer.audio.text}
@@ -510,7 +435,7 @@ export function FamilyInboxMissionClient({ mission }: Props) {
                     if (transferSolved) return;
                     if (c.id === mission.transfer!.correctId) {
                       setTransferSolved(true);
-                      setTransferFeedback("Nice — you transferred the pattern.");
+                      setTransferFeedback("Nice, you used the word in a new message.");
                       markInboxTransferDone(browserStore(), mission.id);
                       playAnswerCue("correct");
                     } else {
@@ -524,23 +449,76 @@ export function FamilyInboxMissionClient({ mission }: Props) {
               </li>
             ))}
           </ul>
-          {transferFeedback ? <p className="mt-3 text-sm text-ink/65">{transferFeedback}</p> : null}
-          {!showTransferAudio ? (
+          {transferFeedback ? <p className="mt-3 text-sm text-ink/75">{transferFeedback}</p> : null}
+          {!showTransferAudio && transferFeedback ? (
             <button
               type="button"
-              className="mt-3 text-sm text-ink/50 underline"
+              className="text-link mt-1"
               onClick={() => setShowTransferAudio(true)}
             >
-              Hear after attempt
-            </button>
-          ) : null}
-          {transferSolved ? (
-            <button type="button" className="teacher-btn-primary mt-6 w-full" onClick={finishMission}>
-              Done
+              Hear it
             </button>
           ) : null}
         </section>
       ) : null}
+
+      <LessonAction>
+        {step === "hear" ? (
+          <button
+            type="button"
+            className="teacher-btn-primary w-full"
+            onClick={() =>
+              heard ? go(mission.understand ? "understand" : "decode") : void listenRef.current?.play(false)
+            }
+          >
+            {heard ? "Continue" : "Listen first"}
+          </button>
+        ) : step === "understand" ? (
+          <button
+            type="button"
+            className="teacher-btn-primary w-full"
+            disabled={!understandSolved}
+            onClick={() => go("decode")}
+          >
+            Next
+          </button>
+        ) : step === "decode" ? (
+          <button
+            type="button"
+            className="teacher-btn-primary w-full"
+            disabled={!decodeSolved}
+            onClick={() => go("reply")}
+          >
+            Build a reply
+          </button>
+        ) : step === "reply" && !sent ? (
+          <button
+            type="button"
+            className="teacher-btn-primary w-full"
+            disabled={tiles.length === 0 && !typed.trim()}
+            onClick={sendReply}
+          >
+            Send practice reply
+          </button>
+        ) : step === "reply" ? (
+          <button
+            type="button"
+            className="teacher-btn-primary w-full"
+            onClick={() => (mission.transfer ? go("transfer") : finishMission())}
+          >
+            {mission.transfer ? "Next" : "Finish"}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="teacher-btn-primary w-full"
+            disabled={!transferSolved}
+            onClick={finishMission}
+          >
+            Finish
+          </button>
+        )}
+      </LessonAction>
     </div>
   );
 }

@@ -3,14 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { DEFAULT_CROP, ScanCropper } from "@/components/ScanCropper";
 import { analyzeImageWithAi } from "@/lib/services/analyzeClient";
-import {
-  dataUrlToBlob,
-  fileToCompressedDataUrl,
-  type CropRect,
-} from "@/lib/services/imageCompress";
+import { dataUrlToBlob, fileToCompressedDataUrl, type CropRect } from "@/lib/services/imageCompress";
 import { DEMO_READING_TEXT, extractVietnameseFromImage } from "@/lib/services/ocrService";
 import { saveReadingLesson } from "@/lib/vocab/store";
 
@@ -107,18 +103,15 @@ export function ScanClient() {
 
   return (
     <div className="studio-shell scene-wash animate-riseIn">
-      <BrandMark />
-      <h1 className="mt-6 font-display text-3xl text-ink">Scan & Read</h1>
-      <p className="mt-2 text-ink/60">
-        Photograph Vietnamese, then drag the box onto the words you want to learn.
-      </p>
+      <LessonHeader backHref="/practice" backLabel="Practice" title="Scan Vietnamese" titleVi="Quét chữ" />
+      <p className="text-ink/80">Take a photo of a sign, menu, or note, then draw a box around the words.</p>
 
       <div className="ami-card mt-6 overflow-hidden">
         {preview ? (
           <ScanCropper src={preview} crop={crop} onChange={setCrop} />
         ) : (
-          <div className="flex h-48 items-center justify-center bg-soft px-4 text-center text-sm text-ink/45">
-            Camera preview or uploaded image appears here
+          <div className="flex h-48 items-center justify-center bg-soft px-4 text-center text-sm text-ink/75">
+            Your photo appears here
           </div>
         )}
       </div>
@@ -144,25 +137,17 @@ export function ScanClient() {
         </div>
       ) : null}
 
-      <p className="mt-3 text-sm text-ink/50">
+      <p className="mt-3 text-sm text-ink/75">
         {preview
-          ? "Drag the coral box (or its corners) over only the Vietnamese text — ignore browser tabs, ads, or other UI."
+          ? "Drag the box, or its corners, around the Vietnamese text."
           : "Take a photo or upload, then select the text area."}
       </p>
 
       <div className="mt-5 grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          className="teacher-btn-primary"
-          onClick={() => cameraRef.current?.click()}
-        >
+        <button type="button" className="teacher-btn-secondary" onClick={() => cameraRef.current?.click()}>
           Take photo
         </button>
-        <button
-          type="button"
-          className="teacher-btn-secondary"
-          onClick={() => fileRef.current?.click()}
-        >
+        <button type="button" className="teacher-btn-secondary" onClick={() => fileRef.current?.click()}>
           Upload image
         </button>
       </div>
@@ -185,7 +170,7 @@ export function ScanClient() {
 
       <button
         type="button"
-        className="teacher-btn-amber mt-4 w-full disabled:opacity-40"
+        className="teacher-btn-primary mt-4 w-full disabled:opacity-40"
         disabled={!file || busy}
         onClick={scan}
       >
@@ -193,20 +178,15 @@ export function ScanClient() {
       </button>
 
       <Link href="/scan/read?demo=1" className="teacher-btn-secondary mt-3 w-full text-center">
-        Try demo sentence (no photo)
+        Try an example sentence
       </Link>
 
-      {note ? <p className="mt-3 text-sm text-ink/55">{note}</p> : null}
-      {error ? <p className="mt-3 text-sm text-coral">{error}</p> : null}
+      {note ? <p className="mt-3 text-sm text-ink/75">{note}</p> : null}
+      {error ? <p className="mt-3 text-sm text-coral-ink">{error}</p> : null}
 
-      <p className="mt-6 text-xs text-ink/40">
-        Only the area inside the box is sent for AI reading. Closer crops of signs and menus work
-        best — always fix diacritics on the next screen before studying.
+      <p className="mt-6 text-xs text-ink/75">
+        Only the area inside the box is sent to be read. Check the accents on the next screen.
       </p>
-
-      <Link href="/" className="teacher-btn-secondary mt-8 w-full text-center">
-        Back home
-      </Link>
     </div>
   );
 }

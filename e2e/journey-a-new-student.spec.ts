@@ -31,13 +31,13 @@ test.describe("Journey A — New Student", () => {
     // Minutes — default 10
     await page.getByRole("button", { name: /^Continue$/ }).click();
     // Mic — skip
-    await page.getByRole("button", { name: /Skip for now · Start learning/i }).click();
+    await page.getByRole("button", { name: /Skip and start learning/i }).click();
 
-    // Alphabet goal routes to studio; go to Đánh Vần Foundations
+    // The alphabet goal opens the first letter group.
+    await expect(page).toHaveURL(/\/alphabet\/g\/g1/);
     await page.goto("/danh-van");
-    await expect(page.getByRole("heading", { name: /Đánh Vần/i })).toBeVisible();
-    const xpBefore = await page.locator(".font-display.text-2xl.text-coral").first().innerText();
-    expect(Number(xpBefore)).toBe(0);
+    await expect(page.getByRole("heading", { name: "Spelling aloud" })).toBeVisible();
+    await expect(page.getByTestId("path-xp")).toContainText(/^0\b/);
 
     await page.goto("/danh-van/path/w0-l01");
     await expect(page.getByRole("heading", { name: /Sound a/i })).toBeVisible();
@@ -48,12 +48,11 @@ test.describe("Journey A — New Student", () => {
 
     await page.goto("/danh-van");
     await page.reload();
-    await expect(page.getByRole("heading", { name: /Đánh Vần/i })).toBeVisible();
-    const xpAfter = await page.locator(".font-display.text-2xl.text-coral").first().innerText();
-    expect(Number(xpAfter)).toBeGreaterThanOrEqual(10);
-    await expect(page.getByRole("link", { name: /Start /i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Spelling aloud" })).toBeVisible();
+    await expect(page.getByTestId("path-xp")).toContainText(/^[1-9]\d+/);
+    await expect(page.getByRole("link", { name: /^(Start|Continue):/ })).toBeVisible();
     // Map is collapsed; open it and assert earned stars (same ★☆☆ as completion)
-    await page.getByText(/Browse full path/i).click();
+    await page.getByText(/See all lessons/i).click();
     await expect(page.getByText(/★/).first()).toBeVisible();
   });
 });

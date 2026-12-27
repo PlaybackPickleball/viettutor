@@ -53,7 +53,7 @@ export function PhoneIllustration({ step, title, rows, highlight, platform }: Pr
           );
         })}
       </svg>
-      <figcaption className="mt-2 text-center text-xs text-ink/45">
+      <figcaption className="mt-2 text-center text-xs text-ink/75">
         Instructional illustration, not a phone screenshot.
       </figcaption>
     </figure>

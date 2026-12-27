@@ -1,115 +1,66 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ListenControls } from "@/components/ListenControls";
-import {
-  buildToneLessonQuiz,
-  getToneCard,
-  gradeToneChoice,
-  southernListeningAccepts,
-  TONE_CARDS,
-  type ToneDialect,
-} from "@/lib/tones";
-import { playAnswerCue } from "@/lib/sfx";
+import { ToneQuestion, type ToneOutcome } from "@/components/tones/ToneQuestion";
+import { southernListeningAccepts, TONE_CARDS, type ToneDialect, type ToneQuizQuestion } from "@/lib/tones";
 
 type Props = {
   dialect: ToneDialect;
+  /** `total` counts answered questions only, so it can be 0 when no audio played. */
   onComplete?: (correct: number, total: number) => void;
 };
 
-/** Exercise A — listen and choose the tone / syllable. */
+/** Listen and choose the tone. */
 export function ToneListeningQuiz({ dialect, onComplete }: Props) {
-  const items = useMemo(() => {
-    const picks = [...TONE_CARDS].sort(() => Math.random() - 0.5).slice(0, 6);
-    return picks.map((card) => {
-      const accept =
-        dialect === "southern" ? southernListeningAccepts(card.id) : [card.id];
-      const options = [...TONE_CARDS]
+  const items = useMemo<ToneQuizQuestion[]>(() => {
+    const shuffled = [...TONE_CARDS].sort(() => Math.random() - 0.5);
+    return shuffled.map((card) => {
+      const others = TONE_CARDS.filter((c) => c.id !== card.id)
         .sort(() => Math.random() - 0.5)
-        .slice(0, 3)
-        .map((c) => ({ id: c.id, label: c.written, glossEn: c.nameVi }));
-      if (!options.some((o) => o.id === card.id)) {
-        options[0] = { id: card.id, label: card.written, glossEn: card.nameVi };
-      }
+        .slice(0, 2);
       return {
-        id: card.id,
-        utterance: card.utterance,
-        options: options.sort(() => Math.random() - 0.5),
-        accept,
-        hint: card.nameVi,
+        id: `listen-${card.id}`,
+        kind: "listen-choose",
+        promptEn: "Which one do you hear?",
+        toneId: card.id,
+        audioUtterance: card.utterance,
+        options: [card, ...others]
+          .map((c) => ({ id: c.id, label: c.written, glossEn: c.nameVi }))
+          .sort(() => Math.random() - 0.5),
+        correctOptionId: card.id,
+        acceptOptionIds: dialect === "southern" ? southernListeningAccepts(card.id) : [card.id],
+        hintEn: `That was ${card.nameVi} (${card.written}).`,
       };
     });
   }, [dialect]);
 
-  const [i, setI] = useState(0);
-  const [correct, setCorrect] = useState(0);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const item = items[i];
-
+  const [index, setIndex] = useState(0);
+  const [score, setScore] = useState({ correct: 0, total: 0 });
+  const item = items[index];
   if (!item) return null;
 
-  return (
-    <section className="space-y-3">
-      <p className="quiet-label">
-        Exercise A · Listen & choose · {i + 1} / {items.length}
-      </p>
-      <ListenControls text={item.utterance} />
-      <div className="grid grid-cols-1 gap-2">
-        {item.options.map((opt) => (
-          <button
-            key={opt.id}
-            type="button"
-            disabled={Boolean(feedback)}
-            className="ami-card px-4 py-3 text-left"
-            onClick={() => {
-              const q = {
-                id: "a",
-                kind: "listen-choose" as const,
-                promptEn: "",
-                toneId: item.id,
-                correctOptionId: item.id,
-                acceptOptionIds: item.accept,
-                hintEn: item.hint,
-              };
-              const { ok, note } = gradeToneChoice(q, opt.id);
-              setCorrect((c) => c + (ok ? 1 : 0));
-              setFeedback(ok ? note ?? "Correct." : `Not quite — ${item.hint}.`);
-              playAnswerCue(ok ? "correct" : "retry");
-            }}
-          >
-            <span className="font-hand text-2xl" lang="vi">
-              {opt.label}
-            </span>
-            <span className="mt-0.5 block text-xs text-ink/45">{opt.glossEn}</span>
-          </button>
-        ))}
-      </div>
-      {feedback ? (
-        <>
-          <p className="text-sm text-ink/70">{feedback}</p>
-          <button
-            type="button"
-            className="teacher-btn-primary w-full"
-            onClick={() => {
-              setFeedback(null);
-              if (i + 1 >= items.length) {
-                onComplete?.(correct, items.length);
-                return;
-              }
-              setI((n) => n + 1);
-            }}
-          >
-            {i + 1 >= items.length ? "Done" : "Next"}
-          </button>
-        </>
-      ) : null}
-    </section>
-  );
-}
+  function next(outcome: ToneOutcome) {
+    const updated = {
+      correct: score.correct + (outcome === "correct" ? 1 : 0),
+      total: score.total + (outcome === "ungraded" ? 0 : 1),
+    };
+    setScore(updated);
+    if (index + 1 >= items.length) onComplete?.(updated.correct, updated.total);
+    else setIndex(index + 1);
+  }
 
-/** Tiny helper export so lesson quizzes can reuse grading — silence unused warn. */
-export function toneLessonQuizPreview(toneId: string, dialect: ToneDialect) {
-  const card = getToneCard(toneId);
-  if (!card) return [];
-  return buildToneLessonQuiz(card.id, dialect);
+  return (
+    <>
+      <p className="mb-2 text-sm text-ink/75">
+        Question {index + 1} of {items.length}
+      </p>
+      <ToneQuestion
+        key={item.id}
+        question={item}
+        dialect={dialect}
+        last={index + 1 >= items.length}
+        onNext={next}
+      />
+    </>
+  );
 }

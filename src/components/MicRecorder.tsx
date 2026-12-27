@@ -158,20 +158,20 @@ export function MicRecorder({
     setStatus(null);
     setLevel(0);
     if (!listened) {
-      setError("Listen to the teacher first — then open the mic.");
+      setError("Listen first, then record.");
       return;
     }
     if (practiceLocked || recording || scoring) return;
 
     if (typeof window !== "undefined" && !window.isSecureContext) {
       setMicBlocked(true);
-      setError("Microphone needs HTTPS or localhost. Use a demo practice take below.");
+      setError("The microphone isn’t available here. You can continue without recording.");
       return;
     }
 
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setMicBlocked(true);
-      setError("This browser can’t open the mic. Use a demo practice take below.");
+      setError("This browser can’t open the microphone. You can continue without recording.");
       return;
     }
 
@@ -191,15 +191,13 @@ export function MicRecorder({
 
       const mime = pickRecorderMime();
       mimeRef.current = mime ?? "audio/webm";
-      const recorder = mime
-        ? new MediaRecorder(stream, { mimeType: mime })
-        : new MediaRecorder(stream);
+      const recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
 
       recorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
       };
       recorder.onerror = () => {
-        setError("Recording failed — try again or use a demo practice take.");
+        setError("The recording didn’t work. Try again, or continue without recording.");
         cleanupCapture();
         setRecording(false);
       };
@@ -223,7 +221,7 @@ export function MicRecorder({
       cleanupCapture();
       setMicBlocked(true);
       setRecording(false);
-      setError("Mic permission denied. Allow the mic, or use a demo practice take.");
+      setError("The microphone is blocked. Allow it in your browser, or continue without recording.");
     }
   }
 
@@ -272,28 +270,24 @@ export function MicRecorder({
                 style={{ width: `${Math.max(4, Math.round(level * 100))}%` }}
               />
             </div>
-            <p className="text-center text-sm text-coral">
+            <p className="text-center text-sm text-coral-ink">
               {level > 0.08 ? "Hearing you…" : "Waiting for your voice…"}
             </p>
           </div>
         ) : null}
       </div>
 
-      <p className="text-center text-sm text-ink/55">
+      <p className="text-center text-sm text-ink/75">
         {practiceLocked
-          ? "Set complete — compare cycles finished."
+          ? "You’ve finished these takes."
           : disabled && allowExtraTakes
-            ? "Set complete — keep practicing (retries don’t re-award progress)."
+            ? "You’ve finished these takes. Keep practicing if you like."
             : `Take ${Math.min(attemptIndex + 1, takeTotal)} of ${takeTotal} — say the sound, then pause.`}
       </p>
 
-      {status ? <p className="text-center text-sm text-ink/60">{status}</p> : null}
+      {status ? <p className="text-center text-sm text-ink/75">{status}</p> : null}
 
-      {!listened ? (
-        <p className="text-center text-sm text-ink/55">
-          Mic stays closed until you’ve heard the reference.
-        </p>
-      ) : null}
+      {!listened ? <p className="text-center text-sm text-ink/75">Listen first, then record.</p> : null}
 
       {(micBlocked || listened) && !recording && !practiceLocked ? (
         <button
@@ -302,19 +296,17 @@ export function MicRecorder({
           disabled={!listened || scoring}
           onClick={simulatePractice}
         >
-          {micBlocked ? "Demo practice take (no mic)" : "Demo practice take (optional)"}
+          Continue without recording
         </button>
       ) : null}
 
       {micBlocked ? (
-        <p className="text-center text-xs text-ink/45">
-          Mic needs HTTPS (or localhost) and permission. Demo takes still count toward the 10 compare cycles.
+        <p className="text-center text-xs text-ink/75">
+          The microphone isn’t available. Say it aloud, then continue without recording.
         </p>
       ) : null}
 
-      {scoring ? (
-        <p className="text-center text-sm text-ink/55">Saving your take…</p>
-      ) : null}
+      {scoring ? <p className="text-center text-sm text-ink/75">Saving your take…</p> : null}
 
       {result ? (
         <FeedbackCue
@@ -330,7 +322,7 @@ export function MicRecorder({
           <audio controls src={blobUrl} className="w-full" />
         </div>
       ) : null}
-      {error ? <p className="text-center text-sm text-coral">{error}</p> : null}
+      {error ? <p className="text-center text-sm text-coral-ink">{error}</p> : null}
     </div>
   );
 }
@@ -348,12 +340,7 @@ function MicIcon() {
 function ReplayIcon() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M7 7h6a5 5 0 1 1-4.9 6"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
+      <path d="M7 7h6a5 5 0 1 1-4.9 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       <path d="M7 7V3M7 7h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );

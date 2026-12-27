@@ -131,7 +131,7 @@ export function isSongVocab(item: SavedVocabItem): boolean {
 export function dueVocab(items: SavedVocabItem[] = loadVocab(), today = todayKey()): SavedVocabItem[] {
   return items
     .filter((item) => !item.due || item.due <= today)
-    .sort((a, b) => (a.due ?? "").localeCompare(b.due ?? "") || a.savedAt.localeCompare(b.savedAt));
+    .sort((a, b) => (a.due ?? "").localeCompare(b.due ?? "") || (a.savedAt ?? "").localeCompare(b.savedAt ?? ""));
 }
 
 /** Self-grade flashcard: know → longer interval; again → due tomorrow. */

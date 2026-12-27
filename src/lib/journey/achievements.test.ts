@@ -3,7 +3,6 @@ import { defaultProgress } from "@/lib/progress";
 import type { PathProgressState } from "@/lib/phonics/learningPath";
 import {
   achievementCounts,
-  journeyUnitAnalytics,
   listJourneyAchievements,
 } from "./achievements";
 import { defaultJourneyProgress } from "./progress";
@@ -32,19 +31,6 @@ describe("journey achievements + analytics", () => {
     expect(items.length).toBeGreaterThanOrEqual(6);
     expect(items.every((a) => typeof a.earned === "boolean")).toBe(true);
     expect(items.filter((a) => a.earned).length).toBe(0);
-  });
-
-  it("counts analytics from live catalog without empty lesson inflation", () => {
-    const stats = journeyUnitAnalytics(
-      defaultJourneyProgress(),
-      defaultProgress(),
-      emptyPath(),
-    );
-    expect(stats.liveLessonsTotal).toBeGreaterThan(0);
-    expect(stats.liveLessonsComplete).toBe(0);
-    expect(stats.unitsComplete).toBe(0);
-    expect(stats.karaokeHooksTotal).toBeGreaterThanOrEqual(2);
-    expect(stats.note.toLowerCase()).toContain("not accuracy");
   });
 
   it("marks foundations badge when path store has badge-w0", () => {

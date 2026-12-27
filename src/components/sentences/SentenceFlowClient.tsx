@@ -1,339 +1,308 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { useEffect, useRef, useState } from "react";
+import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
+import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
 import { SpeakCompareAssess } from "@/components/phonics/path/SpeakCompareAssess";
-import { speakVietnamese } from "@/lib/audio";
-import { getPackWord } from "@/lib/vocabulary";
+import { stopSpeaking } from "@/lib/audio";
+import { forgetTabPage } from "@/lib/nav/memory";
+import { playAnswerCue } from "@/lib/sfx";
 import {
   buildApplyChoices,
   completeEssentialLesson,
   getEssentialLesson,
   getEssentialSentence,
   isEssentialLessonUnlocked,
+  isSentenceComplete,
+  lessonSentences,
+  listEssentialLessons,
   loadSentencesProgress,
   markStageDone,
   nextSentenceInLesson,
   SENTENCE_STAGES,
-  SENTENCES_PRONOUN_NOTE,
   sentenceNativePathForOrder,
   type SentenceStage,
 } from "@/lib/sentences";
+import { getPackWord } from "@/lib/vocabulary";
 
 type Props = { lessonId: string; sentenceId: string };
 
-const STAGE_LABEL: Record<SentenceStage, string> = {
-  "look-listen": "Look & Listen",
-  words: "Understand each word",
-  "danh-van": "Đánh Vần",
-  speak: "Speak & Compare",
-  apply: "Apply",
+const STAGE_TITLE: Record<SentenceStage, string> = {
+  "look-listen": "Listen to the sentence",
+  words: "Tap each word to hear it",
+  "danh-van": "Read it word by word",
+  speak: "Say it aloud",
+  apply: "What does it mean?",
 };
 
 export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
   const lesson = getEssentialLesson(lessonId);
   const sentence = getEssentialSentence(sentenceId);
-  const unlocked = useMemo(
-    () => isEssentialLessonUnlocked(lessonId, loadSentencesProgress()),
-    [lessonId],
-  );
-  const [stageIdx, setStageIdx] = useState(0);
+  const [unlocked, setUnlocked] = useState<boolean | null>(null);
+  const [stageIndex, setStageIndex] = useState(0);
   const [showEn, setShowEn] = useState(false);
-  const [selectedWord, setSelectedWord] = useState<string | null>(null);
+  const [heard, setHeard] = useState(false);
+  const [spoke, setSpoke] = useState(false);
+  const [selected, setSelected] = useState<number | null>(null);
   const [applyChoices] = useState(() =>
     sentence ? buildApplyChoices(sentence) : { choices: [], correctEn: "" },
   );
-  const [applyDone, setApplyDone] = useState(false);
-  const [applyHint, setApplyHint] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
+  const listenRef = useRef<ListenControlsHandle | null>(null);
+  const page = `/sentences/${lessonId}/${sentenceId}`;
 
-  if (!lesson || !sentence || sentence.lessonId !== lessonId) {
-    return (
-      <div className="studio-shell scene-wash">
-        <BrandMark />
-        <p className="mt-10 text-ink/50">Sentence not found.</p>
-        <Link href="/sentences" className="teacher-btn-secondary mt-4 inline-block">
-          Sentences map
-        </Link>
-      </div>
-    );
-  }
-
-  if (!unlocked) {
-    return (
-      <div className="studio-shell scene-wash">
-        <BrandMark />
-        <h1 className="mt-6 font-display text-2xl text-ink">Locked</h1>
-        <p className="mt-2 text-ink/60">Finish the previous sentence lesson first.</p>
-        <Link href="/sentences" className="teacher-btn-secondary mt-4 inline-block">
-          Sentences map
-        </Link>
-      </div>
-    );
-  }
-
-  const stage = SENTENCE_STAGES[stageIdx]!;
-  const sentenceVi = sentence.vi;
-  const sentenceNativePath = sentenceNativePathForOrder(sentence.order);
-
-  function playSentence(opts?: { slow?: boolean; rate?: number }) {
-    return speakVietnamese(sentenceVi, {
-      ...opts,
-      nativePath: sentenceNativePath ?? undefined,
-      preferNative: Boolean(sentenceNativePath),
-    });
-  }
-
-  function advanceStage() {
-    markStageDone(sentenceId, stage);
-    if (stageIdx + 1 >= SENTENCE_STAGES.length) {
-      completeEssentialLesson(lessonId);
-      setFinished(true);
-      return;
+  useEffect(() => {
+    const progress = loadSentencesProgress();
+    setUnlocked(isEssentialLessonUnlocked(lessonId, progress));
+    if (!isSentenceComplete(sentenceId, progress)) {
+      const done = progress.sentences[sentenceId]?.stagesDone ?? {};
+      setStageIndex(
+        Math.max(
+          0,
+          SENTENCE_STAGES.findIndex((s) => !done[s]),
+        ),
+      );
     }
-    setStageIdx((i) => i + 1);
-    setSelectedWord(null);
-    setApplyHint(null);
+    return () => stopSpeaking();
+  }, [lessonId, sentenceId]);
+
+  if (!lesson || !sentence || sentence.lessonId !== lessonId || !unlocked) {
+    const missing = !lesson || !sentence || sentence.lessonId !== lessonId;
+    return (
+      <div className="studio-shell scene-wash">
+        <LessonHeader
+          backHref="/sentences"
+          backLabel="Sentences"
+          title={missing ? "We couldn’t find that sentence" : lesson.titleEn}
+        />
+        {!missing && unlocked === false ? (
+          <p className="text-ink/80">This one opens after you finish the lesson before it.</p>
+        ) : null}
+      </div>
+    );
+  }
+
+  const stage = SENTENCE_STAGES[stageIndex]!;
+  const nativePath = sentenceNativePathForOrder(sentence.order);
+  const words = sentence.words.flatMap((w) => (w.kind === "word" ? [w] : []));
+  const correct = picked === applyChoices.correctEn;
+  const position = lessonSentences(lesson).findIndex((s) => s.id === sentenceId) + 1;
+
+  function advance() {
+    stopSpeaking();
+    markStageDone(sentenceId, stage, undefined, spoke);
+    if (stageIndex + 1 >= SENTENCE_STAGES.length) {
+      completeEssentialLesson(lessonId);
+      forgetTabPage(page);
+      setFinished(true);
+    } else {
+      setStageIndex(stageIndex + 1);
+      setSelected(null);
+    }
+    window.scrollTo({ top: 0 });
   }
 
   if (finished) {
     const next = nextSentenceInLesson(lessonId, sentenceId);
+    const nextLesson = listEssentialLessons().find(
+      (l) => l.order === lesson.order + 1 && isEssentialLessonUnlocked(l.id),
+    );
     return (
       <div className="studio-shell scene-wash animate-riseIn">
-        <BrandMark />
-        <h1 className="mt-6 font-display text-3xl text-ink">Sentence done</h1>
-        <p className="mt-2 text-ink/60" lang="vi">
+        <LessonHeader backHref={`/sentences/${lessonId}`} backLabel={lesson.titleEn} title="Sentence done" />
+        <p className="font-display text-2xl text-ink" lang="vi">
           {sentence.vi}
         </p>
-        <div className="mt-6 flex flex-col gap-2">
-          {next ? (
-            <Link
-              href={`/sentences/${lessonId}/${next.id}`}
-              className="teacher-btn-primary w-full text-center"
-            >
-              Next sentence
-            </Link>
-          ) : (
-            <Link href="/sentences" className="teacher-btn-primary w-full text-center">
-              Lesson map
-            </Link>
-          )}
-          <Link href="/sentences" className="teacher-btn-secondary w-full text-center">
-            All sentences
+        <p className="mt-1 text-ink/80">{sentence.en}</p>
+        <LessonAction>
+          <Link
+            href={
+              next
+                ? `/sentences/${lessonId}/${next.id}`
+                : nextLesson
+                  ? `/sentences/${nextLesson.id}`
+                  : "/sentences"
+            }
+            className="teacher-btn-primary w-full text-center"
+          >
+            {next ? "Next sentence" : nextLesson ? `Next: ${nextLesson.titleEn}` : "See all sentences"}
           </Link>
-        </div>
+        </LessonAction>
       </div>
     );
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <BrandMark />
-          <p className="quiet-label mt-3">
-            {lesson.titleEn} · {sentence.order}/50 · {STAGE_LABEL[stage]}
-          </p>
-          <h1 className="mt-1 font-display text-2xl text-ink" lang="vi">
-            {sentence.vi}
-          </h1>
-          {showEn ? <p className="mt-1 text-sm text-ink/55">{sentence.en}</p> : null}
-          <p className="mt-2 text-[11px] text-ink/40">
-            Southern VI · content {sentence.contentStatus.replace("_", " ")} · audio{" "}
-            {sentence.audioMode === "tts_temporary" ? "TTS (temporary)" : "native"}
-          </p>
-        </div>
-        <Link href={`/sentences/${lessonId}`} className="teacher-btn-secondary px-3 py-2 text-sm">
-          Lesson
-        </Link>
-      </header>
+    <div className="studio-shell scene-wash">
+      <LessonHeader
+        backHref={`/sentences/${lessonId}`}
+        backLabel={lesson.titleEn}
+        title={STAGE_TITLE[stage]}
+        step={stageIndex + 1}
+        total={SENTENCE_STAGES.length}
+      />
+      <p className="-mt-2 mb-3 text-sm text-ink/75">
+        Sentence {position} of {lesson.sentenceIds.length}
+      </p>
 
-      {stage === "look-listen" ? (
-        <section className="rounded-2xl bg-soft px-4 py-5">
-          <div className="mx-auto flex aspect-[4/3] max-w-sm items-center justify-center rounded-2xl bg-paper">
-            <p className="px-4 text-center font-display text-3xl text-ink" lang="vi">
-              {sentence.vi}
-            </p>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="teacher-btn-primary"
-              onClick={() => void playSentence()}
-            >
-              Play
+      <div className="ami-card px-4 py-5 text-center">
+        <p className="font-display text-3xl text-ink" lang="vi">
+          {sentence.vi}
+        </p>
+        {stage !== "apply" ? (
+          showEn ? (
+            <p className="mt-2 text-ink/80">{sentence.en}</p>
+          ) : (
+            <button type="button" className="text-link" onClick={() => setShowEn(true)}>
+              Show translation
             </button>
-            <button
-              type="button"
-              className="teacher-btn-secondary"
-              onClick={() => void playSentence({ slow: true, rate: 0.75 })}
-            >
-              0.75×
-            </button>
-            <button
-              type="button"
-              className="teacher-btn-secondary"
-              onClick={() => setShowEn((v) => !v)}
-            >
-              {showEn ? "Hide EN" : "Show EN"}
-            </button>
-          </div>
-          <p className="mt-3 text-xs text-ink/45">{SENTENCES_PRONOUN_NOTE}</p>
-          <button type="button" className="teacher-btn-primary mt-5 w-full" onClick={advanceStage}>
-            Continue
-          </button>
-        </section>
+          )
+        ) : null}
+      </div>
+
+      {stage === "look-listen" || stage === "speak" ? (
+        <ListenControls
+          ref={listenRef}
+          className="mt-4 justify-center"
+          text={sentence.vi}
+          nativePath={nativePath}
+          onListened={() => setHeard(true)}
+          onContinueWithoutAudio={stage === "look-listen" ? advance : undefined}
+        />
       ) : null}
 
       {stage === "words" ? (
-        <section className="rounded-2xl bg-soft px-4 py-5">
-          <p className="text-sm text-ink/60">Tap a word. Multisyllable units stay together.</p>
-          <div className="mt-4 flex flex-wrap gap-2" lang="vi">
-            {sentence.words.map((w, i) =>
-              w.kind === "punct" ? (
-                <span key={`${w.surface}-${i}`} className="text-ink/40">
-                  {w.surface}
-                </span>
-              ) : (
-                <button
-                  key={`${w.surface}-${i}`}
-                  type="button"
-                  className={`rounded-xl px-3 py-2 text-lg transition ${
-                    selectedWord === w.surface
-                      ? "bg-coral text-white"
-                      : "bg-paper text-ink hover:bg-paper/80"
-                  }`}
-                  onClick={() => {
-                    setSelectedWord(w.surface);
-                    void speakVietnamese(w.surface);
-                  }}
-                >
-                  {w.surface}
-                </button>
-              ),
-            )}
-          </div>
-          {selectedWord ? (
-            <WordDetail surface={selectedWord} sentenceId={sentenceId} />
-          ) : (
-            <p className="mt-4 text-sm text-ink/45">Select a word to see meaning / Top 100 link.</p>
-          )}
-          <button type="button" className="teacher-btn-primary mt-5 w-full" onClick={advanceStage}>
-            Continue
-          </button>
-        </section>
-      ) : null}
-
-      {stage === "danh-van" ? (
-        <section className="rounded-2xl bg-soft px-4 py-5">
-          <p className="text-sm text-ink/60">
-            Reuse Đánh Vần — play each content word slowly. Authored letter sequences stay in the
-            Đánh Vần path (never invented here).
-          </p>
-          <ul className="mt-4 space-y-2">
-            {sentence.words
-              .filter((w) => w.kind === "word")
-              .map((w, i) => (
-                <li key={`${w.surface}-${i}`}>
-                  <button
-                    type="button"
-                    className="teacher-btn-secondary w-full text-left"
-                    lang="vi"
-                    onClick={() => void speakVietnamese(w.surface, { slow: true })}
-                  >
-                    {w.surface}
-                  </button>
-                </li>
-              ))}
-          </ul>
-          <Link href="/danh-van" className="mt-3 inline-block text-sm font-medium text-coral underline-offset-2 hover:underline">
-            Open Đánh Vần hub
-          </Link>
-          <button type="button" className="teacher-btn-primary mt-5 w-full" onClick={advanceStage}>
-            Continue
-          </button>
-        </section>
-      ) : null}
-
-      {stage === "speak" ? (
-        <section className="rounded-2xl bg-soft px-4 py-5">
-          <p className="mb-3 text-sm text-ink/60">
-            Local compare — honest feedback, no invented tone scores.
-          </p>
-          <SpeakCompareAssess
-            itemId={sentence.id}
-            expectedText={sentence.vi.replace(/[.…?!]/g, "").trim() || sentence.vi}
-            onPlayNative={() => void playSentence()}
-            onPracticed={advanceStage}
-          />
-          <button type="button" className="teacher-btn-secondary mt-4 w-full" onClick={advanceStage}>
-            Skip for now
-          </button>
-        </section>
-      ) : null}
-
-      {stage === "apply" ? (
-        <section className="rounded-2xl bg-soft px-4 py-5">
-          <p className="text-sm text-ink/60">What does this mean?</p>
-          <p className="mt-2 font-display text-xl text-ink" lang="vi">
-            {sentence.vi}
-          </p>
-          <div className="mt-4 grid gap-2">
-            {applyChoices.choices.map((c) => (
+        <div className="mt-4">
+          <div className="flex flex-wrap gap-2">
+            {words.map((w, i) => (
               <button
-                key={c}
+                key={`${w.surface}-${i}`}
                 type="button"
-                className="teacher-btn-secondary w-full text-left"
-                disabled={applyDone}
-                onClick={() => {
-                  if (c === applyChoices.correctEn) {
-                    setApplyDone(true);
-                    setApplyHint("Correct!");
-                    window.setTimeout(() => advanceStage(), 400);
-                  } else {
-                    setApplyHint("Not quite — try again.");
-                  }
-                }}
+                lang="vi"
+                aria-pressed={selected === i}
+                className={`rounded-2xl px-4 py-2 text-lg ${
+                  selected === i ? "bg-coral-deep text-paper" : "bg-paper text-ink ring-1 ring-[#e8d9c8]"
+                }`}
+                onClick={() => setSelected(i)}
               >
-                {c}
+                {w.surface}
               </button>
             ))}
           </div>
-          {applyHint ? (
-            <p className="mt-3 text-sm text-ink/65" role="status">
-              {applyHint}
+          {selected !== null && words[selected] ? (
+            <WordDetail
+              key={selected}
+              surface={words[selected].surface}
+              meaningEn={
+                words[selected].packWordId ? (getPackWord(words[selected].packWordId)?.en ?? null) : null
+              }
+            />
+          ) : null}
+        </div>
+      ) : null}
+
+      {stage === "danh-van" ? (
+        <ul className="mt-4 space-y-2">
+          {words.map((w, i) => (
+            <li
+              key={`${w.surface}-${i}`}
+              className="flex items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-2 ring-1 ring-[#e8d9c8]"
+            >
+              <span className="text-xl text-ink" lang="vi">
+                {w.surface}
+              </span>
+              <ListenControls text={w.surface} compact />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {stage === "speak" ? (
+        <div className="mt-5">
+          <SpeakCompareAssess
+            itemId={sentence.id}
+            expectedText={sentence.vi.replace(/[.…?!]/g, "").trim() || sentence.vi}
+            onPracticed={() => setSpoke(true)}
+          />
+        </div>
+      ) : null}
+
+      {stage === "apply" ? (
+        <div className="mt-4 grid gap-2" aria-live="polite">
+          {applyChoices.choices.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`rounded-2xl bg-paper px-4 py-3 text-left text-ink ring-1 ${
+                picked === c ? (correct ? "ring-2 ring-coral-deep" : "ring-2 ring-ink/40") : "ring-[#e8d9c8]"
+              }`}
+              disabled={correct}
+              onClick={() => {
+                setPicked(c);
+                playAnswerCue(c === applyChoices.correctEn ? "correct" : "retry");
+              }}
+            >
+              {c}
+            </button>
+          ))}
+          {picked ? (
+            <p className="text-sm font-medium text-ink" role="status">
+              {correct ? "Correct." : "Not quite. Try again."}
             </p>
           ) : null}
-        </section>
+        </div>
       ) : null}
+
+      <LessonAction>
+        {stage === "look-listen" && !heard ? (
+          <button
+            type="button"
+            className="teacher-btn-primary w-full"
+            onClick={() => void listenRef.current?.play(false)}
+          >
+            Listen first
+          </button>
+        ) : stage === "speak" && !spoke ? (
+          <button type="button" className="teacher-btn-secondary w-full" onClick={advance}>
+            Skip speaking
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="teacher-btn-primary w-full"
+            disabled={stage === "apply" && !correct}
+            onClick={advance}
+          >
+            {stage === "apply" ? "Finish" : "Continue"}
+          </button>
+        )}
+      </LessonAction>
     </div>
   );
 }
 
-function WordDetail({ surface, sentenceId }: { surface: string; sentenceId: string }) {
-  const sentence = getEssentialSentence(sentenceId);
-  const token = sentence?.words.find((w) => w.kind === "word" && w.surface === surface);
-  const pack =
-    token && token.kind === "word" && token.packWordId
-      ? getPackWord(token.packWordId)
-      : undefined;
+function WordDetail({ surface, meaningEn }: { surface: string; meaningEn: string | null }) {
+  const listenRef = useRef<ListenControlsHandle | null>(null);
+
+  useEffect(() => {
+    void listenRef.current?.play(false);
+  }, []);
 
   return (
-    <div className="mt-4 rounded-xl bg-paper px-3 py-3 text-sm text-ink/70">
-      <p className="font-display text-xl text-ink" lang="vi">
-        {surface}
+    <div className="mt-4 rounded-2xl bg-soft px-4 py-3">
+      <p className="text-ink">
+        <span className="font-display text-xl" lang="vi">
+          {surface}
+        </span>
+        {meaningEn ? <span className="ml-2">{meaningEn}</span> : null}
       </p>
-      {pack ? (
-        <p className="mt-1">
-          Top 100: <span className="font-medium text-ink">{pack.en}</span>{" "}
-          <Link href="/vocab/pack" className="text-coral underline-offset-2 hover:underline">
-            ({pack.id})
-          </Link>
-        </p>
-      ) : (
-        <p className="mt-1 text-ink/50">Not in First 100 — gloss pending native review.</p>
-      )}
+      {!meaningEn ? (
+        <p className="text-sm text-ink/75">We don’t have a checked meaning for this word on its own.</p>
+      ) : null}
+      <ListenControls ref={listenRef} className="mt-2" text={surface} />
     </div>
   );
 }

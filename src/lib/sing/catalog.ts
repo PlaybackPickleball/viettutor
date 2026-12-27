@@ -30,7 +30,7 @@ export const SING_SONGS: SingSong[] = [
       "Sentence comprehension",
     ],
     summary:
-      "Licensed & free to use for ẤMi Viet. Full karaoke learning — time your own lyrics locally or use the timing editor.",
+      "A modern song about a wedding day.",
     category: "Male Vocals",
     featured: true,
     source: "licensed",
@@ -78,7 +78,7 @@ export const SING_SONGS: SingSong[] = [
       "Lyric comprehension",
     ],
     summary:
-      "Licensed & free to use (Đinh Hoàng Quốc × Kiều Chi). Paste lyrics you supply into the local timing editor to sync.",
+      "A slow song about rain and missing someone.",
     category: "Female Vocals",
     featured: true,
     source: "licensed",
@@ -120,7 +120,7 @@ export const SING_SONGS: SingSong[] = [
     tags: ["practice", "beginner", "romance", "original"],
     skills: ["Word recognition", "Pronunciation", "Tap-to-learn"],
     summary:
-      "Short educational practice line with word-level timings (TimedLyricLine JSON). Use Speak / Understand without a commercial track.",
+      "A short practice line for beginners.",
     category: "Beginner Songs",
     featured: true,
     source: "original",

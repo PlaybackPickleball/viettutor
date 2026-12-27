@@ -33,7 +33,7 @@ const DINNER: InboxMission = {
   titleVi: "Cơm với Má",
   durationMin: 2,
   fromName: "Má",
-  fromRoleEn: "Mom (fictional)",
+  fromRoleEn: "Mom",
   threadPreviewEn: "Asks if you’ve eaten yet",
   incoming: {
     written: "Con ăn cơm chưa?",
@@ -42,7 +42,7 @@ const DINNER: InboxMission = {
   },
   openActionEn: "Play voice note",
   decode: {
-    promptEn: "Decode the useful word — tap the parts, then pick the vowel.",
+    promptEn: "A useful word: ăn",
     targetWord: "ăn",
     targetGlossEn: "to eat",
     parts: [
@@ -56,7 +56,7 @@ const DINNER: InboxMission = {
       { id: "aa", label: "â", glossEn: "deeper vowel" },
     ],
     correctId: "aw",
-    contrastHintEn: "a / ă contrast — ăn uses breve ă, not open a.",
+    contrastHintEn: "Look for the small curve above the letter.",
     wrongHintEn: "The vowel is ă here: ăn (not “an” with open a).",
     wordAudio: vocabWord("ăn", 51),
   },
@@ -136,7 +136,7 @@ const HEADING_HOME: InboxMission = {
   titleVi: "Về nhà",
   durationMin: 2,
   fromName: "Má",
-  fromRoleEn: "Mom (fictional)",
+  fromRoleEn: "Mom",
   threadPreviewEn: "Asks what time you’re coming home",
   incoming: {
     written: "Mấy giờ con về?",
@@ -145,7 +145,7 @@ const HEADING_HOME: InboxMission = {
   },
   openActionEn: "Play voice note",
   decode: {
-    promptEn: "Decode về — vowel shape and tone mark.",
+    promptEn: "A useful word: về",
     targetWord: "về",
     targetGlossEn: "to return / come home",
     parts: [
@@ -160,7 +160,7 @@ const HEADING_HOME: InboxMission = {
       { id: "e", label: "open e instead", glossEn: "wrong vowel" },
     ],
     correctId: "huyen",
-    contrastHintEn: "Teach vowel (ê) and tone (huyền) separately — both matter in về.",
+    contrastHintEn: "Compare the marks above the e in each word.",
     wrongHintEn:
       "If you wrote “ve”: add closed ê and the huyền mark → về. Vowel and tone are separate tips.",
     wordAudio: vocabWord("về", 58),
@@ -235,7 +235,7 @@ const VISIT_GIFT: InboxMission = {
   titleVi: "Qua nhà · Quà",
   durationMin: 2,
   fromName: "Má",
-  fromRoleEn: "Mom (fictional)",
+  fromRoleEn: "Mom",
   threadPreviewEn: "Tonight’s visit — or is it a gift?",
   incoming: {
     written: "Tối nay con qua nha",
@@ -244,7 +244,7 @@ const VISIT_GIFT: InboxMission = {
   },
   openActionEn: "Play voice note",
   decode: {
-    promptEn: "qua vs quà — same letters, different tone/meaning.",
+    promptEn: "A useful word: qua",
     targetWord: "qua",
     targetGlossEn: "to come over / pass by",
     parts: [
@@ -254,11 +254,11 @@ const VISIT_GIFT: InboxMission = {
     contrastPromptEn: "What does Má mean here?",
     choices: [
       { id: "visit", label: "qua — come over", glossEn: "visit / pass by" },
-      { id: "gift", label: "quà — a gift", glossEn: "present (sắc tone)" },
+      { id: "gift", label: "quà — a gift", glossEn: "present (huyền tone)" },
       { id: "fruit", label: "quả — fruit", glossEn: "different word" },
     ],
     correctId: "visit",
-    contrastHintEn: "Tone changes meaning: qua (level) vs quà (sắc, gift).",
+    contrastHintEn: "Tone changes meaning: qua (level) vs quà (huyền, gift).",
     wrongHintEn: "Here Má wrote qua (come over), not quà (gift). Tone mark = meaning.",
     wordAudio: ttsPhrase("qua"),
   },
@@ -310,7 +310,7 @@ const VISIT_GIFT: InboxMission = {
   },
   transfer: {
     id: "gift-followup",
-    promptEn: "New bubble (no audio first): Má có quà cho con — what is quà?",
+    promptEn: "Another message from Má. What is quà?",
     written: "Má có quà cho con",
     glossEn: "Mom has a gift for you",
     decodeTarget: "quà",
@@ -320,7 +320,7 @@ const VISIT_GIFT: InboxMission = {
       { id: "fruit", label: "quả — fruit", glossEn: "classifier/fruit" },
     ],
     correctId: "gift",
-    wrongHintEn: "quà has sắc — gift. qua without sắc was the visit verb.",
+    wrongHintEn: "quà has the huyền mark: a gift. qua without a mark was the visit verb.",
     audio: ttsPhrase("Má có quà cho con"),
   },
   karaokeHref: null,
@@ -405,7 +405,7 @@ export function gradeInboxReply(
     return {
       ok: true,
       kind: "meaning",
-      tipEn: "Natural reply — meaning accepted.",
+      tipEn: "Good reply. That sounds natural.",
       reactionEn: mission.reply.reactionEn,
       branchId: mission.reply.primary.id,
     };
@@ -441,4 +441,13 @@ export function gradeInboxReply(
     reactionEn: mission.reply.reactionEn,
     branchId: null,
   };
+}
+
+export type InboxStep = "hear" | "understand" | "decode" | "reply" | "transfer";
+
+/** The screens this message really has, in order. */
+export function inboxSteps(mission: InboxMission): InboxStep[] {
+  return (["hear", "understand", "decode", "reply", "transfer"] as const).filter(
+    (step) => (step !== "understand" || mission.understand) && (step !== "transfer" || mission.transfer),
+  );
 }

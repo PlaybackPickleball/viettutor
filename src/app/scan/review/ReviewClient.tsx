@@ -59,7 +59,7 @@ export function ReviewClient() {
   if (!lesson) {
     return (
       <div className="studio-shell">
-        <p className="text-ink/50">Loading…</p>
+        <p className="text-ink/75">Loading…</p>
       </div>
     );
   }
@@ -68,13 +68,10 @@ export function ReviewClient() {
     <div className="studio-shell scene-wash animate-riseIn">
       <BrandMark />
       <h1 className="mt-6 font-display text-3xl text-ink">Fix the text</h1>
-      <p className="mt-2 text-ink/60">
-        Correct OCR mistakes and missing tone marks. This edited text becomes your trusted lesson —
-        we won’t invent words.
-      </p>
+      <p className="mt-2 text-ink/75">Fix any wrong letters or missing accents before you study it.</p>
 
       <label className="quiet-label mt-6 block" htmlFor="ocr-text">
-        Recognized Vietnamese
+        Vietnamese text
       </label>
       <textarea
         id="ocr-text"
@@ -84,21 +81,15 @@ export function ReviewClient() {
         onChange={(e) => setText(e.target.value)}
       />
 
-      <p className="mt-2 text-xs text-ink/40">
-        Provider: {lesson.provider}
-        {lesson.imageName ? ` · ${lesson.imageName}` : ""}
-        {lesson.translation ? " · translation ready" : ""}
-        {lesson.aiSegments?.length ? ` · ${lesson.aiSegments.length} AI words` : ""}
-      </p>
       {lesson.translation ? (
         <div className="ami-card mt-4 px-4 py-3">
-          <p className="quiet-label">English subtitle</p>
-          <p className="mt-1 text-lg text-ink/65">{lesson.translation}</p>
+          <p className="quiet-label">English</p>
+          <p className="mt-1 text-lg text-ink/75">{lesson.translation}</p>
         </div>
       ) : null}
 
       <button type="button" className="teacher-btn-primary mt-6 w-full" onClick={continueReading}>
-        Continue — tap words to hear
+        Continue
       </button>
       <Link href="/scan" className="teacher-btn-secondary mt-3 w-full text-center">
         Scan again

@@ -12,7 +12,7 @@ export default function VocabAudioReviewPage() {
     <Suspense
       fallback={
         <div className="studio-shell">
-          <p className="text-ink/50">Loading vocabulary audio review…</p>
+          <p className="text-ink/75">Loading vocabulary audio review…</p>
         </div>
       }
     >

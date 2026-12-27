@@ -26,7 +26,7 @@ describe("translateImportedLines", () => {
     const fetchImpl = googleFetch({
       "Bây giờ mình về nha.": "I'm going home now.",
       mình: "I",
-      nha: "okay",
+      nha: "dental",
     });
     const textVi = "Bây giờ mình về nha.";
     const tokens = lyricTokensFromText(textVi);
@@ -46,8 +46,12 @@ describe("translateImportedLines", () => {
       expect.arrayContaining([
         { start: 0, end: 1, textEn: "now" },
         { start: 3, end: 3, textEn: "to return / come home" },
+        { start: 4, end: 4, textEn: "okay? (friendly ending)" },
       ]),
     );
+    expect(JSON.stringify(result)).not.toContain("dental");
+    const asked = fetchImpl.mock.calls.map((call) => (JSON.parse(String(call[1]?.body || "{}")) as { q?: string }).q);
+    expect(asked).not.toContain("nha");
     const lineCalls = fetchImpl.mock.calls.filter((call) => {
       const body = JSON.parse(String(call[1]?.body || "{}")) as { q?: string };
       return body.q === textVi;

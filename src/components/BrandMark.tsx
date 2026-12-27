@@ -57,7 +57,7 @@ export function BrandMark({ href = "/", size = "sm" }: Props) {
           ẤMi <span className="text-coral">Viet</span>
         </span>
         {size === "lg" ? (
-          <span className="mt-2 max-w-xs text-sm text-ink/60">AI Vietnamese Learning</span>
+          <span className="mt-2 max-w-xs text-sm text-ink/75">Learn Southern Vietnamese</span>
         ) : null}
       </span>
     </span>
@@ -65,7 +65,7 @@ export function BrandMark({ href = "/", size = "sm" }: Props) {
 
   if (href) {
     return (
-      <Link href={href} className="group inline-block focus:outline-none">
+      <Link href={href} className="group inline-flex min-h-11 items-center">
         {inner}
       </Link>
     );

@@ -46,10 +46,10 @@ const WORD_PACK: Record<string, number> = {
 };
 
 const BLENDS: Record<string, { parts: string[]; word: string; meaningEn: string }> = {
-  a: { parts: ["bờ", "a"], word: "bá", meaningEn: "paternal aunt (regional)" },
+  a: { parts: ["bờ", "a"], word: "ba", meaningEn: "dad" },
   ă: { parts: ["ă", "nờ"], word: "ăn", meaningEn: "to eat" },
   â: { parts: ["â", "mờ"], word: "âm", meaningEn: "sound" },
-  b: { parts: ["bờ", "a"], word: "bá", meaningEn: "paternal aunt (regional)" },
+  b: { parts: ["bờ", "a"], word: "ba", meaningEn: "dad" },
   c: { parts: ["cờ", "a"], word: "cá", meaningEn: "fish" },
   d: { parts: ["dờ", "a"], word: "da", meaningEn: "skin" },
   đ: { parts: ["đờ", "i"], word: "đi", meaningEn: "to go" },
@@ -75,6 +75,12 @@ const BLENDS: Record<string, { parts: string[]; word: string; meaningEn: string 
   v: { parts: ["vờ", "ê"], word: "về", meaningEn: "to return" },
   x: { parts: ["xờ", "a"], word: "xa", meaningEn: "far" },
   y: { parts: ["lờ", "y"], word: "ly", meaningEn: "glass" },
+};
+
+/** The chart shows a tone step for A and B. Lessons keep ba, because tones come later. */
+const CHART_BLENDS: typeof BLENDS = {
+  a: { parts: ["bờ", "a"], word: "bá", meaningEn: "paternal aunt (regional)" },
+  b: { parts: ["bờ", "a"], word: "bá", meaningEn: "paternal aunt (regional)" },
 };
 
 function cue(text: string, nativePath: string | null): AlphabetCue {
@@ -109,16 +115,15 @@ function vowelSoundSharesNameClip(grapheme: string): boolean {
 
 export function letterSoundCue(
   grapheme: string,
-  opts?: { alphabetClip?: boolean },
+  opts?: { forChart?: boolean },
 ): AlphabetCue | null {
   const letter = getChartLetter(grapheme);
   if (!letter?.danhVanSound) return null;
   // Consonant name clips say bê, xê, ca… never the blending sound.
   // A vowel clip may be reused only when the spoken name is the vowel itself.
   // The alphabet chart must not play those letter-name clips.
-  const allowAlphabetClip = opts?.alphabetClip !== false;
   const nativePath =
-    allowAlphabetClip && vowelSoundSharesNameClip(grapheme)
+    !opts?.forChart && vowelSoundSharesNameClip(grapheme)
       ? alphabetNativePathForGrapheme(grapheme)
       : null;
   return cue(letter.danhVanSound, nativePath);
@@ -147,10 +152,10 @@ export function spellingSequenceParts(word: string, fallbackParts: string[]): st
 
 export function getLetterTeach(
   grapheme: string,
-  opts?: { alphabetClip?: boolean },
+  opts?: { forChart?: boolean },
 ): LetterTeach | null {
   const letter = getChartLetter(grapheme);
-  const blend = BLENDS[grapheme];
+  const blend = (opts?.forChart ? CHART_BLENDS[grapheme] : undefined) ?? BLENDS[grapheme];
   const nameCue = letterNameCue(grapheme);
   const soundCue = letterSoundCue(grapheme, opts);
   if (!letter || !blend || !nameCue || !soundCue) return null;
@@ -379,7 +384,7 @@ export function nameSoundPracticeForGroup(groupId: string): NameSoundQuestion[] 
   return questions;
 }
 
-export function cueForBlendPart(part: string, opts?: { alphabetClip?: boolean }): AlphabetCue {
+export function cueForBlendPart(part: string, opts?: { forChart?: boolean }): AlphabetCue {
   const asLetter = getChartLetter(part);
   if (asLetter?.kind === "vowel") {
     return letterSoundCue(part, opts) ?? cue(part, null);

@@ -1,47 +1,43 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { useEffect, useMemo, useState } from "react";
+import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonHeader } from "@/components/lesson/LessonHeader";
 import {
   getEssentialLesson,
   isEssentialLessonUnlocked,
   isSentenceComplete,
   lessonSentences,
   loadSentencesProgress,
+  type SentencesProgressState,
 } from "@/lib/sentences";
 
 type Props = { lessonId: string };
 
 export function SentenceLessonClient({ lessonId }: Props) {
   const lesson = getEssentialLesson(lessonId);
-  const [progress] = useState(() => loadSentencesProgress());
+  const [progress, setProgress] = useState<SentencesProgressState | null>(null);
+
+  useEffect(() => setProgress(loadSentencesProgress()), []);
+
   const unlocked = useMemo(
-    () => (lesson ? isEssentialLessonUnlocked(lesson.id, progress) : false),
+    () => (lesson && progress ? isEssentialLessonUnlocked(lesson.id, progress) : false),
     [lesson, progress],
   );
   const sentences = useMemo(() => (lesson ? lessonSentences(lesson) : []), [lesson]);
 
-  if (!lesson) {
+  if (!lesson || !progress || !unlocked) {
     return (
       <div className="studio-shell scene-wash">
-        <BrandMark />
-        <p className="mt-10 text-ink/50">Lesson not found.</p>
-        <Link href="/sentences" className="teacher-btn-secondary mt-4 inline-block">
-          Map
-        </Link>
-      </div>
-    );
-  }
-
-  if (!unlocked) {
-    return (
-      <div className="studio-shell scene-wash">
-        <BrandMark />
-        <h1 className="mt-6 font-display text-2xl text-ink">Locked</h1>
-        <Link href="/sentences" className="teacher-btn-secondary mt-4 inline-block">
-          Map
-        </Link>
+        <LessonHeader
+          backHref="/sentences"
+          backLabel="Sentences"
+          title={lesson ? lesson.titleEn : "We couldn’t find that lesson"}
+        />
+        {lesson && progress ? (
+          <p className="text-ink/80">This one opens after you finish the lesson before it.</p>
+        ) : null}
       </div>
     );
   }
@@ -50,23 +46,14 @@ export function SentenceLessonClient({ lessonId }: Props) {
 
   return (
     <div className="studio-shell scene-wash animate-riseIn">
-      <BrandMark />
-      <p className="quiet-label mt-4">Lesson {lesson.order}</p>
-      <h1 className="mt-1 font-display text-3xl text-ink">{lesson.titleEn}</h1>
-      <p className="text-ink/55" lang="vi">
-        {lesson.titleVi}
-      </p>
+      <LessonHeader
+        backHref="/sentences"
+        backLabel="Sentences"
+        title={lesson.titleEn}
+        titleVi={lesson.titleVi}
+      />
 
-      {firstTodo ? (
-        <Link
-          href={`/sentences/${lessonId}/${firstTodo.id}`}
-          className="teacher-btn-primary mt-6 inline-block w-full text-center"
-        >
-          Continue · {firstTodo.vi}
-        </Link>
-      ) : null}
-
-      <ol className="mt-6 space-y-2">
+      <ol className="space-y-2">
         {sentences.map((s) => {
           const done = isSentenceComplete(s.id, progress);
           return (
@@ -76,22 +63,29 @@ export function SentenceLessonClient({ lessonId }: Props) {
                 className="flex items-start justify-between gap-2 rounded-2xl bg-soft px-3 py-2.5 text-sm transition hover:bg-paper"
               >
                 <span>
-                  <span className="text-[11px] text-ink/40">{s.order}.</span>{" "}
+                  <span className="text-xs text-ink/75">{s.order}.</span>{" "}
                   <span className="font-medium text-ink" lang="vi">
                     {s.vi}
                   </span>
-                  <span className="mt-0.5 block text-[11px] text-ink/45">{s.en}</span>
+                  <span className="mt-0.5 block text-xs text-ink/75">{s.en}</span>
                 </span>
-                <span className="shrink-0 text-[11px] text-coral">{done ? "Done" : "Start"}</span>
+                <span className="shrink-0 text-xs text-coral-ink">{done ? "Done" : ""}</span>
               </Link>
             </li>
           );
         })}
       </ol>
 
-      <Link href="/sentences" className="teacher-btn-secondary mt-6 inline-block w-full text-center">
-        All lessons
-      </Link>
+      {firstTodo ? (
+        <LessonAction>
+          <Link
+            href={`/sentences/${lessonId}/${firstTodo.id}`}
+            className="teacher-btn-primary w-full text-center"
+          >
+            {isSentenceComplete(firstTodo.id, progress) ? "Practice again" : `Continue: ${firstTodo.vi}`}
+          </Link>
+        </LessonAction>
+      ) : null}
     </div>
   );
 }

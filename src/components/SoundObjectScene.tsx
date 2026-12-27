@@ -39,7 +39,7 @@ export function SoundObjectScene({ letter }: Props) {
       <p className="font-display text-4xl text-ink" lang="vi">
         {letter.wordVi}
       </p>
-      <p className="mt-1 text-base text-ink/55">{letter.wordEn}</p>
+      <p className="mt-1 text-base text-ink/75">{letter.wordEn}</p>
       <p className="mt-4 text-sm text-jade">Tap picture or word to hear again</p>
     </button>
   );

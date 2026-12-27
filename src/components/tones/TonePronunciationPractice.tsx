@@ -8,26 +8,22 @@ type Props = {
   dialect: ToneDialect;
   baselineHz: number | null;
   onSkipSpeaking?: () => void;
+  onTake?: () => void;
 };
 
 /**
- * Exercise D — ẤMi Viet pronunciation coach (Listen / Record / Results).
+ * ẤMi Viet pronunciation coach (Listen / Record / Results).
  * Local pitch heuristic for ngang / sắc / huyền; no Deepgram / no invented %.
  */
-export function TonePronunciationPractice({
-  toneId,
-  dialect,
-  baselineHz,
-  onSkipSpeaking,
-}: Props) {
+export function TonePronunciationPractice({ toneId, dialect, baselineHz, onSkipSpeaking, onTake }: Props) {
   return (
     <PronunciationExercise
       toneId={toneId}
       dialect={dialect}
       baselineHz={baselineHz}
-      allowMockPreview
       showSkipSpeaking={Boolean(onSkipSpeaking)}
       onSkipSpeaking={onSkipSpeaking}
+      onTake={onTake}
     />
   );
 }

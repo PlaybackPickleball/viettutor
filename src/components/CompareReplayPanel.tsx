@@ -10,23 +10,13 @@ type Props = {
 };
 
 /** Honest compare UI — never shows invented scores. */
-export function CompareReplayPanel({
-  tip,
-  experimentalLabel = "Scoring unavailable",
-  takeNumber,
-  takeTotal,
-  blobUrl,
-  onPlayTeacher,
-}: Props) {
+export function CompareReplayPanel({ tip, takeNumber, takeTotal, blobUrl, onPlayTeacher }: Props) {
   return (
     <div className="ami-card animate-riseIn px-4 py-4" role="status">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="quiet-label">Compare by ear</span>
-        <span className="rounded-md bg-ink/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-ink/60">
-          {experimentalLabel}
-        </span>
         {takeNumber != null && takeTotal != null ? (
-          <span className="text-xs text-ink/45">
+          <span className="text-xs text-ink/75">
             Take {takeNumber}/{takeTotal}
           </span>
         ) : null}
@@ -35,7 +25,7 @@ export function CompareReplayPanel({
       <div className="mt-3 flex flex-wrap gap-2">
         {onPlayTeacher ? (
           <button type="button" className="teacher-btn-secondary py-2 text-sm" onClick={onPlayTeacher}>
-            Hear teacher
+            Hear the model
           </button>
         ) : null}
       </div>

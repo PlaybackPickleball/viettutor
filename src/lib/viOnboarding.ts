@@ -1,3 +1,5 @@
+import type { ViTrack } from "@/lib/experience/resume";
+
 /** EN→VI guided onboarding (Southern first). Separate from letter progress. */
 
 export const VI_GOALS = [
@@ -103,13 +105,20 @@ export function completeViOnboarding(
   });
 }
 
-/** First playable destination after Vietnamese setup. Family wins over letter drills. */
+/** The track Home continues after setup. Family wins over letters. */
+export function viOnboardingTrack(goals: ViGoalId[]): ViTrack {
+  if (goals.includes("family")) return "family_inbox";
+  if (goals.includes("travel") && !goals.includes("alphabet")) return "guided";
+  return "alphabet";
+}
+
+/** First playable destination after Vietnamese setup. */
 export function viOnboardingStartHref(goals: ViGoalId[]): string {
-  if (goals.includes("songs") && !goals.includes("family")) return "/sing";
-  if (goals.includes("family")) return "/family-inbox/m/dinner-ma";
-  if (goals.includes("travel")) return "/learn/u1-l01";
-  if (goals.includes("alphabet") || goals.length === 0) return "/learn/u1-l01";
-  return "/danh-van/path/w0-l01";
+  const track = viOnboardingTrack(goals);
+  if (track === "family_inbox") return "/family-inbox/m/dinner-ma";
+  if (track === "guided") return "/learn/u1-l01";
+  if (goals.includes("songs") && !goals.includes("alphabet")) return "/sing";
+  return "/alphabet/g/g1";
 }
 
 /** Skip setup when a returning learner already has alphabet or Đánh Vần stamps. */
