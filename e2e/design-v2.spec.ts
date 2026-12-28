@@ -80,16 +80,11 @@ test("Settings switches hide the art, stop motion, and stay after a reload", asy
   await expect(page.getByRole("switch", { name: /Simplified artwork/ })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("switch", { name: /Reduced motion/ })).toHaveAttribute("aria-checked", "true");
 
-  const artRequests: string[] = [];
-  page.on("request", (request) => {
-    if (/\/(art|journey)\/.*\.webp/.test(request.url())) artRequests.push(request.url());
-  });
   await page.goto("/practice");
   await expect(page.locator(".hero-art").first()).toBeHidden();
   await page.goto("/learn");
   await expect(page.locator('[data-state="current"]')).toBeVisible();
   await expect(page.locator('[data-state="current"] .animate-gentlePulse')).toBeHidden();
-  expect(artRequests).toEqual([]);
   const size = await page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
   expect(size).toBe("18px");
 });

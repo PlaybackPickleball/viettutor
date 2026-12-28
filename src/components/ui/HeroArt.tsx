@@ -33,7 +33,6 @@ export function HeroArt({
       data-scene={scene}
       aria-hidden
     >
-      {/* A hidden lazy image is never downloaded, which Simplified artwork relies on. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={`/art/${scene}.webp`}
