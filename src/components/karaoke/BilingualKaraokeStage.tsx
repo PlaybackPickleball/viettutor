@@ -1,5 +1,6 @@
 "use client";
 
+import { prefersCalmMotion } from "@/lib/prefs/comfort";
 import { useEffect, useRef } from "react";
 import { KaraokeWord } from "@/components/karaoke/KaraokeWord";
 import { phraseGlosses } from "@/lib/karaoke/engine";
@@ -59,7 +60,7 @@ export function BilingualKaraokeStage({
     const line = el.getBoundingClientRect();
     const view = box.getBoundingClientRect();
     const top = box.scrollTop + line.top - view.top - (view.height - line.height) / 2;
-    box.scrollTo({ top, behavior: "smooth" });
+    box.scrollTo({ top, behavior: prefersCalmMotion() ? "auto" : "smooth" });
   }, [activeLine?.id]);
 
   const showGloss = showWordGlosses ?? (mode === "learn" && showEnglish);
@@ -80,7 +81,7 @@ export function BilingualKaraokeStage({
             <li
               key={line.id}
               data-line-id={line.id}
-              className={`rounded-2xl px-2 py-3 transition ${isActive ? "bg-coral/10" : "bg-transparent"}`}
+              className={`rounded-2xl px-2 py-3 transition ${isActive ? "bg-coral-soft" : "bg-transparent"}`}
             >
               <div className="flex flex-wrap items-start justify-center gap-x-1 gap-y-2" lang="vi">
                 {glosses.map((g) => {
@@ -159,7 +160,7 @@ export function BilingualKaraokeStage({
                 <button
                   type="button"
                   className={`mx-auto mt-2 block rounded-xl px-3 py-1.5 text-sm ${
-                    isActive ? "bg-coral-deep text-paper" : "bg-soft text-ink/75"
+                    isActive ? "bg-coral-soft font-semibold text-coral-ink" : "bg-soft text-ink/75"
                   }`}
                   onClick={() => onHearPhrase(line)}
                 >

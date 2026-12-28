@@ -115,9 +115,7 @@ export function ReadingPracticeMic({ expectedText, lessonId }: Props) {
       streamRef.current = stream;
       const mime = pickRecorderMime();
       mimeRef.current = mime ?? "audio/webm";
-      const recorder = mime
-        ? new MediaRecorder(stream, { mimeType: mime })
-        : new MediaRecorder(stream);
+      const recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
       recorder.ondataavailable = (e) => {
         if (e.data?.size) chunksRef.current.push(e.data);
       };
@@ -168,7 +166,7 @@ export function ReadingPracticeMic({ expectedText, lessonId }: Props) {
       {status ? <p className="mt-2 text-sm text-ink/75">{status}</p> : null}
       {blobUrl ? <audio className="mt-3 w-full" controls src={blobUrl} /> : null}
       {assessment ? (
-        <div className="mt-3 rounded-xl border border-[#e0d0bc] bg-soft/80 px-3 py-3 text-sm text-ink/75">
+        <div className="mt-3 rounded-xl border border-rule bg-soft/80 px-3 py-3 text-sm text-ink/75">
           <p className="quiet-label mb-1">
             {assessment.scoringAvailable ? "Assessment" : "Scoring unavailable"}
             {assessment.experimentalLabel ? ` · ${assessment.experimentalLabel}` : ""}

@@ -1,5 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { mockPaidServices, seedVietnameseLearner } from "./fixtures/seed";
+
+async function speakTo(page: Page, name: string) {
+  await page.getByRole("button", { name: /^Who are you speaking to/ }).click();
+  await page.getByRole("radio", { name, exact: true }).check();
+  await page.getByRole("button", { name: "Apply context" }).click();
+}
 
 test.describe("Quick Translator", () => {
   test.beforeEach(async ({ page }) => {
@@ -82,17 +88,17 @@ test.describe("Quick Translator", () => {
     const box = page.getByLabel(/Text to translate/i);
     await expect(box).toBeVisible({ timeout: 15_000 });
     await page.getByLabel("Source language").selectOption("en");
-    await expect(page.getByLabel("Who are you speaking to?")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Who are you speaking to/ })).toBeVisible();
 
     await box.fill("Have you eaten yet?");
-    await page.getByLabel("Who are you speaking to?").selectOption("mother");
+    await speakTo(page, "Má (Mom)");
     await page.getByRole("button", { name: /^Translate$/i }).click();
     await expect(page.getByLabel(/Translation result/i)).toContainText("Má ăn cơm chưa?");
 
-    await page.getByLabel("Who are you speaking to?").selectOption("child");
+    await speakTo(page, "Child");
     await expect(page.getByLabel(/Translation result/i)).toContainText("Con ăn cơm chưa?");
 
-    await page.getByLabel("Who are you speaking to?").selectOption("chi");
+    await speakTo(page, "Older woman");
     await expect(page.getByLabel(/Translation result/i)).toContainText("Chị ăn cơm chưa?");
   });
 

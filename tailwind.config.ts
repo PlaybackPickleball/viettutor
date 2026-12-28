@@ -1,5 +1,7 @@
 import type { Config } from "tailwindcss";
 
+const SYSTEM_FONT = ["system-ui", "-apple-system", "Segoe UI", "Arial", "sans-serif"];
+
 export default {
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -10,27 +12,35 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: "#3d2e24",
-        jade: "#c45c38",
-        mist: "#f3e6d8",
-        paper: "#fffaf3",
-        amber: "#e08a45",
-        leaf: "#d9784f",
-        soft: "#f7efe4",
-        cream: "#f6efe6",
-        coral: "#e07a4a",
-        // Coral is too light for text. Fill for buttons with light labels, ink for coral text.
-        "coral-deep": "#b04d2a",
-        "coral-ink": "#a24220",
-        lotus: "#c45c38",
+        ink: "#231f20",
+        // The soft neutral line around cards, fields and rows.
+        rule: "#e6ddd1",
+        paper: "#fffdf8",
+        soft: "#f4ede2",
+        mist: "#f4ede2",
+        cream: "#faf6ed",
+        coral: "#c84435",
+        "coral-deep": "#c84435",
+        // Small coral text needs the darker shade to stay readable.
+        "coral-ink": "#af3529",
+        "coral-soft": "#f7e3dd",
+        leaf: "#4e785e",
+        jade: "#4e785e",
+        "leaf-ink": "#385b43",
+        "leaf-soft": "#e6efe6",
+        amber: "#d39a20",
+        "amber-ink": "#76571e",
+        "amber-soft": "#f9edc8",
+        lotus: "#ee8f9e",
       },
       fontFamily: {
-        display: ["var(--font-display)", "serif"],
-        sans: ["var(--font-sans)", "sans-serif"],
+        display: SYSTEM_FONT,
+        sans: SYSTEM_FONT,
         hand: ["var(--font-hand)", "cursive"],
       },
       boxShadow: {
-        soft: "0 16px 36px -20px rgba(61, 46, 36, 0.35)",
+        soft: "0 2px 10px rgb(48 39 29 / 0.05)",
+        action: "0 3px 7px rgb(181 59 37 / 0.13)",
       },
       keyframes: {
         breathe: {

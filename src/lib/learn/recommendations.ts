@@ -27,7 +27,12 @@ export function todaysRecommendations(store: KeyValueStore): Recommendation[] {
   }
   const song = nextUntouchedKaraokeHook();
   if (song) {
-    items.push({ id: "song", titleEn: song.titleVi, detailEn: "A song to follow along with", href: song.href });
+    items.push({
+      id: "song",
+      titleEn: song.titleVi,
+      detailEn: "A song to follow along with",
+      href: song.href,
+    });
   }
   return items;
 }

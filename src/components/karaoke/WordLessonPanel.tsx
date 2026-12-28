@@ -94,7 +94,7 @@ export function WordLessonPanel({ token, line, songId, onSavedVocab, onClose }: 
             {token.text}
           </p>
           {studied ? (
-            <p className="mt-2 inline-flex rounded-full bg-coral/15 px-2.5 py-0.5 text-xs font-medium text-coral-ink ring-1 ring-coral/40">
+            <p className="mt-2 inline-flex rounded-full bg-coral-soft px-2.5 py-0.5 text-xs font-medium text-coral-ink ring-1 ring-coral/40">
               {pathStatus && pathStatus.level !== "unseen" ? pathStatus.labelEn : "Saved · in review"}
             </p>
           ) : null}
@@ -152,7 +152,7 @@ export function WordLessonPanel({ token, line, songId, onSavedVocab, onClose }: 
         ) : null}
       </div>
 
-      <div className="mt-4 border-t border-[#e8d9c8] pt-4">
+      <div className="mt-4 border-t border-rule pt-4">
         <p className="quiet-label">Đánh Vần</p>
         {steps?.length ? (
           <>
@@ -189,7 +189,7 @@ export function WordLessonPanel({ token, line, songId, onSavedVocab, onClose }: 
         )}
       </div>
 
-      <div className="mt-4 border-t border-[#e8d9c8] pt-4">
+      <div className="mt-4 border-t border-rule pt-4">
         <p className="quiet-label">Practice</p>
         <p className="mt-1 text-xs text-ink/75">Record yourself and compare by ear.</p>
         <LocalMicRecorder label={`Record “${token.text}”`} />

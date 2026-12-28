@@ -46,19 +46,28 @@ export function GuideIllustration({ device, step, practiceFrame }: Props) {
                 <div className="mt-3 rounded-xl bg-[#e7efe9] px-2 py-2">
                   <div className="flex justify-center gap-1">
                     {"QWERTYUIO".split("").map((key) => (
-                      <span key={key} className="flex h-7 w-6 items-center justify-center rounded bg-paper text-xs">
+                      <span
+                        key={key}
+                        className="flex h-7 w-6 items-center justify-center rounded bg-paper text-xs"
+                      >
                         {key}
                       </span>
                     ))}
                   </div>
                   <div className="mt-1 flex gap-1">
-                    <span className={`flex h-8 flex-1 items-center justify-center rounded text-xs ${step.hold === "globe" ? "bg-ink text-paper" : "bg-paper"}`}>
+                    <span
+                      className={`flex h-8 flex-1 items-center justify-center rounded text-xs ${step.hold === "globe" ? "bg-coral-soft font-semibold text-coral-ink" : "bg-paper"}`}
+                    >
                       {device === "iphone" ? "Globe" : "?123"}
                     </span>
-                    <span className={`flex h-8 flex-[2] items-center justify-center rounded text-xs ${step.hold === "space" ? "bg-ink text-paper" : "bg-paper"}`}>
+                    <span
+                      className={`flex h-8 flex-[2] items-center justify-center rounded text-xs ${step.hold === "space" ? "bg-coral-soft font-semibold text-coral-ink" : "bg-paper"}`}
+                    >
                       space
                     </span>
-                    <span className="flex h-8 flex-1 items-center justify-center rounded bg-paper text-xs">enter</span>
+                    <span className="flex h-8 flex-1 items-center justify-center rounded bg-paper text-xs">
+                      enter
+                    </span>
                   </div>
                 </div>
               ) : null}
@@ -81,7 +90,7 @@ export function GuideIllustration({ device, step, practiceFrame }: Props) {
                   <span
                     key={key}
                     className={`flex h-12 w-12 items-center justify-center rounded-xl text-lg font-semibold ${
-                      index === practiceFrame ? "bg-coral-deep text-paper" : "bg-paper"
+                      index === practiceFrame ? "bg-coral-soft font-semibold text-coral-ink" : "bg-paper"
                     }`}
                   >
                     {key}

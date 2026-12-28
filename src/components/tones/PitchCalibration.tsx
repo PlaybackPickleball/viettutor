@@ -83,7 +83,7 @@ export function PitchCalibration({ baselineHz, onDone, onSkip }: Props) {
           naturalLabel="Your natural speaking pitch"
           curves={[
             { path: "M 12 50 H 40", color: "#2a9d8f", label: "Speaker A · ma" },
-            { path: "M 44 42 H 68", color: "#e07a4a", label: "Speaker B · ma" },
+            { path: "M 44 42 H 68", color: "#ea5a48", label: "Speaker B · ma" },
             { path: "M 72 58 H 92", color: "#457b9d", label: "Speaker C · ma" },
           ]}
         />

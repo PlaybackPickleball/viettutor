@@ -91,7 +91,7 @@ export const ListenControls = forwardRef<ListenControlsHandle, Props>(
         <button
           type="button"
           className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-paper text-coral-ink shadow-sm ring-1 disabled:opacity-50 ${
-            failed ? "ring-2 ring-coral-deep" : "ring-[#e8d9c8]"
+            failed ? "ring-2 ring-coral-deep" : "ring-rule"
           } ${className ?? ""}`}
           disabled={playing !== null}
           aria-label={failed ? `Audio didn’t play. Retry ${text}` : `Play ${text}`}
@@ -108,17 +108,22 @@ export const ListenControls = forwardRef<ListenControlsHandle, Props>(
 
     if (failed) {
       return (
-        <div className={`rounded-2xl bg-coral/10 px-4 py-3 ${className ?? ""}`} role="alert">
-          <p className="text-sm font-medium text-ink">The audio didn’t play.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className="listen-btn" onClick={() => void play(lastSlow.current)}>
+        <div className={`w-full rounded-2xl bg-coral-soft px-4 py-4 text-center ${className ?? ""}`} role="alert">
+          <p className="font-display text-base text-ink">The audio didn’t play.</p>
+          <p className="mt-1 text-sm text-ink/80">
+            {onContinueWithoutAudio
+              ? "Your place is saved. Going on without audio won’t count this as heard."
+              : "Check your connection and sound, then try again."}
+          </p>
+          <div className="mt-3 grid gap-2">
+            <button type="button" className="listen-btn w-full" onClick={() => void play(lastSlow.current)}>
               <RetryIcon />
               Retry
             </button>
             {onContinueWithoutAudio ? (
               <button
                 type="button"
-                className="teacher-btn-secondary px-4 py-2 text-sm"
+                className="text-link w-full"
                 onClick={() => {
                   stop();
                   onContinueWithoutAudio();

@@ -33,7 +33,7 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
   if (!group) {
     return (
       <div className="studio-shell">
-        <p>Unknown group.</p>
+        <p className="mt-10">Unknown group.</p>
       </div>
     );
   }
@@ -79,7 +79,7 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
 
   if (done) {
     return (
-      <div className="studio-shell scene-wash animate-riseIn">
+      <div className="studio-shell animate-riseIn">
         <LessonHeader backHref="/alphabet" backLabel="Alphabet" title="Practice saved" />
         <p className="mt-2 text-ink/75">You practiced the names and sounds of {group.titleEn}.</p>
         <Link href="/danh-van" className="teacher-btn-primary mt-6 w-full text-center">
@@ -95,13 +95,13 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
   if (!question) {
     return (
       <div className="studio-shell">
-        <p>No practice for this group.</p>
+        <p className="mt-10">No practice for this group.</p>
       </div>
     );
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn overflow-x-clip">
+    <div className="studio-shell animate-riseIn overflow-x-clip">
       <LessonHeader
         backHref="/alphabet"
         backLabel="Alphabet"
@@ -144,7 +144,7 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
             </label>
             <input
               id="name-sound-type"
-              className="mt-2 w-full rounded-xl border border-[#e8d9c8] bg-paper px-3 py-3 text-lg"
+              className="mt-2 w-full rounded-xl border border-rule bg-paper px-3 py-3 text-lg"
               lang="vi"
               value={typed}
               onChange={(event) => setTyped(event.target.value)}

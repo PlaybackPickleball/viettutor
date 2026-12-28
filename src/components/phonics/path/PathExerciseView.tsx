@@ -43,7 +43,8 @@ function stableShuffle(options: ExerciseOption[], seedText: string): ExerciseOpt
   return copy;
 }
 
-export type ExerciseOutcome = "correct" | "wrong" | "ungraded";
+/** "revealed": the learner asked for the answer, so it was not right first time. */
+export type ExerciseOutcome = "correct" | "wrong" | "revealed" | "ungraded";
 
 type Props = {
   exercise: PathExercise;
@@ -61,13 +62,20 @@ const CHOICE_TYPES = new Set([
 ]);
 
 function sameText(a: string, b: string): boolean {
-  const clean = (t: string) => t.normalize("NFC").toLocaleLowerCase("vi").replace(/[.…?!]/g, "").trim();
+  const clean = (t: string) =>
+    t
+      .normalize("NFC")
+      .toLocaleLowerCase("vi")
+      .replace(/[.…?!]/g, "")
+      .trim();
   return clean(a) === clean(b);
 }
 
 /** A listening question: the answer must not be readable on screen first. */
 export function hearsBeforeReading(exercise: PathExercise): boolean {
-  return Boolean(exercise.audioUtterance) && (CHOICE_TYPES.has(exercise.type) || exercise.type === "listen-type");
+  return (
+    Boolean(exercise.audioUtterance) && (CHOICE_TYPES.has(exercise.type) || exercise.type === "listen-type")
+  );
 }
 
 export function PathExerciseView({ exercise, onResult, onContinue }: Props) {
@@ -145,7 +153,7 @@ export function PathExerciseView({ exercise, onResult, onContinue }: Props) {
   }
 
   function revealAnswer() {
-    onResult("ungraded");
+    onResult("revealed");
     setRevealed(true);
     setSolved(true);
     setTyped(exercise.targetWritten || audioText || "");
@@ -250,12 +258,9 @@ export function PathExerciseView({ exercise, onResult, onContinue }: Props) {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) checkTypedRecall();
               }}
               placeholder={heard ? "Type with marks…" : "Listen first…"}
-              className="w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 font-hand text-3xl text-ink outline-none ring-coral/40 focus:ring-2"
+              className="field font-hand text-3xl"
             />
-            <ViDiacriticHelper
-              disabled={!heard || solved}
-              onInsert={(ch) => setTyped((t) => t + ch)}
-            />
+            <ViDiacriticHelper disabled={!heard || solved} onInsert={(ch) => setTyped((t) => t + ch)} />
           </div>
         ) : null}
 
@@ -292,10 +297,9 @@ export function PathExerciseView({ exercise, onResult, onContinue }: Props) {
                   type="button"
                   disabled={solved || !canAnswer}
                   aria-pressed={selected}
-                  className={`ami-card flex flex-col items-center px-3 py-4 text-center transition disabled:opacity-60 ${
-                    selected || correctPick
-                      ? "border-coral bg-coral/15 ring-2 ring-coral disabled:opacity-100"
-                      : "hover:bg-paper hover:ring-1 hover:ring-coral/30"
+                  data-answer={correctPick ? "correct" : selected ? "wrong" : undefined}
+                  className={`ami-card answer flex flex-col items-center px-3 py-4 text-center ${
+                    correctPick ? "" : "disabled:opacity-60"
                   }`}
                   onClick={() => judgeChoice(opt.id)}
                 >
@@ -325,7 +329,9 @@ export function PathExerciseView({ exercise, onResult, onContinue }: Props) {
         {!solved && (isChoice || exercise.type === "listen-type") && canAnswer ? (
           <div className="flex flex-wrap gap-x-5">
             {showHint ? (
-              <p className="w-full rounded-2xl bg-soft px-4 py-3 text-sm text-ink/80">Hint: {exercise.hintEn}</p>
+              <p className="w-full rounded-2xl bg-soft px-4 py-3 text-sm text-ink/80">
+                Hint: {exercise.hintEn}
+              </p>
             ) : (
               <button type="button" className="text-link" onClick={() => setShowHint(true)}>
                 Need a hint?

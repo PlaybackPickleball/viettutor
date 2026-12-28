@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AppHeader } from "@/components/nav/AppHeader";
+import { RecipientPicker } from "@/components/quickTranslate/RecipientPicker";
+import { HeroArt } from "@/components/ui/HeroArt";
+import { Icon } from "@/components/ui/Icon";
+import { prefersCalmMotion } from "@/lib/prefs/comfort";
 import { lookupLocal, QT_MAX_CHARS } from "@/lib/quickTranslate";
-import {
-  loadTranslateAddressee,
-  QT_ADDRESSEE_OPTIONS,
-  saveTranslateAddressee,
-} from "@/lib/quickTranslate/addressee";
+import { loadTranslateAddressee, saveTranslateAddressee } from "@/lib/quickTranslate/addressee";
 import type { TranslateContext } from "@/lib/quickTranslate/types";
 import {
   clearTranslateHistory,
@@ -28,6 +28,7 @@ import { normalizeTranslateText, type TranslateLang } from "@/lib/quickTranslate
 import { ensureVocabSaved, findVocabByExpression } from "@/lib/vocab/store";
 
 const MAX_CHARS = 500;
+/** A pause shows a phrase the app already knows. Only Translate or Enter asks the translation service. */
 const AUTO_MS = 800;
 
 type TranslateOk = {
@@ -114,6 +115,10 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
       const stamp = `${from}|${to}|${context}|${query}`;
       if (mode === "auto" && stamp === lastSent.current && result?.translation) return;
 
+      const direction = from === "vi" ? "vi_to_en" : "en_to_vi";
+      const local = query.length <= QT_MAX_CHARS ? lookupLocal({ text: query, direction, context }) : null;
+      if (mode === "auto" && !local?.ok) return;
+
       const id = ++requestId.current;
       abortRef.current?.abort();
       const controller = new AbortController();
@@ -126,36 +131,30 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
       setCopied(false);
       setSavedNote(null);
 
-      const direction = from === "vi" ? "vi_to_en" : "en_to_vi";
-      if (query.length <= QT_MAX_CHARS) {
-        const local = lookupLocal({ text: query, direction, context });
-        if (local.ok) {
-          if (id !== requestId.current) return;
-          const hit: TranslateOk = {
-            ok: true,
+      if (local?.ok) {
+        setResult({
+          ok: true,
+          original: query,
+          translation: local.translation,
+          source: from,
+          target: to,
+          cached: false,
+          provider: "local",
+          speakText: local.audio.speakText,
+          nativePath: local.audio.nativePath,
+          audioLabel: local.audio.label,
+          contextNote: local.contextNote,
+        });
+        setHistory(
+          saveTranslateHistoryItem({
             original: query,
             translation: local.translation,
             source: from,
             target: to,
-            cached: false,
-            provider: "local",
-            speakText: local.audio.speakText,
-            nativePath: local.audio.nativePath,
-            audioLabel: local.audio.label,
-            contextNote: local.contextNote,
-          };
-          setResult(hit);
-          setHistory(
-            saveTranslateHistoryItem({
-              original: query,
-              translation: local.translation,
-              source: from,
-              target: to,
-            }),
-          );
-          setBusy(false);
-          return;
-        }
+          }),
+        );
+        setBusy(false);
+        return;
       }
 
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
@@ -209,10 +208,20 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
     [result?.translation],
   );
 
+  /** The shown translation no longer matches the text or the listener. */
+  function dropResult() {
+    requestId.current += 1;
+    abortRef.current?.abort();
+    lastSent.current = "";
+    setBusy(false);
+    setResult(null);
+    setError(null);
+  }
+
   function changeAddressee(next: TranslateContext) {
     setAddressee(next);
     saveTranslateAddressee(next);
-    lastSent.current = "";
+    dropResult();
   }
 
   useEffect(() => {
@@ -235,13 +244,9 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
     const nextSource = target;
     const nextTarget = source;
     const moved = result?.translation?.trim() ?? "";
-    requestId.current += 1;
-    abortRef.current?.abort();
-    lastSent.current = "";
+    dropResult();
     setSource(nextSource);
     setTarget(nextTarget);
-    setResult(null);
-    setError(null);
     setPlayNote(null);
     setCopied(false);
     setSavedNote(null);
@@ -257,16 +262,14 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
     if (next === source) return;
     setSource(next);
     setTarget(next === "vi" ? "en" : "vi");
-    lastSent.current = "";
-    setResult(null);
+    dropResult();
   }
 
   function changeTarget(next: TranslateLang) {
     if (next === target) return;
     setTarget(next);
     setSource(next === "vi" ? "en" : "vi");
-    lastSent.current = "";
-    setResult(null);
+    dropResult();
   }
 
   async function pasteText() {
@@ -276,21 +279,16 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
         setError("Clipboard is empty.");
         return;
       }
+      dropResult();
       setText(pasted.slice(0, MAX_CHARS));
-      lastSent.current = "";
     } catch {
       setError("Couldn’t paste — allow clipboard access, or paste into the box.");
     }
   }
 
   function clearText() {
-    requestId.current += 1;
-    abortRef.current?.abort();
-    lastSent.current = "";
+    dropResult();
     setText("");
-    setResult(null);
-    setError(null);
-    setBusy(false);
     setPlayNote(null);
     setCopied(false);
     setSavedNote(null);
@@ -379,6 +377,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
   }
 
   function reopen(item: TranslateHistoryItem) {
+    dropResult();
     setSource(item.source);
     setTarget(item.target);
     setText(item.original);
@@ -390,148 +389,129 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
       target: item.target,
       cached: true,
     });
-    lastSent.current = `${item.source}|${item.target}|${normalizeTranslateText(item.original)}`;
+    // Keep the saved translation on screen instead of looking it up again.
+    const context = item.target === "vi" ? addressee : "neutral";
+    holdAutoFor.current = `${item.source}|${item.target}|${context}|${normalizeTranslateText(item.original)}`;
     setError(null);
     inputRef.current?.focus();
   }
 
   useEffect(() => {
     if (!result) return;
-    resultRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+    resultRef.current?.scrollIntoView({ block: "end", behavior: prefersCalmMotion() ? "auto" : "smooth" });
   }, [result]);
 
   const over = text.length > MAX_CHARS;
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn pb-44">
-      <AppHeader title="Translate" titleVi="Dịch" />
+    <div className="studio-shell animate-riseIn">
+      <AppHeader title="Translate" intro="Say it naturally, with the right words for the person." />
+      <HeroArt scene="translate" size="short" />
 
-      <section className="ami-card px-4 py-4" aria-label="Translator input">
-        <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_auto_1fr]">
-          <label className="text-xs font-medium text-ink/75">
-            From
-            <select
-              className="mt-1 w-full rounded-2xl border border-[#e0d0bc] bg-soft/80 px-3 py-3 text-base text-ink"
-              value={source}
-              onChange={(event) => changeSource(event.target.value as TranslateLang)}
-              aria-label="Source language"
-            >
-              <option value="vi">Vietnamese</option>
-              <option value="en">English</option>
-            </select>
-          </label>
+      <section className="mt-3 space-y-3" aria-label="Translator input">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <select
+            className="field !px-2 !text-[min(1rem,4.3vw)] font-semibold"
+            value={source}
+            onChange={(event) => changeSource(event.target.value as TranslateLang)}
+            aria-label="Source language"
+          >
+            <option value="vi">Vietnamese</option>
+            <option value="en">English</option>
+          </select>
           <button
             type="button"
-            className="teacher-btn-secondary !min-h-12 !px-3 !py-3 text-sm sm:mb-0.5"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-rule bg-paper text-ink hover:bg-soft"
             onClick={swapLanguages}
             aria-label={`Swap languages. Now ${langLabel(source)} to ${langLabel(target)}`}
           >
-            Swap
+            <Icon name="swap" size={20} />
           </button>
-          <label className="text-xs font-medium text-ink/75">
-            To
-            <select
-              className="mt-1 w-full rounded-2xl border border-[#e0d0bc] bg-soft/80 px-3 py-3 text-base text-ink"
-              value={target}
-              onChange={(event) => changeTarget(event.target.value as TranslateLang)}
-              aria-label="Target language"
-            >
-              <option value="en">English</option>
-              <option value="vi">Vietnamese</option>
-            </select>
-          </label>
+          <select
+            className="field !px-2 !text-[min(1rem,4.3vw)] font-semibold"
+            value={target}
+            onChange={(event) => changeTarget(event.target.value as TranslateLang)}
+            aria-label="Target language"
+          >
+            <option value="en">English</option>
+            <option value="vi">Vietnamese</option>
+          </select>
         </div>
 
         {target === "vi" ? (
-          <label className="mt-3 block text-xs font-medium text-ink/75">
-            Who are you speaking to?
-            <select
-              className="mt-1 w-full rounded-2xl border border-[#e0d0bc] bg-soft/80 px-3 py-3 text-base text-ink"
-              value={addressee}
-              onChange={(event) => changeAddressee(event.target.value as TranslateContext)}
-              aria-label="Who are you speaking to?"
-            >
-              {QT_ADDRESSEE_OPTIONS.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <span className="mt-1 block font-normal text-ink/75">
-              {QT_ADDRESSEE_OPTIONS.find((option) => option.id === addressee)?.hint}
-            </span>
-          </label>
+          <RecipientPicker value={addressee} onChange={changeAddressee} />
         ) : null}
 
-        <label className="sr-only" htmlFor={`${inputId}-box`}>
-          Text to translate
-        </label>
-        <textarea
-          id={`${inputId}-box`}
-          ref={inputRef}
-          value={text}
-          maxLength={MAX_CHARS}
-          rows={4}
-          lang={source === "vi" ? "vi" : "en"}
-          placeholder={source === "vi" ? "Gõ hoặc dán tiếng Việt…" : "Type or paste English…"}
-          className="mt-3 w-full resize-none rounded-2xl border border-[#e0d0bc] bg-soft/80 px-3 py-3 text-base text-ink outline-none ring-coral/30 placeholder:text-ink/70 focus:ring-2"
-          onChange={(event) => {
-            setText(event.target.value);
-            setError(null);
-          }}
-          onFocus={() => {
-            window.setTimeout(() => {
-              translateBtnRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-            }, 250);
-          }}
-        />
-        <div className="mt-2 flex items-center justify-between gap-2 text-xs text-ink/75">
-          <span className={over ? "text-coral-ink" : undefined}>
-            {text.length}/{MAX_CHARS}
-          </span>
-          <span>Translates after you pause</span>
-        </div>
-
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            className="teacher-btn-secondary !min-h-12 !px-2 !py-3 text-sm"
-            onClick={() => void startVoice()}
-            disabled={listening}
-            aria-label="Microphone"
-          >
-            {listening ? "Listening…" : "Mic"}
-          </button>
-          <button
-            type="button"
-            className="teacher-btn-secondary !min-h-12 !px-2 !py-3 text-sm"
-            onClick={() => void pasteText()}
-          >
-            Paste
-          </button>
-          <button
-            type="button"
-            className="teacher-btn-secondary !min-h-12 !px-2 !py-3 text-sm"
-            onClick={clearText}
-          >
-            Clear
-          </button>
+        <div>
+          <div className="flex items-baseline justify-between gap-2">
+            <label className="text-sm font-semibold text-ink" htmlFor={`${inputId}-box`}>
+              Text to translate
+            </label>
+            <span className={`text-xs ${over ? "text-coral-ink" : "text-ink/75"}`}>
+              {text.length}/{MAX_CHARS}
+            </span>
+          </div>
+          <textarea
+            id={`${inputId}-box`}
+            ref={inputRef}
+            value={text}
+            maxLength={MAX_CHARS}
+            rows={3}
+            lang={source === "vi" ? "vi" : "en"}
+            enterKeyHint="go"
+            placeholder={source === "vi" ? "Gõ hoặc dán tiếng Việt…" : "Type or paste English…"}
+            className="field mt-1 resize-none placeholder:text-ink/70"
+            onChange={(event) => {
+              dropResult();
+              setText(event.target.value);
+            }}
+            onKeyDown={(event) => {
+              // Enter also confirms a word in a Vietnamese keyboard, so leave that one alone.
+              if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              if (!busy) void runTranslate(text, source, target, "manual", addressee);
+            }}
+            onFocus={() => {
+              window.setTimeout(() => {
+                translateBtnRef.current?.scrollIntoView({
+                  block: "nearest",
+                  behavior: prefersCalmMotion() ? "auto" : "smooth",
+                });
+              }, 250);
+            }}
+          />
+          <div className="mt-1 flex justify-between">
+            <button
+              type="button"
+              className={TOOL}
+              onClick={() => void startVoice()}
+              disabled={listening}
+              aria-label="Microphone"
+            >
+              <Icon name="mic" size={18} />
+              {listening ? "Listening…" : "Mic"}
+            </button>
+            <button type="button" className={TOOL} onClick={() => void pasteText()}>
+              <Icon name="paste" size={18} />
+              Paste
+            </button>
+            <button type="button" className={TOOL} onClick={clearText}>
+              <Icon name="close" size={18} />
+              Clear
+            </button>
+          </div>
         </div>
 
         <button
           ref={translateBtnRef}
           type="button"
-          className="teacher-btn-primary mt-3 w-full !min-h-12"
+          className="teacher-btn-primary w-full"
           disabled={busy}
           onClick={() => void runTranslate(text, source, target, "manual", addressee)}
         >
+          <Icon name="translate" size={20} />
           {busy ? "Translating…" : "Translate"}
         </button>
-        {busy ? (
-          <p className="mt-2 text-center text-xs text-ink/75" role="status">
-            Translating…
-          </p>
-        ) : null}
       </section>
 
       {voiceNote ? (
@@ -541,16 +521,26 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
       ) : null}
 
       {error ? (
-        <div className="mt-4 rounded-2xl bg-coral/10 px-4 py-3 text-sm text-ink" role="alert">
+        <div className="mt-4 rounded-2xl bg-coral-soft px-4 py-3 text-sm text-ink" role="alert">
+          {retryable ? <p className="font-display text-base">Translation unavailable</p> : null}
           <p>{error}</p>
           {retryable ? (
-            <button
-              type="button"
-              className="mt-2 text-sm font-medium text-coral-ink underline"
-              onClick={() => void runTranslate(text, source, target, "manual", addressee)}
-            >
-              Retry
-            </button>
+            <>
+              <p className="mt-1">Your text is still here, so you can also edit it.</p>
+              <button
+                type="button"
+                className="teacher-btn-secondary mt-3 w-full"
+                onClick={() => void runTranslate(text, source, target, "manual", addressee)}
+              >
+                <Icon name="repeat" size={18} />
+                Retry translation
+              </button>
+              {history.length > 0 ? (
+                <a href="#recent-translations" className="text-link w-full">
+                  View recent translations
+                </a>
+              ) : null}
+            </>
           ) : null}
         </div>
       ) : null}
@@ -558,7 +548,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
       {result ? (
         <section
           ref={resultRef}
-          className="ami-card mt-4 scroll-mb-40 px-4 py-5"
+          className="ami-card mt-4 scroll-mb-28 px-4 py-4"
           aria-live="polite"
           aria-label="Translation result"
         >
@@ -567,31 +557,35 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
             {result.provider === "local" ? " · lesson dictionary" : ""}
             {result.cached ? " · saved translation" : ""}
           </p>
-          <p className="mt-2 font-display text-2xl text-ink" lang={result.target === "vi" ? "vi" : "en"}>
+          <p className="mt-1 font-display text-xl text-ink" lang={result.target === "vi" ? "vi" : "en"}>
             {result.translation}
           </p>
-          <div className="mt-4 flex flex-wrap gap-2 pr-12">
+          <div className="mt-3 grid grid-cols-3 gap-2">
             <button
               type="button"
-              className="teacher-btn-secondary !min-h-12 !py-2.5 text-sm"
+              className="teacher-btn-secondary !px-2 !text-sm"
+              onClick={() => void playResult()}
+              aria-label="Hear: play pronunciation"
+            >
+              <Icon name="sound" size={18} />
+              Hear
+            </button>
+            <button
+              type="button"
+              className="teacher-btn-secondary !px-2 !text-sm"
               onClick={() => void copyTranslation()}
             >
+              <Icon name={copied ? "check" : "copy"} size={18} />
               {copied ? "Copied" : "Copy"}
             </button>
             <button
               type="button"
-              className="teacher-btn-secondary !min-h-12 !py-2.5 text-sm"
-              onClick={() => void playResult()}
-              aria-label="Play pronunciation"
-            >
-              Speak
-            </button>
-            <button
-              type="button"
-              className="teacher-btn-secondary !min-h-12 !py-2.5 text-sm"
+              className="teacher-btn-secondary !px-2 !text-sm"
               onClick={saveVocabulary}
+              aria-label="Save word"
             >
-              Save word
+              <Icon name="star" size={18} />
+              Save
             </button>
           </div>
           {result.contextNote ? <p className="mt-3 text-xs text-ink/75">{result.contextNote}</p> : null}
@@ -614,15 +608,11 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
         </section>
       ) : null}
 
-      <section className="mt-6" aria-label="Recent translations">
+      <section className="mt-6 scroll-mt-4" id="recent-translations" aria-label="Recent translations">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-xl text-ink">Recent</h2>
+          <h2 className="font-display text-base text-ink">Recent</h2>
           {history.length > 0 ? (
-            <button
-              type="button"
-              className="text-sm font-medium text-coral-ink underline"
-              onClick={() => setHistory(clearTranslateHistory())}
-            >
+            <button type="button" className="text-link" onClick={() => setHistory(clearTranslateHistory())}>
               Clear history
             </button>
           ) : null}
@@ -644,24 +634,24 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
                     {langLabel(item.source)} → {langLabel(item.target)} · {new Date(item.at).toLocaleString()}
                   </p>
                 </button>
-                <div className="mt-2 flex flex-wrap gap-2">
+                <div className="mt-1 flex flex-wrap gap-5">
                   <button
                     type="button"
-                    className="text-xs font-medium text-coral-ink underline"
+                    className="text-link"
                     onClick={() => void copyTranslation(item.translation)}
                   >
                     Copy
                   </button>
                   <button
                     type="button"
-                    className="text-xs font-medium text-coral-ink underline"
+                    className="text-link"
                     onClick={() => void playResult({ translation: item.translation, target: item.target })}
                   >
-                    Speak
+                    Hear
                   </button>
                   <button
                     type="button"
-                    className="text-xs font-medium text-ink/75 underline"
+                    className="text-link !text-ink/75"
                     onClick={() => setHistory(deleteTranslateHistoryItem(item.id))}
                   >
                     Delete
@@ -675,3 +665,6 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
     </div>
   );
 }
+
+const TOOL =
+  "inline-flex items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-medium text-ink/80 hover:bg-soft disabled:opacity-50";

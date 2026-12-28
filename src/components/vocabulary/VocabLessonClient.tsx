@@ -37,7 +37,7 @@ export function VocabLessonClient({ lessonId }: Props) {
 
   if (!lesson) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <LessonHeader backHref="/vocab/pack" backLabel="Words" title="We couldn’t find that lesson" />
         <Link href="/vocab/pack" className="teacher-btn-secondary mt-4 inline-block">
           See all word lessons
@@ -48,7 +48,7 @@ export function VocabLessonClient({ lessonId }: Props) {
 
   if (!unlocked) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <LessonHeader backHref="/vocab/pack" backLabel="Words" title={lesson.titleEn} />
         <p className="text-ink/80">This one opens after you finish the lesson before it.</p>
         <Link href="/vocab/pack" className="teacher-btn-secondary mt-4 inline-block">
@@ -82,7 +82,7 @@ export function VocabLessonClient({ lessonId }: Props) {
   }
 
   return (
-    <div className="studio-shell scene-wash">
+    <div className="studio-shell">
       <LessonHeader
         backHref="/vocab/pack"
         backLabel="Words"

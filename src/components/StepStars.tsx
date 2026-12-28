@@ -33,7 +33,7 @@ export function StepStars({ progress, current }: Props) {
               title={step}
               className={`inline-flex h-7 w-7 items-center justify-center rounded-lg text-sm transition ${
                 on
-                  ? "bg-coral-deep text-paper shadow-soft animate-pop"
+                  ? "bg-coral-soft font-semibold text-coral-ink animate-pop"
                   : active
                     ? "bg-paper text-ink/75 ring-1 ring-coral/35"
                     : "bg-paper/60 text-ink/20"

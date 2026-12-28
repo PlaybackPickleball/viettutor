@@ -15,14 +15,17 @@ const TIPS = [
   { name: "Home", text: "continues your lesson at the step where you stopped." },
   {
     name: "Learn",
-    text: "is your roadmap: the alphabet (29 letters in 7 groups), tones, spelling aloud, words, then sentences. Family Inbox is there too.",
+    text: "is your journey map: the alphabet (29 letters in 7 groups), tones, spelling aloud, words, then sentences. Family Inbox is there too.",
   },
-  { name: "Practice", text: "has your daily review, saved words, and short drills. You can also scan Vietnamese text." },
+  {
+    name: "Practice",
+    text: "has your daily review, saved words, and short drills. You can also scan Vietnamese text.",
+  },
   { name: "Translate", text: "turns a phrase into Vietnamese or English." },
   { name: "Karaoke", text: "plays songs with the words. Tap a word to see what it means." },
 ];
 
-/** First-run guide. The ? button in the header opens it again. */
+/** First-run guide. Help in Settings opens it again. */
 export function GetStartedGuide() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -30,7 +33,6 @@ export function GetStartedGuide() {
   const suppressed =
     path.startsWith("/en") ||
     path.startsWith("/welcome") ||
-    path.startsWith("/settings") ||
     path.startsWith("/keyboard") ||
     path.startsWith("/onboarding");
   const onTabRoot = ["/learn", "/practice", "/translate", "/sing"].includes(path);
@@ -94,7 +96,7 @@ export function GetStartedGuide() {
             </li>
           ))}
           <li>
-            Your profile and settings are behind the round button at the top right. Your progress is saved on this
+            The round button at the top right opens your passport and settings. Your progress is saved on this
             device.
           </li>
         </ul>

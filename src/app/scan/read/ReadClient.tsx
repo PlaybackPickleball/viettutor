@@ -3,15 +3,12 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { TopBar } from "@/components/nav/TopBar";
 import { ReadingPracticeMic } from "@/components/ReadingPracticeMic";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
 import { analyzeTextWithAi } from "@/lib/services/analyzeClient";
 import { DEMO_READING_TEXT } from "@/lib/services/ocrService";
-import {
-  segmentVietnamese,
-  sentenceTranslationHint,
-} from "@/lib/services/segmentationService";
+import { segmentVietnamese, sentenceTranslationHint } from "@/lib/services/segmentationService";
 import { explainExpression } from "@/lib/services/tutorService";
 import type { TextSegment, TutorExplanation } from "@/lib/services/types";
 import {
@@ -115,8 +112,7 @@ export function ReadClient() {
       const vocab = loadVocab();
       setSavedIds(new Set(vocab.map((v) => v.expression.toLowerCase())));
 
-      const localHint =
-        active.translation || sentenceTranslationHint(active.correctedText) || null;
+      const localHint = active.translation || sentenceTranslationHint(active.correctedText) || null;
       setSentenceTranslation(localHint);
       setTranslationBusy(!localHint);
       void (async () => {
@@ -137,8 +133,7 @@ export function ReadClient() {
   }, [router, searchParams]);
 
   const segments = useMemo(
-    () =>
-      lesson ? segmentsFromAi(lesson.correctedText, lesson.aiSegments ?? []) : [],
+    () => (lesson ? segmentsFromAi(lesson.correctedText, lesson.aiSegments ?? []) : []),
     [lesson],
   );
 
@@ -255,22 +250,23 @@ export function ReadClient() {
   if (!lesson) {
     return (
       <div className="studio-shell">
-        <p className="text-ink/75">Loading…</p>
+        <p className="mt-10 text-ink/75">Loading…</p>
       </div>
     );
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
-      <div className="flex items-start justify-between gap-3">
-        <BrandMark />
-        <Link href="/vocab" className="text-sm text-coral-ink underline-offset-2 hover:underline">
-          Saved words
-        </Link>
-      </div>
-
-      <p className="quiet-label mt-6">Scan reading</p>
-      <h1 className="mt-1 font-display text-3xl text-ink">Tap a word to hear it</h1>
+    <div className="studio-shell animate-riseIn">
+      <TopBar
+        backHref="/scan"
+        backLabel="Scan"
+        title="Tap a word to hear it"
+        action={
+          <Link href="/vocab" className="text-link">
+            Saved words
+          </Link>
+        }
+      />
       <p className="mt-2 text-ink/75">English sits under the Vietnamese as a subtitle.</p>
 
       {/* Main reading stage */}
@@ -296,9 +292,9 @@ export function ReadClient() {
                 aria-label={`Hear ${seg.text}`}
                 className={`relative z-10 cursor-pointer rounded-2xl px-3.5 py-2.5 text-2xl font-medium leading-snug transition active:scale-[0.97] ${
                   active
-                    ? "bg-coral-deep text-paper shadow-soft ring-2 ring-coral/40"
+                    ? "bg-coral-soft font-semibold text-coral-ink ring-2 ring-coral/40"
                     : speaking
-                      ? "bg-amber/90 text-paper"
+                      ? "bg-amber-soft text-ink"
                       : "bg-soft text-ink hover:bg-paper"
                 }`}
               >
@@ -308,7 +304,7 @@ export function ReadClient() {
           })}
         </div>
 
-        <div className="mt-5 border-t border-[#e8d9c8] pt-4">
+        <div className="mt-5 border-t border-rule pt-4">
           <p className="quiet-label">English subtitle</p>
           {sentenceTranslation ? (
             <p className="mt-2 text-xl leading-relaxed text-ink/75">{sentenceTranslation}</p>
@@ -331,10 +327,7 @@ export function ReadClient() {
 
       {/* Word detail — show as soon as a chip is selected */}
       {selected ? (
-        <section
-          className="ami-card mt-4 animate-pop px-4 py-5"
-          data-selected-word={selected.expression}
-        >
+        <section className="ami-card mt-4 animate-pop px-4 py-5" data-selected-word={selected.expression}>
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="quiet-label">Selected word</p>
@@ -382,9 +375,7 @@ export function ReadClient() {
               {showPractice ? "Hide practice" : "Practice saying it"}
             </button>
             <button type="button" className="teacher-btn-amber py-2 text-sm" onClick={saveWord}>
-              {savedIds.has(
-                (explanation?.expression ?? selected.expression).toLowerCase(),
-              )
+              {savedIds.has((explanation?.expression ?? selected.expression).toLowerCase())
                 ? "Saved ✓"
                 : "Save word"}
             </button>
@@ -398,10 +389,7 @@ export function ReadClient() {
 
       {showPractice && selected ? (
         <div className="mt-4">
-          <ReadingPracticeMic
-            expectedText={selected.expression}
-            lessonId={lesson.id}
-          />
+          <ReadingPracticeMic expectedText={selected.expression} lessonId={lesson.id} />
         </div>
       ) : null}
 
@@ -423,12 +411,7 @@ export function ReadClient() {
 function SpeakerIcon() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M4 10v4h3l5 4V6L7 10H4Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
+      <path d="M4 10v4h3l5 4V6L7 10H4Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
       <path d="M16 9a4 4 0 0 1 0 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   );

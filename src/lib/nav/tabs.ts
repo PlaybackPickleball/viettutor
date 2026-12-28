@@ -37,6 +37,26 @@ function under(path: string, prefix: string): boolean {
   return path === prefix || path.startsWith(`${prefix}/`);
 }
 
+/** A lesson or player fills the screen: no tab bar, and Back leads out. */
+const IMMERSIVE = [
+  /^\/alphabet\/(g|practice)\//,
+  /^\/alphabet\/placement$/,
+  /^\/learn\/./,
+  /^\/danh-van\/(path\/|lesson\/|review$)/,
+  /^\/dau-thanh\/./,
+  /^\/vocab\/pack\/./,
+  /^\/sentences\/[^/]+\/./,
+  /^\/family-inbox\/m\//,
+  /^\/hear-write$/,
+  /^\/studio\//,
+  /^\/sing\/my\/./,
+  /^\/sing\/(?!my$|admin)[^/]+$/,
+];
+
+export function isImmersive(path: string): boolean {
+  return IMMERSIVE.some((pattern) => pattern.test(path));
+}
+
 /** Null for screens outside the tabs, such as Profile. */
 export function tabForPath(path: string): TabId | null {
   if (path === "/") return "home";

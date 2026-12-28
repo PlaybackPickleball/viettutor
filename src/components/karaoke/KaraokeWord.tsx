@@ -17,15 +17,7 @@ type Props = {
  * Progressive coral fill over the Vietnamese word based on audio clock progress.
  * Tap to hear AI pronounce the word.
  */
-export function KaraokeWord({
-  token,
-  currentMs,
-  showGloss,
-  gloss,
-  selected,
-  speaking,
-  onTap,
-}: Props) {
+export function KaraokeWord({ token, currentMs, showGloss, gloss, selected, speaking, onTap }: Props) {
   const progress = wordFillProgress(currentMs, token.startMs, token.endMs);
   const active = progress > 0 && progress < 1;
   const done = progress >= 1;
@@ -36,7 +28,7 @@ export function KaraokeWord({
       onClick={() => onTap(token)}
       className={`inline-flex min-w-11 max-w-full flex-col items-center rounded-xl px-1.5 py-1 transition active:scale-[0.97] ${
         speaking
-          ? "bg-coral/25 ring-2 ring-coral/50"
+          ? "bg-coral-soft ring-2 ring-coral/50"
           : selected
             ? "bg-amber/20 ring-1 ring-coral/40"
             : "hover:bg-soft/80"
@@ -56,18 +48,14 @@ export function KaraokeWord({
             {token.text}
           </span>
         ) : null}
-        {active ? (
-          <span className="sr-only">{Math.round(progress * 100)}% through word</span>
-        ) : null}
+        {active ? <span className="sr-only">{Math.round(progress * 100)}% through word</span> : null}
       </span>
       {showGloss && gloss ? (
         <span className="mt-0.5 max-w-[6.5rem] truncate text-center text-xs leading-tight text-ink/75">
           {gloss}
         </span>
       ) : null}
-      {speaking ? (
-        <span className="mt-0.5 text-xs font-medium text-coral-ink">AI…</span>
-      ) : null}
+      {speaking ? <span className="mt-0.5 text-xs font-medium text-coral-ink">AI…</span> : null}
     </button>
   );
 }

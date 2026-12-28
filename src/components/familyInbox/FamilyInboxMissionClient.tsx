@@ -133,8 +133,10 @@ export function FamilyInboxMissionClient({ mission }: Props) {
 
   if (!ready) {
     return (
-      <div className="studio-shell scene-wash" role="status">
-        <BrandMark />
+      <div className="studio-shell" role="status">
+        <div className="top-bar">
+          <BrandMark />
+        </div>
         <p className="mt-10 text-ink/75">Opening inbox…</p>
       </div>
     );
@@ -142,10 +144,12 @@ export function FamilyInboxMissionClient({ mission }: Props) {
 
   if (step === "done") {
     return (
-      <div className="studio-shell scene-wash animate-riseIn">
-        <LessonHeader backHref="/family-inbox" backLabel="Family Inbox" title="Message answered" />
-        <p className="font-display text-xl text-ink">{mission.reply.outcomeEn}</p>
-        <p className="mt-3 rounded-2xl bg-soft px-4 py-3 text-ink">{reactionEn ?? mission.reply.reactionEn}</p>
+      <div className="studio-shell animate-riseIn">
+        <LessonHeader backHref="/family-inbox" backLabel="Family Inbox" title="Message answered" art="win" />
+        <p className="font-display text-lg text-ink">{mission.reply.outcomeEn}</p>
+        <p className="mt-3 rounded-2xl bg-soft px-4 py-3 text-ink">
+          {reactionEn ?? mission.reply.reactionEn}
+        </p>
         <button type="button" className="text-link mt-3 self-start" onClick={readAgain}>
           Read this message again
         </button>
@@ -162,10 +166,13 @@ export function FamilyInboxMissionClient({ mission }: Props) {
   }
 
   const steps = inboxSteps(mission);
-  const position = Math.max(0, steps.findIndex((s) => s === step));
+  const position = Math.max(
+    0,
+    steps.findIndex((s) => s === step),
+  );
 
   return (
-    <div className="studio-shell scene-wash">
+    <div className="studio-shell">
       <LessonHeader
         backHref="/family-inbox"
         backLabel="Family Inbox"
@@ -213,9 +220,10 @@ export function FamilyInboxMissionClient({ mission }: Props) {
               <li key={choice.id}>
                 <button
                   type="button"
-                  className={`w-full rounded-2xl px-4 py-3 text-left text-sm ring-1 ${
-                    understandPick === choice.id ? "bg-coral/15 ring-coral/40" : "bg-soft ring-transparent"
-                  }`}
+                  className="answer w-full text-left text-sm"
+                  data-answer={
+                    understandPick !== choice.id ? undefined : understandSolved ? "correct" : "wrong"
+                  }
                   disabled={understandSolved}
                   onClick={() => {
                     if (understandSolved) return;
@@ -255,13 +263,10 @@ export function FamilyInboxMissionClient({ mission }: Props) {
               <button
                 key={p.id}
                 type="button"
-                className={`rounded-2xl px-4 py-3 font-display text-xl ring-1 ${
-                  partsSeen.includes(p.id) ? "bg-coral/15 ring-coral/40" : "bg-soft ring-[#e8d9c8]"
-                }`}
+                className="answer font-display text-xl"
+                data-answer={partsSeen.includes(p.id) ? "picked" : undefined}
                 lang="vi"
-                onClick={() =>
-                  setPartsSeen((prev) => (prev.includes(p.id) ? prev : [...prev, p.id]))
-                }
+                onClick={() => setPartsSeen((prev) => (prev.includes(p.id) ? prev : [...prev, p.id]))}
               >
                 {p.label}
               </button>
@@ -272,9 +277,7 @@ export function FamilyInboxMissionClient({ mission }: Props) {
               text={mission.decode.wordAudio.text}
               nativePath={mission.decode.wordAudio.nativePath}
             />
-            <AudioTraceBadge
-              status={mission.decode.wordAudio.status}
-            />
+            <AudioTraceBadge status={mission.decode.wordAudio.status} />
           </div>
           <p className="mt-5 text-sm font-medium text-ink">{mission.decode.contrastPromptEn}</p>
           <ul className="mt-3 space-y-2">
@@ -282,9 +285,8 @@ export function FamilyInboxMissionClient({ mission }: Props) {
               <li key={c.id}>
                 <button
                   type="button"
-                  className={`w-full rounded-2xl px-4 py-3 text-left text-sm ring-1 ${
-                    selectedDecode === c.id ? "bg-coral/15 ring-coral/40" : "bg-soft ring-transparent"
-                  }`}
+                  className="answer w-full text-left text-sm"
+                  data-answer={selectedDecode !== c.id ? undefined : decodeSolved ? "correct" : "wrong"}
                   disabled={decodeSolved}
                   onClick={() => {
                     if (decodeSolved) return;
@@ -333,7 +335,7 @@ export function FamilyInboxMissionClient({ mission }: Props) {
               <button
                 key={`${tile}-${i}`}
                 type="button"
-                className="rounded-2xl bg-soft px-4 py-2 text-base text-ink ring-1 ring-[#e8d9c8]"
+                className="answer py-2 text-base"
                 lang="vi"
                 disabled={sent}
                 onClick={() => setTiles((t) => [...t, tile])}
@@ -368,23 +370,23 @@ export function FamilyInboxMissionClient({ mission }: Props) {
           ) : null}
           {showType ? (
             <>
-            <div className="mt-3 flex justify-end">
-              <KeyboardSetupLink />
-            </div>
-            <input
-              className="mt-3 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-3 py-3 text-ink"
-              lang="vi"
-              value={typed}
-              disabled={sent}
-              onChange={(e) => setTyped(e.target.value)}
-              aria-label="Type your reply"
-              placeholder="Type your reply"
-            />
+              <div className="mt-3 flex justify-end">
+                <KeyboardSetupLink />
+              </div>
+              <input
+                className="field mt-3"
+                lang="vi"
+                value={typed}
+                disabled={sent}
+                onChange={(e) => setTyped(e.target.value)}
+                aria-label="Type your reply"
+                placeholder="Type your reply"
+              />
             </>
           ) : null}
 
           {sent ? (
-            <p className="mt-4 rounded-2xl bg-coral/10 px-4 py-3 text-ink">
+            <p className="mt-4 rounded-2xl bg-leaf-soft px-4 py-3 text-ink">
               {reactionEn ?? mission.reply.reactionEn}
             </p>
           ) : null}
@@ -429,7 +431,8 @@ export function FamilyInboxMissionClient({ mission }: Props) {
               <li key={c.id}>
                 <button
                   type="button"
-                  className="w-full rounded-2xl bg-soft px-4 py-3 text-left text-sm"
+                  className="answer w-full text-left text-sm"
+                  data-answer={transferSolved && c.id === mission.transfer!.correctId ? "correct" : undefined}
                   disabled={transferSolved}
                   onClick={() => {
                     if (transferSolved) return;
@@ -451,11 +454,7 @@ export function FamilyInboxMissionClient({ mission }: Props) {
           </ul>
           {transferFeedback ? <p className="mt-3 text-sm text-ink/75">{transferFeedback}</p> : null}
           {!showTransferAudio && transferFeedback ? (
-            <button
-              type="button"
-              className="text-link mt-1"
-              onClick={() => setShowTransferAudio(true)}
-            >
+            <button type="button" className="text-link mt-1" onClick={() => setShowTransferAudio(true)}>
               Hear it
             </button>
           ) : null}

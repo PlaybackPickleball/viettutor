@@ -24,7 +24,7 @@ export function AlphabetHubClient() {
 
   if (!state) {
     return (
-      <div className="studio-shell scene-wash" role="status">
+      <div className="studio-shell" role="status">
         <LessonHeader backHref="/learn" backLabel="Learn" title="Alphabet" titleVi="Bảng chữ cái" />
         <p className="mt-10 text-ink/75">Loading alphabet…</p>
       </div>
@@ -37,7 +37,7 @@ export function AlphabetHubClient() {
   const familiar = new Set(state.placement?.familiarGroupIds ?? []);
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn overflow-x-clip">
+    <div className="studio-shell animate-riseIn overflow-x-clip">
       <LessonHeader backHref="/learn" backLabel="Learn" title="Alphabet" titleVi="Bảng chữ cái" />
       <p className="text-ink/80">
         29 letters in {prog.total} short groups, about {groups[0]?.durationMin ?? 3} minutes each.

@@ -1,11 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cameFrom, forgetTabPage, recordScroll, recordVisit, requestScrollRestore, tabTarget, takeScrollRestore } from "./memory";
-import { tabForPath } from "./tabs";
+import {
+  cameFrom,
+  forgetTabPage,
+  recordScroll,
+  recordVisit,
+  requestScrollRestore,
+  tabTarget,
+  takeScrollRestore,
+} from "./memory";
+import { isImmersive, tabForPath } from "./tabs";
 
 beforeEach(() => {
   const mem = new Map<string, string>();
   vi.stubGlobal("window", {
-    sessionStorage: { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => mem.set(k, v) },
+    sessionStorage: {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => mem.set(k, v),
+    },
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -21,6 +32,28 @@ describe("tabs", () => {
     expect(tabForPath("/studio/a/hear")).toBe("practice");
     expect(tabForPath("/sing/my/new")).toBe("karaoke");
     expect(tabForPath("/profile")).toBeNull();
+  });
+
+  it("hides the tab bar in lessons and players only", () => {
+    for (const path of [
+      "/alphabet/g/g1",
+      "/learn/u1-l01",
+      "/danh-van/review",
+      "/sing/my/abc",
+      "/sing/hat-mua",
+    ])
+      expect(isImmersive(path), path).toBe(true);
+    for (const path of [
+      "/",
+      "/learn",
+      "/alphabet",
+      "/dau-thanh",
+      "/sentences/s-l01",
+      "/sing",
+      "/sing/my",
+      "/sing/admin",
+    ])
+      expect(isImmersive(path), path).toBe(false);
   });
 
   it("reopens the lesson after a visit to Translate, at the same scroll", () => {

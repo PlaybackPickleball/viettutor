@@ -103,7 +103,7 @@ export const TONE_CARDS: ToneCard[] = [
     northernNoteEn: "Sharp high rise.",
     southernNoteEn: "Rising; often a bit softer than Northern — still clearly up.",
     rowClass: "bg-[#fce8dc]",
-    accentStroke: "#e07a4a",
+    accentStroke: "#ea5a48",
     skillId: "tone-sac",
   },
   {

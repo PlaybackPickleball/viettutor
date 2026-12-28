@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { StampEarned } from "@/components/learn/StampEarned";
 import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonResult } from "@/components/lesson/LessonResult";
 import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
 import { ToneMarkAnimation } from "@/components/tones/ToneMarkAnimation";
@@ -13,6 +13,7 @@ import { TonePronunciationPractice } from "@/components/tones/TonePronunciationP
 import { ToneQuestion, type ToneOutcome } from "@/components/tones/ToneQuestion";
 import { stopSpeaking } from "@/lib/audio";
 import { markJourneyLessonComplete } from "@/lib/journey";
+import { fairStars } from "@/lib/learn/stars";
 import { loadLessonStep, saveLessonStep } from "@/lib/nav/lessonStep";
 import { forgetTabPage } from "@/lib/nav/memory";
 import { loadPathProgress, recordExerciseResult } from "@/lib/phonics/learningPath";
@@ -75,7 +76,7 @@ export function ToneLessonClient({ toneId }: { toneId: string }) {
 
   if (!card) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <LessonHeader backHref="/dau-thanh" backLabel="Tones" title="We couldn’t find that tone" />
       </div>
     );
@@ -151,19 +152,25 @@ export function ToneLessonClient({ toneId }: { toneId: string }) {
   if (quizDone) {
     const passed = score.total > 0 && score.correct / score.total >= TONE_MASTERY_THRESHOLD;
     return (
-      <div className="studio-shell scene-wash animate-riseIn">
+      <div className="studio-shell animate-riseIn">
         <LessonHeader
           backHref="/dau-thanh"
           backLabel="Tones"
           title={passed ? `You’ve learned ${card.nameVi}` : "Good practice"}
+          art={false}
         />
-        <p className="text-ink/80">
-          {score.total === 0
-            ? "Nothing was graded this time."
-            : `${score.correct} of ${score.total} correct.`}{" "}
-          {passed ? "" : "Eight in ten completes this tone. Your best result is kept."}
-        </p>
-        <StampEarned />
+        <LessonResult
+          lessonId={card.journeyLessonId}
+          stars={passed ? fairStars(score.correct / score.total) : null}
+          best={passed && progress ? fairStars(progress.lessons[card.id]!.bestQuizRatio) : null}
+        >
+          <p className="text-center text-ink/80">
+            {score.total === 0
+              ? "Nothing was graded this time."
+              : `${score.correct} of ${score.total} correct.`}{" "}
+            {passed ? "" : "Eight in ten completes this tone. Your best result is kept."}
+          </p>
+        </LessonResult>
         <LessonAction>
           {passed ? (
             <Link
@@ -186,7 +193,7 @@ export function ToneLessonClient({ toneId }: { toneId: string }) {
   }
 
   return (
-    <div className="studio-shell scene-wash">
+    <div className="studio-shell">
       <LessonHeader
         backHref="/dau-thanh"
         backLabel="Tones"
@@ -251,9 +258,8 @@ export function ToneLessonClient({ toneId }: { toneId: string }) {
                 key={c.id}
                 type="button"
                 disabled={!heard || listenOk}
-                className={`ami-card px-3 py-3 text-center font-hand text-xl text-ink ${
-                  picked === c.id ? "ring-2 ring-coral" : ""
-                }`}
+                className="answer px-3 py-3 text-center font-hand text-xl"
+                data-answer={picked !== c.id ? undefined : listenOk ? "correct" : "wrong"}
                 lang="vi"
                 onClick={() => chooseHeard(c.id)}
               >

@@ -29,7 +29,7 @@ export function SentenceLessonClient({ lessonId }: Props) {
 
   if (!lesson || !progress || !unlocked) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <LessonHeader
           backHref="/sentences"
           backLabel="Sentences"
@@ -45,7 +45,7 @@ export function SentenceLessonClient({ lessonId }: Props) {
   const firstTodo = sentences.find((s) => !isSentenceComplete(s.id, progress)) ?? sentences[0];
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
+    <div className="studio-shell animate-riseIn">
       <LessonHeader
         backHref="/sentences"
         backLabel="Sentences"

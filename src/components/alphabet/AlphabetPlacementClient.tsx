@@ -52,7 +52,7 @@ export function AlphabetPlacementClient() {
 
   if (result && startGroup) {
     return (
-      <div className="studio-shell scene-wash animate-riseIn overflow-x-clip">
+      <div className="studio-shell animate-riseIn overflow-x-clip">
         <LessonHeader backHref="/alphabet" backLabel="Alphabet" title="Here’s a good place to start" />
         <p className="text-ink/80">{result.noteEn}</p>
         <p className="mt-4 font-display text-xl text-ink">
@@ -78,7 +78,7 @@ export function AlphabetPlacementClient() {
 
   if (!q) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <LessonHeader backHref="/alphabet" backLabel="Alphabet" title="Check what you know" />
         <p className="text-ink/80">There are no questions right now.</p>
       </div>
@@ -86,7 +86,7 @@ export function AlphabetPlacementClient() {
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn overflow-x-clip">
+    <div className="studio-shell animate-riseIn overflow-x-clip">
       <LessonHeader
         backHref="/alphabet"
         backLabel="Alphabet"
@@ -94,6 +94,7 @@ export function AlphabetPlacementClient() {
         step={index + 1}
         total={total}
         unit="Question"
+        art="quiz"
       />
       {index === 0 ? <p className="mb-4 text-ink/80">Reading and listening only. No speaking.</p> : null}
 
@@ -110,9 +111,8 @@ export function AlphabetPlacementClient() {
             <li key={c.id}>
               <button
                 type="button"
-                className={`w-full rounded-2xl px-4 py-3 text-left text-sm ring-1 ${
-                  selected === c.id ? "bg-coral/15 ring-coral/40" : "bg-soft ring-transparent"
-                }`}
+                className="answer w-full text-left text-sm"
+                data-answer={selected === c.id ? "picked" : undefined}
                 onClick={() => submitChoice(c.id)}
               >
                 {c.label}

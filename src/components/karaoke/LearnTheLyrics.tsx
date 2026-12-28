@@ -141,7 +141,7 @@ export function LearnTheLyrics({ song, onReturnToSing }: Props) {
                 type="button"
                 onClick={() => setSelected(tok)}
                 className={`mx-0.5 inline rounded-lg px-1 py-0.5 transition ${
-                  on ? "bg-coral-deep text-paper" : "hover:bg-amber/20"
+                  on ? "bg-coral-soft font-semibold text-coral-ink" : "hover:bg-amber/20"
                 }`}
                 lang="vi"
               >

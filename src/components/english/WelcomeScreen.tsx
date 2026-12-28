@@ -4,13 +4,20 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandMark } from "@/components/BrandMark";
+import { HeroArt } from "@/components/ui/HeroArt";
+import { Icon, type IconName } from "@/components/ui/Icon";
 import {
   browserStore,
   hasVietnameseProgress,
   setActiveCourse,
   type ExperienceId,
 } from "@/lib/experience/store";
-import { isViOnboardingComplete, markViOnboardingSkippedForReturner } from "@/lib/viOnboarding";
+import {
+  isViOnboardingComplete,
+  markViOnboardingSkippedForReturner,
+  saveViStart,
+  type ViStart,
+} from "@/lib/viOnboarding";
 import { ENGLISH_COURSE_ENABLED } from "@/lib/experience/englishCourse";
 
 export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => void }) {
@@ -61,26 +68,29 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
     }
   }
 
+  function begin(start: ViStart) {
+    try {
+      saveViStart(start);
+    } catch {
+      setError("We couldn’t save your choice. Your progress is safe. Try again.");
+      return;
+    }
+    choose("en_to_vi");
+  }
+
   return (
-    <div className="studio-shell scene-wash relative overflow-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-16 -top-10 h-56 w-56 animate-welcomeGlow rounded-full bg-coral/15 blur-2xl"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -left-20 top-40 h-64 w-64 animate-welcomeGlowSlow rounded-full bg-[rgba(90,140,120,0.16)] blur-2xl"
-      />
-
-      <main className="relative z-[1] flex flex-1 flex-col justify-center pb-10 pt-8">
-        <div className="animate-riseIn">
-          <BrandMark href="" size="lg" />
+    <div className="studio-shell relative overflow-hidden">
+      <main className="flex flex-1 flex-col pb-6">
+        <div className="top-bar">
+          <BrandMark href="" />
         </div>
+        <HeroArt scene="passport" size="big" className="mt-4" />
 
-        <p className="mt-8 max-w-sm font-display text-2xl leading-snug text-ink/80 animate-riseIn [animation-delay:80ms] sm:text-3xl">
+        <h1 className="mt-5 font-display text-2xl text-ink">Vietnamese, your way.</h1>
+        <p className="mt-1 text-ink/75">
           {ENGLISH_COURSE_ENABLED
             ? "Southern Vietnamese you can hear, say, and write — or English for Vietnamese speakers."
-            : "Southern Vietnamese you can hear, say, and write."}
+            : "Learn to read, write and talk with the people you love."}
         </p>
         {ENGLISH_COURSE_ENABLED ? (
           <p className="mt-3 text-sm text-ink/75 animate-riseIn [animation-delay:140ms]" lang="vi">
@@ -88,29 +98,47 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
           </p>
         ) : null}
 
+        {returningVi ? null : <h2 className="mt-6 font-display text-lg text-ink">Where are you starting?</h2>}
         <div
-          className="mt-10 flex flex-col gap-3 animate-riseIn [animation-delay:200ms]"
+          className={`${returningVi ? "mt-6" : "mt-3"} flex flex-col gap-3`}
           role="group"
           aria-label="Choose a learning path"
         >
-          <button
-            type="button"
-            className="teacher-btn-primary w-full justify-between px-5 py-4 text-left"
-            disabled={pending !== null}
-            onClick={() => choose("en_to_vi")}
-          >
-            <span className="flex flex-col items-start gap-0.5">
-              <span className="font-display text-xl leading-none">
-                {returningVi ? "Continue Vietnamese" : "Learn Vietnamese"}
+          {returningVi ? null : (
+            <>
+              <StartCard
+                title="I’m new to Vietnamese"
+                detail="Start with sounds and letters."
+                action="Start with Alphabet"
+                icon="learn"
+                primary
+                disabled={pending !== null}
+                onStart={() => begin("alphabet")}
+              />
+              <StartCard
+                title="I already understand some"
+                detail="Practice reading and replying to family."
+                action="Start Family Inbox"
+                icon="mail"
+                disabled={pending !== null}
+                onStart={() => begin("family_inbox")}
+              />
+            </>
+          )}
+          {returningVi ? (
+            <button
+              type="button"
+              className="teacher-btn-primary w-full justify-between px-5 py-4 text-left"
+              disabled={pending !== null}
+              onClick={() => choose("en_to_vi")}
+            >
+              <span className="flex flex-col items-start gap-0.5">
+                <span className="text-lg leading-none">Continue Vietnamese</span>
+                <span className="text-sm font-normal text-white">Pick up where you left off</span>
               </span>
-              <span className="text-sm font-normal text-paper/85">
-                {returningVi ? "Pick up where you left off" : "A short setup, then your first lesson"}
-              </span>
-            </span>
-            <span aria-hidden className="text-lg opacity-80">
-              {pending === "en_to_vi" ? "…" : "→"}
-            </span>
-          </button>
+              <Icon name="right" size={20} />
+            </button>
+          ) : null}
 
           {ENGLISH_COURSE_ENABLED ? (
             <button
@@ -120,7 +148,7 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
               onClick={() => choose("vi_to_en")}
             >
               <span className="flex flex-col items-start gap-0.5">
-                <span className="font-display text-xl leading-none text-ink" lang="vi">
+                <span className="text-lg leading-none text-ink" lang="vi">
                   Học tiếng Anh
                 </span>
                 <span className="text-sm font-normal text-ink/75">
@@ -138,7 +166,7 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
             className="mt-1 flex min-h-12 items-center gap-3 rounded-2xl px-2 text-left text-ink"
           >
             <span
-              className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-soft ring-1 ring-[#e8d9c8]"
+              className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-soft ring-1 ring-rule"
               aria-hidden
             >
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -179,5 +207,39 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
         ) : null}
       </main>
     </div>
+  );
+}
+
+function StartCard({
+  title,
+  detail,
+  action,
+  icon,
+  primary,
+  disabled,
+  onStart,
+}: {
+  title: string;
+  detail: string;
+  action: string;
+  icon: IconName;
+  primary?: boolean;
+  disabled: boolean;
+  onStart: () => void;
+}) {
+  return (
+    <section className={`ami-card px-4 py-4 ${primary ? "!border-coral/25" : ""}`}>
+      <h3 className="font-display text-base text-ink">{title}</h3>
+      <p className="mt-0.5 text-sm text-ink/75">{detail}</p>
+      <button
+        type="button"
+        className={`${primary ? "teacher-btn-primary" : "teacher-btn-secondary"} mt-3 w-full`}
+        disabled={disabled}
+        onClick={onStart}
+      >
+        <Icon name={icon} size={20} />
+        {action}
+      </button>
+    </section>
   );
 }

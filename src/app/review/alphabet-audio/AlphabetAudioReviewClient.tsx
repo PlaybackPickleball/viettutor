@@ -182,16 +182,18 @@ export function AlphabetAudioReviewClient() {
   if (!ready) {
     return (
       <div className="studio-shell">
-        <p className="text-ink/75">Loading…</p>
+        <p className="mt-10 text-ink/75">Loading…</p>
       </div>
     );
   }
 
   return (
     <div className="studio-shell pb-24">
-      <header className="mb-6 flex items-start justify-between gap-3">
+      <header className="mb-6 mt-4 flex items-start justify-between gap-3">
         <div>
-          <BrandMark />
+          <div className="top-bar">
+            <BrandMark />
+          </div>
           <h1 className="mt-3 font-display text-2xl font-semibold text-ink">
             Alphabet audio review
           </h1>

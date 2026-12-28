@@ -35,7 +35,7 @@ export function StudioChrome({ letterId, grapheme, step, children, caption, prog
   }, [letterId, progressTick, step]);
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
+    <div className="studio-shell animate-riseIn">
       <LessonHeader
         backHref="/practice"
         backLabel="Practice"
@@ -53,7 +53,9 @@ export function StudioChrome({ letterId, grapheme, step, children, caption, prog
               key={s.id}
               href={`/studio/${letterId}/${s.id}`}
               className={`flex-1 flex min-h-11 items-center justify-center rounded-xl py-2 text-center text-sm transition ${
-                active ? "bg-ink text-paper" : "bg-paper/70 text-ink/75 hover:bg-soft hover:text-ink"
+                active
+                  ? "bg-coral-soft font-semibold text-coral-ink"
+                  : "bg-paper/70 text-ink/75 hover:bg-soft hover:text-ink"
               }`}
             >
               {s.label}

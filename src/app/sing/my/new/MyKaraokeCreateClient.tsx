@@ -337,7 +337,7 @@ export function MyKaraokeCreateClient() {
     : "";
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn pb-16">
+    <div className="studio-shell animate-riseIn pb-16">
       <LessonHeader backHref="/sing/my" backLabel="My songs" title="Add a song" />
       <p className="text-ink/80">Choose the audio, find the lyrics, then sing.</p>
 
@@ -368,7 +368,7 @@ export function MyKaraokeCreateClient() {
         id="mk-title"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        className="ami-card mt-1 min-h-12 w-full px-4 py-3 text-ink"
+        className="field mt-1"
         placeholder="Song title"
       />
       <label className="quiet-label mt-3 block" htmlFor="mk-artist">
@@ -378,7 +378,7 @@ export function MyKaraokeCreateClient() {
         id="mk-artist"
         value={artist}
         onChange={(e) => setArtist(e.target.value)}
-        className="ami-card mt-1 min-h-12 w-full px-4 py-3 text-ink"
+        className="field mt-1"
         placeholder="Artist"
       />
 
@@ -387,9 +387,9 @@ export function MyKaraokeCreateClient() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="quiet-label">2 · Find your lyrics</p>
-              <h2 className="mt-1 font-display text-2xl text-ink">Find your lyrics</h2>
+              <h2 className="mt-1 font-display text-lg text-ink">Find your lyrics</h2>
             </div>
-            <span className="rounded-full bg-soft px-2.5 py-1 text-xs font-medium text-jade">
+            <span className="rounded-full bg-soft px-2.5 py-1 text-xs font-medium text-leaf-ink">
               LRC recommended — automatic timing
             </span>
           </div>
@@ -403,7 +403,7 @@ export function MyKaraokeCreateClient() {
               href="https://www.lyricsify.com/"
               target="_blank"
               rel="noopener noreferrer"
-              className="teacher-btn-primary flex min-h-14 flex-col items-center px-4 py-3 text-center"
+              className="teacher-btn-secondary flex min-h-14 flex-col items-center px-4 py-3 text-center"
             >
               <span className="font-medium">Search Lyricsify ↗</span>
               <span className="mt-1 text-xs">Recommended. Download the .LRC file, then upload it here.</span>
@@ -428,7 +428,7 @@ export function MyKaraokeCreateClient() {
 
           <button
             type="button"
-            className="teacher-btn-primary mt-4 min-h-12 w-full"
+            className="teacher-btn-secondary mt-4 w-full"
             disabled={searchBusy || (!title.trim() && !artist.trim())}
             onClick={() => void onFindLyrics(false)}
           >
@@ -457,7 +457,7 @@ export function MyKaraokeCreateClient() {
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2 text-xs">
                     {hit.syncedLyrics ? (
-                      <span className="rounded-full bg-paper px-2 py-1 text-jade">
+                      <span className="rounded-full bg-paper px-2 py-1 text-leaf-ink">
                         Synced lyrics available
                       </span>
                     ) : null}
@@ -477,7 +477,7 @@ export function MyKaraokeCreateClient() {
                     </button>
                     <button
                       type="button"
-                      className="teacher-btn-primary min-h-11 flex-1 text-sm"
+                      className="teacher-btn-secondary min-h-11 flex-1 !text-sm"
                       onClick={() => onLrclibPick(hit)}
                     >
                       Use these lyrics
@@ -509,7 +509,7 @@ export function MyKaraokeCreateClient() {
             key={id}
             type="button"
             className={`min-h-12 rounded-2xl px-3 py-2 text-sm ${
-              importMode === id ? "bg-coral-deep text-white" : "bg-soft text-ink"
+              importMode === id ? "bg-coral-soft font-semibold text-coral-ink" : "bg-soft text-ink"
             }`}
             onClick={() => {
               setImportMode(id);
@@ -543,7 +543,7 @@ export function MyKaraokeCreateClient() {
         }}
         rows={8}
         lang="vi"
-        className="ami-card mt-1 w-full px-3 py-2 text-sm"
+        className="field mt-1"
         placeholder={"Nhớ em nhiều\nNhớ em nhiều\n…"}
       />
       <div className="mt-3 flex flex-wrap gap-2">
@@ -595,7 +595,7 @@ export function MyKaraokeCreateClient() {
 
       {lyricsReady ? (
         <div className="ami-card mt-5 px-4 py-4">
-          <p className="font-medium text-jade">Your lyrics are ready!</p>
+          <p className="font-medium text-leaf-ink">Your lyrics are ready!</p>
           <p className="mt-1 text-sm text-ink/75">
             Translate to English sends only the lyrics. Your music stays on your device.
           </p>

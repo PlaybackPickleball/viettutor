@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AppHeader } from "@/components/nav/AppHeader";
+import { HeroArt } from "@/components/ui/HeroArt";
+import { Icon } from "@/components/ui/Icon";
+import { LinkRow, RowList } from "@/components/ui/ListRow";
 import { hasApprovedKaraoke } from "@/lib/karaoke/catalog";
 import { formatLessonDuration, getSong, listCatalogSongs } from "@/lib/sing/catalog";
 import {
@@ -20,70 +23,21 @@ import type { MyKaraokeSongMeta } from "@/lib/myKaraoke/types";
 /** Songs shown to learners. Most karaoke comes from their own uploads. */
 const LIBRARY_SONG_IDS = ["ngay-mai-nguoi-ta-lay-chong", "hat-mua-vuong-van"] as const;
 
-function SongCard({ song, progress, saved }: { song: SingSong; progress?: SingProgress; saved?: boolean }) {
-  const karaoke = hasApprovedKaraoke(song.id);
-  const ready = canPlayAudio(song) || karaoke;
-  const href = `/sing/${song.id}`;
-  return (
-    <li>
-      <Link href={href} className="ami-card block px-4 py-4 transition hover:bg-paper">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="font-display text-xl text-ink" lang="vi">
-              {song.title}
-            </p>
-            <p className="text-sm text-ink/75">
-              {song.artist}
-              {song.songwriter ? ` · ${song.songwriter}` : ""}
-            </p>
-            <p className="mt-2 text-sm text-ink/75">{song.summary}</p>
-            <p className="mt-2 text-xs text-ink/75">
-              {formatLessonDuration(song)}
-              {saved ? " · Saved" : ""}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-col items-end gap-2">
-            <span
-              className={`rounded-full px-2.5 py-1 text-xs ${
-                ready ? "bg-coral/15 text-coral-ink" : "bg-soft text-ink/75"
-              }`}
-            >
-              {ready ? "Ready to sing" : "Needs your audio file"}
-            </span>
-            {progress?.modesCompleted?.length ? (
-              <span className="text-xs text-ink/75">
-                {modesCompletedDisplayCount(song.id, progress)} of {modeSlotCountForSong(song.id)} ways
-                practiced
-              </span>
-            ) : null}
-          </div>
-        </div>
-      </Link>
-    </li>
-  );
-}
-
-function MySongsPreview({ songs }: { songs: MyKaraokeSongMeta[] }) {
-  if (!songs.length) return null;
-  return (
-    <ul className="mt-3 space-y-2">
-      {songs.slice(0, 4).map((s) => (
-        <li key={s.id}>
-          <Link
-            href={`/sing/my/${s.id}`}
-            className="flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-soft px-3 py-2.5 text-sm"
-          >
-            <span lang="vi" className="font-medium text-ink">
-              {s.title}
-            </span>
-            <span className="text-xs text-ink/75">
-              {s.hasTiming ? "Ready to sing" : "Words not matched yet"}
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
+/** Artist, length, and what the learner has done with it so far. */
+function songDetail(song: SingSong, progress: SingProgress | undefined, saved: boolean): string {
+  const practiced = progress?.modesCompleted?.length
+    ? `${modesCompletedDisplayCount(song.id, progress)} of ${modeSlotCountForSong(song.id)} ways practiced`
+    : null;
+  const ready = canPlayAudio(song) || hasApprovedKaraoke(song.id);
+  return [
+    song.artist,
+    formatLessonDuration(song),
+    practiced,
+    saved && "Saved",
+    !ready && "Needs your audio file",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export function SingLibraryClient() {
@@ -111,53 +65,98 @@ export function SingLibraryClient() {
 
   const historyLicensed = history.filter((h) => (LIBRARY_SONG_IDS as readonly string[]).includes(h.songId));
 
-  return (
-    <div className="studio-shell scene-wash animate-riseIn">
-      <AppHeader title="Karaoke" titleVi="Hát theo lời" />
+  const [featured, ...others] = licensed;
+  const detail = (song: SingSong) => songDetail(song, progress[song.id], savedIds.includes(song.id));
 
-      <section className="ami-card px-4 py-5" aria-label="Your songs">
-        <h2 className="font-display text-2xl text-ink">Sing your own song</h2>
-        <p className="mt-1 text-ink/80">
-          Add a song you own and its lyrics, then follow along in Vietnamese and English.
-        </p>
-        <Link href="/sing/my/new" className="teacher-btn-primary mt-4 w-full text-center">
+  return (
+    <div className="studio-shell animate-riseIn">
+      <AppHeader title="Karaoke" intro="Sing your way into Vietnamese." />
+      <HeroArt scene="karaoke" />
+
+      {featured ? (
+        <section className="mt-5">
+          <h2 className="font-display text-base text-ink">Song to try</h2>
+          <Link
+            href={`/sing/${featured.id}`}
+            className="ami-card mt-2 flex items-center gap-3 px-3.5 py-3 hover:bg-soft/60"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-coral text-white shadow-action">
+              <Icon name="play" size={22} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ink" lang="vi">
+                {featured.title}
+              </span>
+              <span className="block text-sm text-ink/75">{detail(featured)}</span>
+            </span>
+            <Icon name="right" size={18} className="text-ink/60" />
+          </Link>
+        </section>
+      ) : null}
+
+      <section className="mt-5" aria-label="Your songs">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-display text-base text-ink">Your songs</h2>
+          {mySongs.length > 0 ? (
+            <Link href="/sing/my" className="text-link">
+              See all ({mySongs.length})
+            </Link>
+          ) : null}
+        </div>
+        {mySongs.length > 0 ? (
+          <RowList className="mb-2.5">
+            {mySongs.slice(0, 4).map((s) => (
+              <LinkRow
+                key={s.id}
+                href={`/sing/my/${s.id}`}
+                icon="music"
+                title={s.title}
+                detail={s.hasTiming ? "Ready to sing" : "Words not matched yet"}
+              />
+            ))}
+          </RowList>
+        ) : (
+          <p className="mb-2.5 mt-1 text-sm text-ink/75">
+            Add a song you own and its lyrics, then follow along in Vietnamese and English.
+          </p>
+        )}
+        <Link href="/sing/my/new" className="teacher-btn-secondary w-full">
+          <Icon name="upload" size={19} />
           Add a song
         </Link>
-        <MySongsPreview songs={mySongs} />
-        {mySongs.length > 0 ? (
-          <Link href="/sing/my" className="text-link mt-1 w-full">
-            See all my songs ({mySongs.length})
-          </Link>
-        ) : null}
       </section>
 
-      <section className="mt-8">
-        <h2 className="font-display text-xl text-ink">Songs to try</h2>
-        <ul className="mt-3 space-y-3">
-          {licensed.map((song) => (
-            <SongCard
-              key={song.id}
-              song={song}
-              progress={progress[song.id]}
-              saved={savedIds.includes(song.id)}
-            />
-          ))}
-        </ul>
-      </section>
+      {others.length > 0 ? (
+        <section className="mt-5">
+          <h2 className="font-display text-base text-ink">More songs</h2>
+          <RowList className="mt-2">
+            {others.map((song) => (
+              <LinkRow
+                key={song.id}
+                href={`/sing/${song.id}`}
+                icon="music"
+                title={song.title}
+                detail={detail(song)}
+              />
+            ))}
+          </RowList>
+        </section>
+      ) : null}
 
       {historyLicensed.length > 0 ? (
-        <section className="mt-8">
-          <h2 className="font-display text-xl text-ink">Recently practiced</h2>
-          <ul className="mt-2">
+        <section className="mt-5">
+          <h2 className="font-display text-base text-ink">Recently practiced</h2>
+          <RowList className="mt-2">
             {historyLicensed.slice(0, 8).map((h) => (
-              <li key={h.id} className="flex items-center justify-between gap-3 text-sm text-ink/75">
-                <Link href={`/sing/${h.songId}`} className="text-link" lang="vi">
-                  {h.songTitle}
-                </Link>
-                <span>{new Date(h.at).toLocaleDateString("en", { month: "short", day: "numeric" })}</span>
-              </li>
+              <LinkRow
+                key={h.id}
+                href={`/sing/${h.songId}`}
+                icon="clock"
+                title={h.songTitle}
+                detail={new Date(h.at).toLocaleDateString("en", { month: "short", day: "numeric" })}
+              />
             ))}
-          </ul>
+          </RowList>
         </section>
       ) : null}
     </div>

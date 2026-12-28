@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { Icon } from "@/components/ui/Icon";
 import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { DEFAULT_CROP, ScanCropper } from "@/components/ScanCropper";
 import { analyzeImageWithAi } from "@/lib/services/analyzeClient";
@@ -102,15 +103,16 @@ export function ScanClient() {
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
+    <div className="studio-shell animate-riseIn">
       <LessonHeader backHref="/practice" backLabel="Practice" title="Scan Vietnamese" titleVi="Quét chữ" />
       <p className="text-ink/80">Take a photo of a sign, menu, or note, then draw a box around the words.</p>
 
-      <div className="ami-card mt-6 overflow-hidden">
+      <div className="ami-card mt-4 overflow-hidden">
         {preview ? (
           <ScanCropper src={preview} crop={crop} onChange={setCrop} />
         ) : (
-          <div className="flex h-48 items-center justify-center bg-soft px-4 text-center text-sm text-ink/75">
+          <div className="flex h-40 flex-col items-center justify-center gap-2 bg-[#f1eee8] px-4 text-center text-sm text-ink/75">
+            <Icon name="scan" size={34} className="text-leaf" />
             Your photo appears here
           </div>
         )}
@@ -147,7 +149,11 @@ export function ScanClient() {
         <button type="button" className="teacher-btn-secondary" onClick={() => cameraRef.current?.click()}>
           Take photo
         </button>
-        <button type="button" className="teacher-btn-secondary" onClick={() => fileRef.current?.click()}>
+        <button
+          type="button"
+          className={preview ? "teacher-btn-secondary" : "teacher-btn-primary"}
+          onClick={() => fileRef.current?.click()}
+        >
           Upload image
         </button>
       </div>
@@ -168,16 +174,18 @@ export function ScanClient() {
         onChange={(e) => onPick(e.target.files?.[0] ?? null)}
       />
 
-      <button
-        type="button"
-        className="teacher-btn-primary mt-4 w-full disabled:opacity-40"
-        disabled={!file || busy}
-        onClick={scan}
-      >
-        {busy ? status || "Scanning…" : "Scan selected text"}
-      </button>
+      {preview ? (
+        <button
+          type="button"
+          className="teacher-btn-primary mt-3 w-full"
+          disabled={!file || busy}
+          onClick={scan}
+        >
+          {busy ? status || "Scanning…" : "Scan selected text"}
+        </button>
+      ) : null}
 
-      <Link href="/scan/read?demo=1" className="teacher-btn-secondary mt-3 w-full text-center">
+      <Link href="/scan/read?demo=1" className="text-link mt-2">
         Try an example sentence
       </Link>
 

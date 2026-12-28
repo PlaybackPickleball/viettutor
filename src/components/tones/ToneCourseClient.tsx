@@ -91,7 +91,7 @@ export function ToneCourseClient() {
 
   if (!state) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <p className="mt-10 text-ink/75">Loading tones…</p>
       </div>
     );
@@ -124,7 +124,7 @@ export function ToneCourseClient() {
   }
 
   return (
-    <div className="studio-shell scene-wash">
+    <div className="studio-shell">
       <LessonHeader
         backHref="/learn"
         backLabel="Learn"
@@ -241,7 +241,7 @@ export function ToneCourseClient() {
                   key={id}
                   type="button"
                   className={`flex-1 rounded-2xl px-3 py-2 text-sm font-semibold ${
-                    dialect === id ? "bg-coral-deep text-white" : "bg-soft text-ink/75"
+                    dialect === id ? "bg-coral-soft font-semibold text-coral-ink" : "bg-soft text-ink/75"
                   }`}
                   onClick={() => setDialect(id)}
                 >
@@ -432,13 +432,16 @@ export function ToneCourseClient() {
                   type="button"
                   disabled={Boolean(graphPick)}
                   aria-label={graphPick ? undefined : `Picture ${i + 1}`}
-                  className={`block w-full rounded-2xl bg-paper px-3 py-2 text-left ring-1 ${
-                    graphPick && c.id === graphTarget
-                      ? "ring-2 ring-coral-deep"
-                      : graphPick === c.id
-                        ? "ring-2 ring-ink/40"
-                        : "ring-[#e8d9c8]"
-                  }`}
+                  className="answer block w-full px-3 py-2 text-left"
+                  data-answer={
+                    !graphPick
+                      ? undefined
+                      : c.id === graphTarget
+                        ? "correct"
+                        : graphPick === c.id
+                          ? "wrong"
+                          : undefined
+                  }
                   onClick={() => {
                     setGraphPick(c.id);
                     playAnswerCue(c.id === graphTarget ? "correct" : "retry");

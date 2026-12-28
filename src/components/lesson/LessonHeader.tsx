@@ -1,4 +1,10 @@
-import { BackLink } from "@/components/nav/BackLink";
+"use client";
+
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { TopBar } from "@/components/nav/TopBar";
+import { HeroArt, type Scene } from "@/components/ui/HeroArt";
+import { sceneForPath } from "@/lib/nav/scene";
 
 type Props = {
   backHref: string;
@@ -11,43 +17,41 @@ type Props = {
   minutesLeft?: number;
   /** Word before the count. */
   unit?: string;
+  action?: ReactNode;
+  /** The picture for this screen. False leaves it out. */
+  art?: Scene | false;
 };
 
-/** The same top bar and step indicator for every lesson type. */
-export function LessonHeader({ backHref, backLabel, title, titleVi, step, total, minutesLeft, unit = "Step" }: Props) {
+/** The same top bar, step count and small picture for every lesson type. */
+export function LessonHeader({ step, total, minutesLeft, unit = "Step", art, ...bar }: Props) {
+  const path = usePathname();
   const hasSteps = typeof step === "number" && typeof total === "number" && total > 0;
+  const scene = art === false ? null : (art ?? sceneForPath(path));
   return (
     <header className="mb-4">
-      <div className="flex items-center justify-between gap-3">
-        <BackLink href={backHref} label={backLabel} />
-        {hasSteps ? (
-          <p className="text-sm font-medium text-ink/80">
-            {unit} {step} of {total}
-            {minutesLeft ? <span className="font-normal"> · about {minutesLeft} min left</span> : null}
-          </p>
-        ) : null}
-      </div>
+      <TopBar {...bar} />
       {hasSteps ? (
-        <div
-          className="mt-2 h-2 overflow-hidden rounded-full bg-ink/10"
-          role="progressbar"
-          aria-label="Lesson progress"
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-valuenow={step}
-        >
+        <div className="mt-3 flex items-center gap-3">
           <div
-            className="h-full rounded-full bg-coral transition-all motion-reduce:transition-none"
-            style={{ width: `${Math.round((step / total) * 100)}%` }}
-          />
+            className="h-[7px] flex-1 overflow-hidden rounded-full bg-[#e8e0d4]"
+            role="progressbar"
+            aria-label="Lesson progress"
+            aria-valuemin={0}
+            aria-valuemax={total}
+            aria-valuenow={step}
+          >
+            <div
+              className="h-full rounded-full bg-coral transition-all"
+              style={{ width: `${Math.round((step / total) * 100)}%` }}
+            />
+          </div>
+          <p className="text-xs font-medium text-ink/75">
+            {unit} {step} of {total}
+            {minutesLeft ? ` · ${minutesLeft} min` : null}
+          </p>
         </div>
       ) : null}
-      <h1 className="mt-3 font-display text-2xl text-ink">{title}</h1>
-      {titleVi ? (
-        <p className="text-sm text-ink/75" lang="vi">
-          {titleVi}
-        </p>
-      ) : null}
+      {scene ? <HeroArt scene={scene} size="short" className={hasSteps ? "mt-3" : "mt-4"} /> : null}
     </header>
   );
 }

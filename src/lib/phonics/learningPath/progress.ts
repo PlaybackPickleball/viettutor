@@ -1,3 +1,4 @@
+import { fairStars } from "@/lib/learn/stars";
 import {
   getFirstPlayableLesson,
   getPathLesson,
@@ -72,20 +73,8 @@ function touchStreak(state: PathProgressState): PathProgressState {
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
   const yKey = todayKey(yesterday);
-  const streakDays =
-    state.lastPracticeDate === yKey ? state.streakDays + 1 : state.lastPracticeDate ? 1 : 1;
+  const streakDays = state.lastPracticeDate === yKey ? state.streakDays + 1 : state.lastPracticeDate ? 1 : 1;
   return { ...state, lastPracticeDate: day, streakDays };
-}
-
-/** Stars from exercise performance ratio (not time). */
-export function starsFromRatio(
-  ratio: number,
-  thresholds: { two: number; three: number },
-): 0 | 1 | 2 | 3 {
-  if (ratio >= thresholds.three) return 3;
-  if (ratio >= thresholds.two) return 2;
-  if (ratio > 0) return 1;
-  return 0;
 }
 
 /** Shared ★☆☆ text for completion + map (avoid dim ★★★ that looks like three earned). */
@@ -110,8 +99,7 @@ function defaultSkill(): SkillProgressRecord {
  * Single lesson completion never jumps straight to mastered.
  */
 function nextReviewDate(level: SkillMasteryLevel, accuracy: number): string {
-  const base =
-    level === "new" ? 1 : level === "learning" ? 3 : level === "familiar" ? 7 : 14;
+  const base = level === "new" ? 1 : level === "learning" ? 3 : level === "familiar" ? 7 : 14;
   const adj = accuracy < 0.6 ? Math.max(1, base - 2) : accuracy > 0.85 ? base + 2 : base;
   const d = new Date();
   d.setDate(d.getDate() + adj);
@@ -166,15 +154,12 @@ export function completePathLesson(
 
   // Nothing answered means nothing to score. The lesson still completes.
   const ratio = totalGraded === 0 ? 0 : correctCount / totalGraded;
-  const stars = starsFromRatio(ratio, lesson.starThresholds);
+  const stars = totalGraded === 0 ? 0 : fairStars(ratio);
   const prev = state.lessons[lessonId];
   const alreadyXp = prev?.completed ? prev.xpEarned : 0;
   let xpGain = 0;
   if (!prev?.completed) {
     xpGain = XP_PER_LESSON + (reviewBonusEarned ? XP_REVIEW_BONUS : 0);
-  } else if (stars > (prev.stars ?? 0)) {
-    // Star improvement only — no double base XP
-    xpGain = 0;
   }
 
   const record: LessonAttemptRecord = {

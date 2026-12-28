@@ -2,21 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ẤMi Viet V2: cream canvas, thin warm lines, one coral action per screen. */
 :root {
-  --ink: #3d2e24;
-  --jade: #c45c38;
-  --leaf: #d9784f;
-  --mist: #f3e6d8;
-  --paper: #fffaf3;
-  --amber: #e08a45;
-  --soft: #f7efe4;
-  --cream: #f6efe6;
-  --coral: #e07a4a;
-  --lotus: #c45c38;
-  --background: #f3e8dc;
-  --foreground: #3d2e24;
+  --ink: #231f20;
+  --jade: #4e785e;
+  --paper: #fffdf8;
+  --background: #faf6ed;
   /* Tab bar height without the safe area. */
-  --tab-bar: 4rem;
+  --tab-bar: 4.25rem;
+}
+
+/* Lessons and players have no tab bar, so their actions sit at the bottom edge. */
+:root:not(:has(nav[aria-label="Primary"])) {
+  --tab-bar: 0px;
 }
 
 html,
@@ -25,40 +23,27 @@ body {
 }
 
 body {
-  color: var(--foreground);
-  background:
-    radial-gradient(900px 520px at 12% -8%, rgba(224, 122, 74, 0.22), transparent 55%),
-    radial-gradient(700px 480px at 100% 8%, rgba(180, 140, 90, 0.18), transparent 50%),
-    radial-gradient(800px 600px at 50% 110%, rgba(120, 150, 130, 0.14), transparent 55%),
-    linear-gradient(180deg, #f8f1e7 0%, #efe4d6 48%, #e8dccb 100%);
-  background-attachment: fixed;
-  font-family: var(--font-sans), sans-serif;
+  color: var(--ink);
+  background: var(--background);
+  font-family: theme("fontFamily.sans");
 }
 
-/* Soft “watercolor landscape” wash behind studio shells */
-.scene-wash::before {
-  content: "";
-  pointer-events: none;
-  position: fixed;
-  inset: auto 0 0 0;
-  height: 42vh;
-  background:
-    radial-gradient(ellipse 80% 60% at 20% 80%, rgba(90, 140, 120, 0.18), transparent 70%),
-    radial-gradient(ellipse 70% 50% at 78% 70%, rgba(70, 110, 140, 0.12), transparent 65%),
-    linear-gradient(0deg, rgba(120, 150, 130, 0.08), transparent);
-  z-index: -1;
+:focus-visible {
+  outline: 3px solid #2774b5;
+  outline-offset: 2px;
 }
 
-/* Chapter paintings fade into the page. */
-.journey-art {
-  mix-blend-mode: multiply;
-  mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+@layer components {
+  .font-display {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
 }
 
 @layer utilities {
   .studio-shell {
-    @apply relative mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5;
-    padding-top: max(1rem, env(safe-area-inset-top));
+    @apply relative mx-auto flex min-h-dvh w-full max-w-lg flex-col px-4;
+    padding-top: env(safe-area-inset-top);
     padding-bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom) + 1.25rem);
   }
 
@@ -70,44 +55,63 @@ body {
     min-width: 2.75rem;
   }
 
+  /* The full-width bar at the top of every screen. */
+  .top-bar {
+    @apply -mx-4 flex min-h-[3.75rem] items-center border-b border-rule px-4 py-2;
+  }
+
   .lesson-action {
-    @apply sticky z-20 mt-auto flex flex-col gap-2 pt-4;
+    @apply sticky z-20 mt-auto flex flex-col gap-2 border-t border-rule pt-3;
     bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom));
     padding-bottom: 0.75rem;
-    margin-inline: -1.25rem;
+    margin-inline: -1rem;
     margin-bottom: -1.25rem;
-    padding-inline: 1.25rem;
-    background: linear-gradient(180deg, transparent, #f3e8dc 1rem);
+    padding-inline: 1rem;
+    background: var(--background);
+  }
+
+  .studio-shell > :has(+ .lesson-action) {
+    margin-bottom: 1.25rem;
   }
 
   /* A standalone text link with a full-size tap area. */
   .text-link {
-    @apply inline-flex min-h-11 items-center justify-center text-center text-sm font-medium text-coral-ink underline underline-offset-2;
+    @apply inline-flex min-h-11 items-center justify-center text-center text-sm font-semibold text-coral-ink underline-offset-2 hover:underline;
   }
 
   .ami-card {
-    @apply rounded-[1.75rem] border border-[#e8d9c8] bg-paper/95 shadow-soft;
+    @apply rounded-2xl border border-rule bg-paper shadow-soft;
+  }
+
+  .field {
+    @apply block min-h-11 w-full rounded-xl border border-[#ddd4c7] bg-paper px-3 py-2.5 text-base text-ink;
+  }
+
+  .pill {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#eee8df] px-2.5 py-1 text-xs font-semibold text-[#5d5751];
+  }
+
+  .pill-coral {
+    @apply pill bg-coral-soft text-coral-ink;
+  }
+
+  .pill-green {
+    @apply pill bg-leaf-soft text-leaf-ink;
   }
 
   .teacher-btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-base font-medium transition;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-base font-semibold leading-tight transition;
   }
 
-  .teacher-btn-primary {
-    @apply teacher-btn bg-coral-deep text-paper shadow-soft hover:bg-coral-ink active:scale-[0.98];
+  .teacher-btn-primary,
+  .teacher-btn-amber {
+    @apply teacher-btn border border-coral bg-coral text-white shadow-action hover:bg-coral-ink active:translate-y-px;
   }
 
   /* Audio is a tool inside a step, so it stays quieter than the step's main action. */
-  .listen-btn {
-    @apply teacher-btn bg-coral/15 px-5 py-2.5 font-semibold text-coral-ink ring-1 ring-coral/40 hover:bg-coral/25;
-  }
-
+  .listen-btn,
   .teacher-btn-secondary {
-    @apply teacher-btn border border-[#e0d0bc] bg-paper/80 text-ink hover:bg-soft active:scale-[0.98];
-  }
-
-  .teacher-btn-amber {
-    @apply teacher-btn bg-coral-deep text-paper shadow-soft hover:bg-coral-ink active:scale-[0.98];
+    @apply teacher-btn border border-[#ead0c7] bg-paper text-coral-ink hover:bg-coral-soft/50 active:translate-y-px;
   }
 
   .teacher-btn-primary:disabled,
@@ -116,17 +120,64 @@ body {
     @apply cursor-not-allowed opacity-45;
   }
 
+  /* An answer choice. data-answer: picked, correct or wrong. */
+  .answer {
+    @apply rounded-xl border border-[#ddd4c7] bg-paper px-4 py-3 text-ink transition enabled:hover:bg-soft;
+  }
+
+  .answer[data-answer="picked"],
+  .answer[data-answer="wrong"] {
+    @apply border-coral bg-coral-soft text-coral-ink;
+  }
+
+  .answer[data-answer="correct"] {
+    @apply border-leaf bg-leaf-soft text-leaf-ink;
+  }
+
   .quiet-label {
     @apply text-xs font-medium text-ink/75;
   }
 
   .circle-btn {
-    @apply flex h-14 w-14 items-center justify-center rounded-full border border-[#e0d0bc] bg-paper text-ink shadow-soft transition active:scale-95;
+    @apply flex h-14 w-14 items-center justify-center rounded-full border border-rule bg-paper text-coral-ink shadow-soft transition active:scale-95;
   }
 
   .circle-btn-primary {
-    @apply flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-coral-deep text-paper shadow-soft transition active:scale-95;
+    @apply flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-coral text-white shadow-action transition active:scale-95;
   }
+}
+
+/* Sizes are in rem, so the Large text setting grows the whole screen. English screens have their own rule. */
+html[data-text-size="large"]:not(:has(.en-ui)) {
+  font-size: 112.5%;
+}
+
+/* Companion art. It never carries information, so it gives way first. */
+@media (max-height: 700px) {
+  .hero-art[data-size="short"] {
+    display: none;
+  }
+}
+
+/* A quiz opens on its own scene, edge to edge, with a wavy lower edge that runs into the page. */
+@media (min-height: 800px) {
+  .hero-art[data-scene="quiz"] {
+    width: auto;
+    height: auto;
+    margin-inline: -1rem;
+    aspect-ratio: 780 / 375;
+    border-radius: 0;
+    background: none;
+  }
+}
+
+.plain-only,
+html[data-art="simple"] :is(.hero-art, .art-only) {
+  display: none;
+}
+
+html[data-art="simple"] .plain-only {
+  display: block;
 }
 
 /* English course for Vietnamese adults. The Vietnamese studio keeps its own palette. */
@@ -192,13 +243,6 @@ html[data-text-size="large"] .en-ui .en-btn {
   font-size: 20px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .en-ui,
-  .en-ui * {
-    animation: none !important;
-    transition: none !important;
-  }
-}
 
 /* Dấu Thanh — animated pitch / mark teaching strokes */
 .tone-pitch-draw {
@@ -213,9 +257,35 @@ html[data-text-size="large"] .en-ui .en-btn {
   }
 }
 
+/* The device setting, or Reduced motion in Settings. */
 @media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
   .tone-pitch-draw {
-    animation: none;
     stroke-dashoffset: 0;
   }
+
+  .motion-only {
+    display: none;
+  }
+}
+
+html[data-motion="reduce"] :is(*, ::before, ::after) {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-motion="reduce"] .tone-pitch-draw {
+  stroke-dashoffset: 0;
+}
+
+html[data-motion="reduce"] .motion-only {
+  display: none;
 }

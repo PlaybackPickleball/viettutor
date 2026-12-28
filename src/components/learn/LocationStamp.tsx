@@ -17,8 +17,8 @@ export function LocationStamp({
       <img
         src={`/journey/${chapter.id}.webp`}
         alt=""
-        width={720}
-        height={598}
+        width={320}
+        height={320}
         loading="lazy"
         className={`absolute inset-[18%] h-[64%] w-[64%] rounded-full object-cover ${earned ? "" : "opacity-30 grayscale"}`}
       />

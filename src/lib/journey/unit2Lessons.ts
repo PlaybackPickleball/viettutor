@@ -18,7 +18,6 @@ import {
 import { ensureHearWriteSayReview } from "@/lib/phonics/learningPath/lessonLoop";
 import type { LearningLesson } from "@/lib/phonics/learningPath/types";
 
-const STAR = { two: 0.65, three: 0.85 } as const;
 
 const TONE_SIX = [
   { id: "ngang", label: "ngang", glossEn: "level" },
@@ -45,7 +44,6 @@ const raw: LearningLesson[] = [
     introducesSkillIds: ["tone-ngang", "tone-six-ba"],
     reviewSkillIds: [],
     targetSyllableIds: ["ba"],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "u2l01",
@@ -110,7 +108,6 @@ const raw: LearningLesson[] = [
     introducesSkillIds: ["tone-sac", "vocab-ba"],
     reviewSkillIds: ["tone-ngang"],
     targetSyllableIds: ["ba-sac"],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "u2l02",
@@ -174,7 +171,6 @@ const raw: LearningLesson[] = [
     introducesSkillIds: ["tone-huyen"],
     reviewSkillIds: ["tone-sac", "vocab-ba"],
     targetSyllableIds: ["ba-huyen"],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "u2l03",
@@ -238,7 +234,6 @@ const raw: LearningLesson[] = [
     introducesSkillIds: ["tone-pair-ba"],
     reviewSkillIds: ["tone-sac", "tone-huyen", "vocab-ba"],
     targetSyllableIds: ["ba-sac", "ba-huyen"],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "u2l04",
@@ -311,7 +306,6 @@ const raw: LearningLesson[] = [
     introducesSkillIds: ["tone-hoi"],
     reviewSkillIds: ["tone-six-ba"],
     targetSyllableIds: [],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "u2l05",
@@ -371,7 +365,6 @@ const raw: LearningLesson[] = [
     introducesSkillIds: ["tone-nga"],
     reviewSkillIds: ["tone-hoi"],
     targetSyllableIds: [],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "u2l06",
@@ -431,7 +424,6 @@ const raw: LearningLesson[] = [
     introducesSkillIds: ["tone-nang"],
     reviewSkillIds: ["tone-nga", "tone-six-ba"],
     targetSyllableIds: [],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "u2l07",
@@ -499,7 +491,6 @@ const raw: LearningLesson[] = [
       "tone-six-ba",
     ],
     targetSyllableIds: [],
-    starThresholds: STAR,
     exercises: [
       toneDetective({
         lessonKey: "u2l08",
@@ -590,7 +581,6 @@ const raw: LearningLesson[] = [
     introducesSkillIds: ["danh-van-early"],
     reviewSkillIds: ["tone-sac", "vocab-ba"],
     targetSyllableIds: ["ba-sac"],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "u2l09",
@@ -669,7 +659,6 @@ const raw: LearningLesson[] = [
       "tone-six-ba",
     ],
     targetSyllableIds: [],
-    starThresholds: STAR,
     exercises: [
       toneDetective({
         lessonKey: "u2l10",

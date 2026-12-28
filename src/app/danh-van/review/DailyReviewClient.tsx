@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LessonAction } from "@/components/lesson/LessonAction";
 import { LessonHeader } from "@/components/lesson/LessonHeader";
+import { ReviewResult } from "@/components/lesson/ReviewResult";
 import { ListenControls } from "@/components/ListenControls";
 import { SpeakCompareAssess } from "@/components/phonics/path/SpeakCompareAssess";
 import { stopSpeaking } from "@/lib/audio";
@@ -60,7 +61,7 @@ export function DailyReviewClient() {
 
   if (!session) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <LessonHeader backHref="/practice" backLabel="Practice" title="Review" titleVi="Ôn tập" />
         <p className="text-ink/75">Loading…</p>
       </div>
@@ -77,14 +78,16 @@ export function DailyReviewClient() {
     const nextDay = nextReviewDay(sources);
     const next = nextUp();
     return (
-      <div className="studio-shell scene-wash animate-riseIn">
+      <div className="studio-shell animate-riseIn">
         <LessonHeader
           backHref="/practice"
           backLabel="Practice"
           title={total > 0 ? "Review complete" : "You’re caught up"}
+          art={total > 0 ? false : undefined}
         />
-        <p className="text-ink/80" role="status">
-          {total > 0 ? `You reviewed ${session.doneKeys.length} of ${total}. ` : "Nothing is due right now. "}
+        {total > 0 ? <ReviewResult done={session.doneKeys.length} total={total} unit="items" /> : null}
+        <p className={total > 0 ? "mt-3 text-center text-ink/80" : "text-ink/80"} role="status">
+          {total > 0 ? "" : "Nothing is due right now. "}
           {left > 0
             ? `${left} more ${left === 1 ? "is" : "are"} ready whenever you are.`
             : nextDay
@@ -99,7 +102,11 @@ export function DailyReviewClient() {
             <button type="button" className="text-link" onClick={start}>
               Review more
             </button>
-          ) : null}
+          ) : (
+            <Link href="/practice" className="text-link">
+              Back to practice
+            </Link>
+          )}
         </LessonAction>
       </div>
     );
@@ -117,7 +124,7 @@ export function DailyReviewClient() {
   }
 
   return (
-    <div className="studio-shell scene-wash">
+    <div className="studio-shell">
       <LessonHeader
         backHref="/practice"
         backLabel="Practice"

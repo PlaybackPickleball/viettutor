@@ -1,71 +1,64 @@
+import { Icon, type IconName } from "@/components/ui/Icon";
+import { Stars } from "@/components/ui/Stars";
 import type { Checkpoint } from "@/lib/learn/adventureMap";
 
-const CIRCLE: Record<Checkpoint["state"], string> = {
-  completed: "bg-[#4a7050] text-paper ring-4 ring-paper",
-  current: "bg-coral-deep text-paper ring-4 ring-paper",
-  available: "bg-paper text-coral-ink ring-2 ring-coral-deep",
-  locked: "bg-[#e6d9c8] text-ink/75 ring-2 ring-[#d3c1aa]",
-  coming_soon: "border-2 border-dashed border-[#a58c70] bg-transparent text-ink/75",
+const FILL: Record<Checkpoint["state"], string> = {
+  completed: "border-rule bg-paper text-ink",
+  current: "border-white bg-coral text-white",
+  available: "border-coral bg-paper text-coral-ink",
+  locked: "border-rule bg-[#ece8e0] text-ink/75",
+  coming_soon: "border-dashed border-ink/40 bg-paper text-ink/75",
 };
 
-const ICONS = {
-  check: "m6 12.5 4 4 8-9",
-  lock: "M7 11h10v8H7zM9 11V8.5a3 3 0 0 1 6 0V11",
-  flag: "M7 21V4M7 5h10l-2.5 3.5L17 12H7",
-  clock: "M12 7.5V12l3 2M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16",
-};
-
-function Icon({ d, size = 24 }: { d: string; size?: number }) {
+/** The marker on the path. Its button and the card below say the same thing in words. */
+export function MapMarker({ checkpoint, fresh }: { checkpoint: Checkpoint; fresh: boolean }) {
+  const { state, kind, number, stars } = checkpoint;
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path d={d} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <span className={`relative block h-full w-full ${fresh ? "animate-pop" : ""}`} aria-hidden>
+      {state === "current" ? (
+        <span className="motion-only absolute inset-0 animate-gentlePulse rounded-full bg-coral" />
+      ) : null}
+      <span
+        className={`relative flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-full border-2 shadow-[0_2px_6px_rgb(48_39_29/0.25)] ${FILL[state]}`}
+      >
+        {number === null ? (
+          <Icon name="clock" size={22} />
+        ) : kind === "quiz" ? (
+          <Icon name="flag" size={20} />
+        ) : (
+          <span className="text-lg font-bold leading-none">{number}</span>
+        )}
+        {state === "locked" ? <Icon name="lock" size={13} /> : null}
+        {state !== "completed" ? null : stars === null ? (
+          <Icon name="check" size={14} className="text-leaf" />
+        ) : (
+          <Stars count={stars} size={11} />
+        )}
+      </span>
+    </span>
   );
 }
 
-/** The round marker. The label beside it says the same thing in words. */
-export function CheckpointNode({
-  checkpoint: { state, kind, number },
-  size = "map",
-  fresh = false,
-}: {
-  checkpoint: Checkpoint;
-  size?: "map" | "list";
-  fresh?: boolean;
-}) {
-  const big = size === "map";
-  const box = big ? (state === "current" ? "h-16 w-16 text-xl" : "h-14 w-14 text-lg") : "h-9 w-9 text-sm";
-  const icon =
+/** The small marker in the list. */
+export function ListMarker({ checkpoint: { state, kind, number } }: { checkpoint: Checkpoint }) {
+  const icon: IconName | null =
     state === "completed"
-      ? ICONS.check
+      ? "check"
       : state === "locked"
-        ? ICONS.lock
+        ? "lock"
         : state === "coming_soon"
-          ? ICONS.clock
+          ? "clock"
           : kind === "quiz"
-            ? ICONS.flag
+            ? "flag"
             : null;
   return (
     <span
-      className={`relative flex shrink-0 items-center justify-center ${big ? "h-16 w-16" : "h-9 w-9"}`}
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-bold ${
+        state === "completed" ? "border-transparent bg-leaf-soft text-leaf-ink" : FILL[state]
+      }`}
       aria-hidden
     >
-      {big && state === "current" ? (
-        <span className="absolute inset-0 animate-gentlePulse rounded-full bg-coral motion-reduce:hidden" />
-      ) : null}
-      <span
-        className={`relative flex items-center justify-center rounded-full font-display font-semibold ${box} ${CIRCLE[state]} ${
-          big && state !== "coming_soon" ? "shadow-soft" : ""
-        } ${fresh ? "animate-pop motion-reduce:animate-none" : ""}`}
-      >
-        {icon ? <Icon d={icon} size={big ? 26 : 18} /> : number}
-      </span>
-      {/* A quiz stays recognizable once its marker shows a lock or a check. */}
-      {kind === "quiz" && icon !== ICONS.flag ? (
-        <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber text-ink ring-2 ring-paper">
-          <Icon d={ICONS.flag} size={12} />
-        </span>
-      ) : null}
+      {icon ? <Icon name={icon} size={17} /> : number}
     </span>
   );
 }
@@ -77,10 +70,10 @@ export function checkpointTitle({ kind, number, titleEn }: Checkpoint): string {
 
 /** What the marker means, in words. */
 export function checkpointStatus(
-  { state, minutes, number, lockedReason }: Checkpoint,
+  { state, minutes, number, lockedReason, stars }: Checkpoint,
   resumeStep: string | null,
 ): string {
-  if (state === "completed") return "Completed · Review";
+  if (state === "completed") return stars === null ? "Completed" : `Completed · ${stars} of 3 stars`;
   if (state === "current") {
     if (resumeStep) return `Continue · ${resumeStep}`;
     return `${number === 1 ? "Start here" : "You are here"} · ${minutes} min`;
@@ -89,3 +82,10 @@ export function checkpointStatus(
   if (state === "locked") return lockedReason ?? "Opens later";
   return "Coming soon";
 }
+
+export function checkpointAction({ state }: Checkpoint, resumeStep: string | null): string {
+  if (state === "completed") return "Play again";
+  return state === "current" && resumeStep ? "Continue" : "Start";
+}
+
+export const levelHref = ({ id }: Checkpoint) => `/learn/level/${id}`;

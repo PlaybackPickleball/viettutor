@@ -19,7 +19,6 @@ import type { LearningLesson, LearningWorld } from "../types";
 
 resetExerciseIds();
 
-const STAR = { two: 0.7, three: 0.9 } as const;
 
 const vowelChoices = [
   { id: "a", label: "a", glossEn: "open ah" },
@@ -52,7 +51,6 @@ export const WORLD_0_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["letter-a", "write-trace"],
     reviewSkillIds: [],
     targetSyllableIds: [],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "w0l01",
@@ -105,7 +103,6 @@ export const WORLD_0_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["letter-b", "build-open-cv", "vocab-ba-ma"],
     reviewSkillIds: ["letter-a"],
     targetSyllableIds: ["ba"],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "w0l02",
@@ -168,7 +165,6 @@ export const WORLD_0_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["letter-o", "tone-ngang", "tone-huyen"],
     reviewSkillIds: ["letter-b"],
     targetSyllableIds: ["bo", "bo-huyen"],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "w0l03",
@@ -240,7 +236,6 @@ export const WORLD_0_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["vocab-bo"],
     reviewSkillIds: ["tone-huyen", "build-open-cv"],
     targetSyllableIds: ["bo-huyen"],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "w0l04",
@@ -303,7 +298,6 @@ export const WORLD_0_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["letter-a", "letter-b", "letter-o", "vocab-ba-ma", "vocab-bo", "tone-huyen"],
     targetSyllableIds: ["ba", "bo", "bo-huyen"],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "w0l05",

@@ -40,13 +40,13 @@ export function AlphabetChartClient() {
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn overflow-x-clip">
+    <div className="studio-shell animate-riseIn overflow-x-clip">
       <LessonHeader backHref="/alphabet" backLabel="Alphabet" title="29 letters" titleVi="Bảng chữ cái" />
       <p className="mb-4 text-sm text-ink/80">
         Each letter has a name and a reading sound. Tap a letter to hear its name.
       </p>
 
-      <div className="overflow-hidden rounded-2xl ring-1 ring-[#e8d9c8]">
+      <div className="overflow-hidden rounded-2xl ring-1 ring-rule">
         <div className="grid grid-cols-[3.25rem_1fr_1fr] gap-2 bg-soft px-3 py-2 text-xs font-medium uppercase tracking-wide text-ink/75">
           <span>Letter</span>
           <span>Letter name</span>
@@ -64,7 +64,7 @@ export function AlphabetChartClient() {
                 aria-selected={selected}
                 aria-label={`${l.upper} ${l.lower}, letter name ${l.letterNameVi}, đánh vần ${sound}`}
                 className={`grid w-full grid-cols-[3.25rem_1fr_1fr] items-center gap-2 px-3 py-2.5 text-left transition ${
-                  selected ? "bg-coral/15" : "bg-paper"
+                  selected ? "bg-coral-soft" : "bg-paper"
                 }`}
                 onClick={() => selectLetter(l.grapheme)}
               >

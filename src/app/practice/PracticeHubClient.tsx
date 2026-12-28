@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AppHeader } from "@/components/nav/AppHeader";
+import { HeroArt } from "@/components/ui/HeroArt";
+import { Icon, type IconName } from "@/components/ui/Icon";
+import { LinkRow, RowList } from "@/components/ui/ListRow";
 import { useOnShow } from "@/hooks/useOnShow";
 import { browserStore } from "@/lib/experience/store";
 import { todaysRecommendations, type Recommendation } from "@/lib/learn/recommendations";
@@ -10,7 +13,8 @@ import { continueHref, loadProgress } from "@/lib/progress";
 import { reviewCount } from "@/lib/review/queue";
 import { loadVocab } from "@/lib/vocab/store";
 
-type Drill = { href: string; title: string; titleVi: string; blurb?: string };
+type Skill = "speak" | "read" | "write";
+type Drill = { href: string; title: string; titleVi: string; detail?: string };
 
 type PracticeState = {
   due: number;
@@ -22,6 +26,7 @@ type PracticeState = {
 
 export function PracticeHubClient() {
   const [state, setState] = useState<PracticeState | null>(null);
+  const [open, setOpen] = useState<Skill | null>(null);
 
   useOnShow(() => {
     const letters = loadProgress();
@@ -35,59 +40,56 @@ export function PracticeHubClient() {
   });
 
   const due = state?.due ?? 0;
-  const groups: { title: string; titleVi: string; drills: Drill[] }[] = [
+  const skills: { id: Skill; icon: IconName; title: string; drills: Drill[] }[] = [
     {
+      id: "speak",
+      icon: "sound",
       title: "Listen & Speak",
-      titleVi: "Nghe và nói",
       drills: [
         { href: state?.speakHref ?? "/studio/a/say", title: "Say a letter", titleVi: "Nói chữ cái" },
         { href: "/dau-thanh?chapter=practice", title: "Tones", titleVi: "Dấu thanh" },
       ],
     },
     {
+      id: "read",
+      icon: "learn",
       title: "Read & Spell",
-      titleVi: "Đọc và đánh vần",
       drills: [
         { href: "/danh-van", title: "Spelling aloud", titleVi: "Đánh vần" },
         { href: "/vocab/pack", title: "First 100 words", titleVi: "100 từ đầu tiên" },
-        {
-          href: "/vocab",
-          title: "Saved words",
-          titleVi: "Từ đã lưu",
-          blurb: state ? `${state.savedWords} saved` : undefined,
-        },
-        { href: "/scan", title: "Scan Vietnamese", titleVi: "Quét chữ", blurb: "Read a sign, menu or note" },
       ],
     },
     {
+      id: "write",
+      icon: "write",
       title: "Write & Type",
-      titleVi: "Viết và gõ",
       drills: [
         { href: "/hear-write", title: "Hear and write", titleVi: "Nghe và viết" },
         { href: "/keyboard/telex", title: "Type Vietnamese", titleVi: "Gõ tiếng Việt" },
-        { href: "/practice/handwriting", title: "Handwriting", titleVi: "Viết tay", blurb: "Optional" },
+        { href: "/practice/handwriting", title: "Handwriting", titleVi: "Viết tay", detail: "Optional" },
         {
           href: state?.studioHref ?? "/studio/a",
           title: "Alphabet Studio",
           titleVi: "Luyện chữ cái",
-          blurb: "Optional: hear, say, and write one letter",
+          detail: "Optional: hear, say, and write one letter",
         },
       ],
     },
   ];
 
-  return (
-    <div className="studio-shell scene-wash overflow-x-clip">
-      <AppHeader title="Practice" titleVi="Luyện tập" />
+  const shown = skills.find((s) => s.id === open);
 
-      <section className="ami-card px-4 py-5" aria-labelledby="review-heading">
-        <h2 className="font-display text-2xl text-ink" id="review-heading">
-          Review{" "}
-          <span className="text-base text-ink/75" lang="vi">
-            Ôn tập
-          </span>
+  return (
+    <div className="studio-shell overflow-x-clip">
+      <AppHeader title="Practice" intro="Keep a little Vietnamese in every day." />
+      <HeroArt scene="practice" />
+
+      <section className="ami-card mt-4 px-4 py-4" aria-labelledby="review-heading">
+        {due > 0 ? <span className="pill-green">Due today</span> : null}
+        <h2 className={`font-display text-lg text-ink ${due > 0 ? "mt-2" : ""}`} id="review-heading">
+          Review
         </h2>
-        <p className="mt-1 text-ink/80">
+        <p className="mt-0.5 text-sm text-ink/75">
           {!state
             ? "Loading…"
             : due > 0
@@ -95,59 +97,75 @@ export function PracticeHubClient() {
               : "Nothing is due right now. What you learn comes back here."}
         </p>
         {due > 0 ? (
-          <Link href="/danh-van/review" className="teacher-btn-primary mt-4 w-full text-center">
+          <Link href="/danh-van/review" className="teacher-btn-primary mt-3 w-full">
+            <Icon name="play" size={18} />
             Start review
           </Link>
         ) : null}
       </section>
 
-      {groups.map((group) => (
-        <section key={group.title} className="mt-6">
-          <h2 className="font-display text-lg text-ink">
-            {group.title}{" "}
-            <span className="text-sm text-ink/75" lang="vi">
-              {group.titleVi}
+      <section className="mt-5" aria-labelledby="skills-heading">
+        <h2 className="font-display text-base text-ink" id="skills-heading">
+          Choose a skill
+        </h2>
+        <div className="mt-2 grid grid-cols-2 gap-2.5">
+          {skills.map((skill) => (
+            <button
+              key={skill.id}
+              type="button"
+              aria-expanded={open === skill.id}
+              aria-controls="skill-drills"
+              className={`${TILE} ${open === skill.id ? "!border-coral !bg-coral-soft" : ""}`}
+              onClick={() => setOpen(open === skill.id ? null : skill.id)}
+            >
+              <Icon name={skill.icon} className="text-leaf" />
+              <span className="flex-1">{skill.title}</span>
+              <Icon name="down" size={16} className={open === skill.id ? "rotate-180" : ""} />
+            </button>
+          ))}
+          <Link href="/vocab" className={TILE}>
+            <Icon name="star" className="text-leaf" />
+            <span>
+              Saved words
+              {state ? (
+                <span className="block text-xs font-normal text-ink/75">{state.savedWords} saved</span>
+              ) : null}
             </span>
-          </h2>
-          <ul className="mt-2 divide-y divide-[#e8d9c8] rounded-2xl bg-paper ring-1 ring-[#e8d9c8]">
-            {group.drills.map((drill) => (
-              <Row key={drill.title} {...drill} />
-            ))}
-          </ul>
-        </section>
-      ))}
+          </Link>
+        </div>
+        <div id="skill-drills">
+          {shown ? (
+            <RowList className="mt-2.5">
+              {shown.drills.map((drill) => (
+                <LinkRow key={drill.title} {...drill} />
+              ))}
+            </RowList>
+          ) : null}
+        </div>
+        <RowList className="mt-2.5">
+          <LinkRow href="/scan" icon="scan" title="Scan Vietnamese" detail="Read a sign, menu or note" />
+        </RowList>
+      </section>
 
       {state && state.recommendations.length > 0 ? (
-        <section className="mt-6">
-          <h2 className="font-display text-lg text-ink">Today’s recommendations</h2>
-          <ul className="mt-2 divide-y divide-[#e8d9c8] rounded-2xl bg-paper ring-1 ring-[#e8d9c8]">
+        <section className="mt-5">
+          <h2 className="font-display text-base text-ink">Today’s recommendations</h2>
+          <RowList className="mt-2">
             {state.recommendations.map((r) => (
-              <Row key={r.id} href={r.href} title={r.titleEn} blurb={r.detailEn} />
+              <LinkRow
+                key={r.id}
+                href={r.href}
+                icon={r.id === "song" ? "music" : "learn"}
+                title={r.titleEn}
+                detail={r.detailEn}
+              />
             ))}
-          </ul>
+          </RowList>
         </section>
       ) : null}
     </div>
   );
 }
 
-function Row({ href, title, titleVi, blurb }: { href: string; title: string; titleVi?: string; blurb?: string }) {
-  return (
-    <li>
-      <Link href={href} className="flex min-h-[3.25rem] items-center justify-between gap-3 px-4 py-2.5">
-        <span>
-          <span className="font-medium text-ink">{title}</span>
-          {titleVi ? (
-            <span className="ml-2 text-sm text-ink/75" lang="vi">
-              {titleVi}
-            </span>
-          ) : null}
-          {blurb ? <span className="block text-sm text-ink/75">{blurb}</span> : null}
-        </span>
-        <span className="text-coral-ink" aria-hidden>
-          →
-        </span>
-      </Link>
-    </li>
-  );
-}
+const TILE =
+  "ami-card flex min-h-[3.75rem] items-center gap-2.5 px-3.5 py-2 text-left text-sm font-semibold leading-tight text-ink hover:bg-soft/60";

@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
-import { StampEarned } from "@/components/learn/StampEarned";
+import { useEffect, useId, useMemo, useState } from "react";
 import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonResult } from "@/components/lesson/LessonResult";
+import { withReplay } from "@/components/lesson/withReplay";
 import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { ListenControls } from "@/components/ListenControls";
 import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
 import { markJourneyLessonComplete } from "@/lib/journey";
+import { finishLessonScore, markFirstAnswer, startLessonScore, type LessonScore } from "@/lib/learn/stars";
 import { forgetTabPage } from "@/lib/nav/memory";
 import { playAnswerCue } from "@/lib/sfx";
 import {
@@ -34,9 +36,9 @@ import {
   type QuizResult,
 } from "@/lib/vocabulary/mastery";
 
-type Props = { lessonId: string };
+type Props = { lessonId: string; onReplay: () => void };
 
-export function VocabQuizClient({ lessonId }: Props) {
+function VocabQuiz({ lessonId, onReplay }: Props) {
   const lesson = getPackLesson(lessonId);
   const unlocked = useMemo(() => isPackLessonUnlocked(lessonId, loadPackProgress()), [lessonId]);
   const questions = useMemo(() => buildLessonQuiz(lessonId), [lessonId]);
@@ -46,11 +48,15 @@ export function VocabQuizClient({ lessonId }: Props) {
   const [typed, setTyped] = useState("");
   const [typeHint, setTypeHint] = useState<string | null>(null);
   const [answer, setAnswer] = useState<{ correct: boolean; picked: string } | null>(null);
+  const [score, setScore] = useState<LessonScore | null>(null);
   const inputId = useId();
+
+  // The quiz always starts from its first question.
+  useEffect(() => startLessonScore(lessonId, false), [lessonId]);
 
   if (!lesson || !unlocked) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <LessonHeader
           backHref="/vocab/pack"
           backLabel="Words"
@@ -71,6 +77,7 @@ export function VocabQuizClient({ lessonId }: Props) {
     if (scored.passed) {
       completePackLesson(lessonId);
       markJourneyLessonComplete(lessonId);
+      setScore(finishLessonScore(lessonId));
     }
     setResult(scored);
     window.scrollTo({ top: 0 });
@@ -79,6 +86,7 @@ export function VocabQuizClient({ lessonId }: Props) {
   function settle(q: QuizQuestion, picked: string, correct: boolean) {
     if (answer) return;
     setAnswer({ correct, picked });
+    markFirstAnswer(lessonId, q.id, correct);
     setTypeHint(null);
     playAnswerCue(correct ? "correct" : "retry");
     setAnswers([...answers, { questionId: q.id, vocabularyId: q.vocabularyId, correct, kind: q.kind }]);
@@ -96,6 +104,7 @@ export function VocabQuizClient({ lessonId }: Props) {
   function checkTyped(q: QuizQuestion) {
     const grade = gradeTypedVi(typed, q.correctVi);
     if (!grade.ok && grade.reason === "wrong_diacritics") {
+      markFirstAnswer(lessonId, q.id, false);
       setTypeHint(grade.hint);
       return;
     }
@@ -108,19 +117,21 @@ export function VocabQuizClient({ lessonId }: Props) {
       (l) => !isPackLessonComplete(l.id, pack) && isPackLessonUnlocked(l.id, pack),
     );
     return (
-      <div className="studio-shell scene-wash animate-riseIn">
+      <div className="studio-shell animate-riseIn">
         <LessonHeader
           backHref="/vocab/pack"
           backLabel="Words"
           title={result.passed ? "You know these words" : "Good practice"}
+          art={false}
         />
-        <p className="text-ink/80">
-          {result.total === 0
-            ? "Nothing was graded this time."
-            : `${result.correct} of ${result.total} correct.`}{" "}
-          {result.passed ? "They’ll come back in Review." : "Get 8 in 10 right to open the next lesson."}
-        </p>
-        <StampEarned />
+        <LessonResult lessonId={lessonId} {...score}>
+          <p className="text-center text-ink/80">
+            {result.total === 0
+              ? "Nothing was graded this time."
+              : `${result.correct} of ${result.total} correct.`}{" "}
+            {result.passed ? "They’ll come back in Review." : "Get 8 in 10 right to open the next lesson."}
+          </p>
+        </LessonResult>
         <LessonAction>
           {result.passed ? (
             <Link
@@ -134,6 +145,9 @@ export function VocabQuizClient({ lessonId }: Props) {
               Look at the words again
             </Link>
           )}
+          <button type="button" className="text-link" onClick={onReplay}>
+            Take the quiz again
+          </button>
         </LessonAction>
       </div>
     );
@@ -142,7 +156,7 @@ export function VocabQuizClient({ lessonId }: Props) {
   const q = questions[index];
   if (!q) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <LessonHeader backHref="/vocab/pack" backLabel="Words" title={lesson.titleEn} />
         <p className="text-ink/80">There’s no quiz for this lesson yet.</p>
       </div>
@@ -152,13 +166,14 @@ export function VocabQuizClient({ lessonId }: Props) {
   const word = getPackWord(q.vocabularyId);
 
   return (
-    <div className="studio-shell scene-wash">
+    <div className="studio-shell">
       <LessonHeader
         backHref={`/vocab/pack/${lessonId}`}
         backLabel="Cards"
         title={`Quiz: ${lesson.titleEn}`}
         step={index + 1}
         total={questions.length}
+        art="quiz"
       />
 
       <section key={q.id} aria-live="polite">
@@ -194,7 +209,7 @@ export function VocabQuizClient({ lessonId }: Props) {
             </div>
             <input
               id={inputId}
-              className="mt-2 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 text-lg text-ink"
+              className="field mt-2 text-lg"
               lang="vi"
               autoCapitalize="off"
               autoCorrect="off"
@@ -219,13 +234,10 @@ export function VocabQuizClient({ lessonId }: Props) {
               <button
                 key={c}
                 type="button"
-                className={`rounded-2xl bg-paper px-4 py-3 text-left text-lg text-ink ring-1 ${
-                  answer && c === q.correctVi
-                    ? "ring-2 ring-coral-deep"
-                    : answer?.picked === c
-                      ? "ring-2 ring-ink/40"
-                      : "ring-[#e8d9c8]"
-                }`}
+                className="answer text-left text-lg"
+                data-answer={
+                  answer && c === q.correctVi ? "correct" : answer?.picked === c ? "wrong" : undefined
+                }
                 lang="vi"
                 disabled={Boolean(answer)}
                 onClick={() => settle(q, c, c === q.correctVi)}
@@ -263,3 +275,5 @@ export function VocabQuizClient({ lessonId }: Props) {
     </div>
   );
 }
+
+export const VocabQuizClient = withReplay(VocabQuiz);

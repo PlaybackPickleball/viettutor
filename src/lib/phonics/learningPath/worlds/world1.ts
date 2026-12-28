@@ -13,7 +13,6 @@ import type { LearningLesson, LearningWorld } from "../types";
 
 resetExerciseIds();
 
-const STAR = { two: 0.7, three: 0.9 } as const;
 
 const letterChoices = [
   { id: "b", label: "b", glossEn: "teaching sound bờ" },
@@ -46,7 +45,6 @@ export const WORLD_1_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["letter-b", "letter-m", "letter-a"],
     reviewSkillIds: [],
     targetSyllableIds: ["ba", "ma"],
-    starThresholds: STAR,
     exercises: [
       listenChoose({
         lessonKey: "w1l01",
@@ -99,7 +97,6 @@ export const WORLD_1_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["build-open-cv", "tone-ngang"],
     reviewSkillIds: ["letter-b", "letter-m"],
     targetSyllableIds: ["ba", "ma"],
-    starThresholds: STAR,
     exercises: [
       buildSyllable({
         lessonKey: "w1l02",
@@ -149,7 +146,6 @@ export const WORLD_1_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["tone-sac"],
     reviewSkillIds: ["letter-m", "build-open-cv"],
     targetSyllableIds: ["ma", "ma-sac"],
-    starThresholds: STAR,
     exercises: [
       buildSyllable({
         lessonKey: "w1l03",
@@ -203,7 +199,6 @@ export const WORLD_1_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["tone-huyen"],
     reviewSkillIds: ["tone-ngang", "tone-sac"],
     targetSyllableIds: ["ma", "ma-huyen"],
-    starThresholds: STAR,
     exercises: [
       buildSyllable({
         lessonKey: "w1l04",
@@ -258,7 +253,6 @@ export const WORLD_1_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["listen-discriminate"],
     reviewSkillIds: ["tone-sac", "tone-huyen", "letter-b"],
     targetSyllableIds: ["ba", "ma", "ma-sac", "ma-huyen"],
-    starThresholds: STAR,
     exercises: [
       listenChoose({
         lessonKey: "w1l05",
@@ -322,7 +316,6 @@ export const WORLD_1_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["tone-hoi"],
     reviewSkillIds: ["tone-sac", "tone-huyen"],
     targetSyllableIds: ["ma-hoi"],
-    starThresholds: STAR,
     exercises: [
       buildSyllable({
         lessonKey: "w1l06",
@@ -379,7 +372,6 @@ export const WORLD_1_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["tone-nga"],
     reviewSkillIds: ["tone-hoi"],
     targetSyllableIds: ["ma-nga"],
-    starThresholds: STAR,
     exercises: [
       buildSyllable({
         lessonKey: "w1l07",
@@ -437,7 +429,6 @@ export const WORLD_1_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["tone-nang"],
     reviewSkillIds: ["tone-hoi", "tone-nga"],
     targetSyllableIds: ["ma-nang"],
-    starThresholds: STAR,
     exercises: [
       buildSyllable({
         lessonKey: "w1l08",
@@ -500,7 +491,6 @@ export const WORLD_1_LESSONS: LearningLesson[] = [
       "tone-nang",
     ],
     targetSyllableIds: ["ma", "ma-sac", "ma-huyen", "ma-hoi", "ma-nga", "ma-nang"],
-    starThresholds: STAR,
     exercises: [
       toneDetective({
         lessonKey: "w1l09",
@@ -577,7 +567,6 @@ export const WORLD_1_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["vocab-ba-ma", "read-familiar"],
     reviewSkillIds: ["tone-sac", "build-open-cv"],
     targetSyllableIds: ["ba", "ma-sac", "ba-huyen"],
-    starThresholds: STAR,
     exercises: [
       readWithoutHelp({
         lessonKey: "w1l10",
@@ -633,7 +622,6 @@ export const WORLD_1_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["tone-six-ma", "build-open-cv", "listen-discriminate", "speak-compare"],
     targetSyllableIds: ["ba", "ma", "ma-sac", "ma-huyen", "ma-nang"],
-    starThresholds: STAR,
     exercises: [
       buildSyllable({
         lessonKey: "w1l11",
@@ -702,7 +690,6 @@ export const WORLD_1_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["tone-six-ma", "build-open-cv", "read-familiar", "speak-compare"],
     targetSyllableIds: ["ba", "ma-sac", "ma-huyen", "ma-hoi", "ma-nga", "ma-nang"],
-    starThresholds: STAR,
     exercises: [
       reviewChallenge({
         lessonKey: "w1l12",

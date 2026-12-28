@@ -14,13 +14,13 @@ export function HandwritingPracticeClient() {
   const letter = letters.find((l) => l.id === letterId) ?? letters[0];
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
+    <div className="studio-shell animate-riseIn">
       <LessonHeader backHref="/practice" backLabel="Practice" title="Handwriting" titleVi="Viết tay" />
 
       <label className="block">
         <span className="quiet-label">Letter</span>
         <select
-          className="mt-2 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 text-ink"
+          className="mt-2 w-full rounded-2xl border border-rule bg-paper px-4 py-3 text-ink"
           value={letter?.id}
           onChange={(e) => setLetterId(e.target.value)}
         >

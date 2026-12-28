@@ -18,7 +18,6 @@ import {
 import { ensureHearWriteSayReview } from "@/lib/phonics/learningPath/lessonLoop";
 import type { LearningLesson } from "@/lib/phonics/learningPath/types";
 
-const STAR = { two: 0.65, three: 0.85 } as const;
 
 resetExerciseIds();
 
@@ -37,7 +36,6 @@ const raw: LearningLesson[] = [
     introducesSkillIds: ["letter-a", "phrase-xin-chao"],
     reviewSkillIds: [],
     targetSyllableIds: [],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "u1l01",
@@ -115,7 +113,6 @@ const raw: LearningLesson[] = [
     introducesSkillIds: ["phrase-toi-ten-la"],
     reviewSkillIds: ["phrase-xin-chao", "letter-a"],
     targetSyllableIds: [],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "u1l02",
@@ -188,7 +185,6 @@ const raw: LearningLesson[] = [
     introducesSkillIds: ["letter-a-breve", "word-an"],
     reviewSkillIds: ["letter-a"],
     targetSyllableIds: [],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "u1l03",
@@ -263,7 +259,6 @@ const raw: LearningLesson[] = [
     introducesSkillIds: ["letter-a-circumflex", "word-am"],
     reviewSkillIds: ["letter-a", "letter-a-breve"],
     targetSyllableIds: [],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "u1l04",
@@ -337,7 +332,6 @@ const raw: LearningLesson[] = [
     introducesSkillIds: ["phrase-mot-ca-phe", "phrase-cam-on", "letter-e-circumflex"],
     reviewSkillIds: ["phrase-xin-chao"],
     targetSyllableIds: [],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "u1l05",
@@ -413,7 +407,6 @@ const raw: LearningLesson[] = [
     introducesSkillIds: ["letter-e"],
     reviewSkillIds: ["letter-e-circumflex"],
     targetSyllableIds: [],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "u1l06",
@@ -486,7 +479,6 @@ const raw: LearningLesson[] = [
     introducesSkillIds: ["phrase-ban-khoe", "phrase-bao-nhieu"],
     reviewSkillIds: ["phrase-cam-on"],
     targetSyllableIds: [],
-    starThresholds: STAR,
     exercises: [
       hearSound({
         lessonKey: "u1l07",
@@ -565,7 +557,6 @@ const raw: LearningLesson[] = [
       "phrase-cam-on",
     ],
     targetSyllableIds: [],
-    starThresholds: STAR,
     exercises: [
       readWithoutHelp({
         lessonKey: "u1l08",

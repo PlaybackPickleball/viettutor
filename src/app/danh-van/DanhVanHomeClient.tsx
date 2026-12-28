@@ -53,7 +53,7 @@ export function DanhVanHomeClient() {
 
   if (!progress) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <p className="mt-10 text-ink/75">Loading…</p>
       </div>
     );
@@ -64,7 +64,7 @@ export function DanhVanHomeClient() {
   const mastered = masteredSkillSummaries(progress, 8);
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
+    <div className="studio-shell animate-riseIn">
       <LessonHeader backHref="/learn" backLabel="Learn" title="Spelling aloud" titleVi="Đánh Vần" />
       <p className="text-ink/80">
         Join the sounds of letters to read whole words: <span lang="vi">bờ + a = ba</span>. You use each
@@ -114,7 +114,7 @@ export function DanhVanHomeClient() {
             {mastered.map((s) => (
               <li
                 key={s.id}
-                className="rounded-full bg-coral/10 px-2.5 py-1 text-xs text-ink/75 ring-1 ring-coral/25"
+                className="rounded-full bg-coral-soft px-2.5 py-1 text-xs text-ink/75 ring-1 ring-coral/25"
               >
                 {s.labelEn}
               </li>
@@ -124,13 +124,11 @@ export function DanhVanHomeClient() {
       ) : null}
 
       <details className="mt-8 group">
-        <summary className="cursor-pointer list-none rounded-2xl bg-soft/80 px-4 py-3 text-sm text-ink/75 ring-1 ring-[#e8d9c8] marker:content-none [&::-webkit-details-marker]:hidden">
+        <summary className="cursor-pointer list-none rounded-2xl bg-soft/80 px-4 py-3 text-sm text-ink/75 ring-1 ring-rule marker:content-none [&::-webkit-details-marker]:hidden">
           <span className="flex items-center justify-between gap-2">
             <span>
               <span className="font-medium text-ink">See all lessons</span>
-              <span className="mt-0.5 block text-xs text-ink/75">
-                {mastery.total} lessons, in order
-              </span>
+              <span className="mt-0.5 block text-xs text-ink/75">{mastery.total} lessons, in order</span>
             </span>
             <span className="text-coral-ink group-open:rotate-180 transition-transform" aria-hidden>
               ▾
@@ -156,7 +154,7 @@ export function DanhVanHomeClient() {
                 <li key={world.id} className="relative">
                   <span
                     className={`absolute -left-[1.66rem] top-1 flex h-5 w-5 items-center justify-center rounded-full text-xs ${
-                      world.playable ? "bg-coral-deep text-paper" : "bg-ink/15 text-ink/75"
+                      world.playable ? "bg-coral-soft font-semibold text-coral-ink" : "bg-ink/15 text-ink/75"
                     }`}
                     aria-hidden
                   >
@@ -199,9 +197,7 @@ export function DanhVanHomeClient() {
                                   </span>
                                   <span className="shrink-0 text-right text-xs text-ink/75">
                                     <span className="block text-coral-ink">
-                                      {rec?.completed
-                                        ? starsText(rec.stars ?? 0)
-                                        : STATUS_LABEL[status]}
+                                      {rec?.completed ? starsText(rec.stars ?? 0) : STATUS_LABEL[status]}
                                     </span>
                                   </span>
                                 </Link>
@@ -209,9 +205,7 @@ export function DanhVanHomeClient() {
                                 <div className="flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5">
                                   <span>
                                     <span className="text-xs text-ink/75">Lesson {lesson.order}</span>
-                                    <span className="block text-sm text-ink/75">
-                                      {lesson.titleEn}
-                                    </span>
+                                    <span className="block text-sm text-ink/75">{lesson.titleEn}</span>
                                   </span>
                                   <span className="text-xs text-ink/75">Opens later</span>
                                 </div>
@@ -221,9 +215,7 @@ export function DanhVanHomeClient() {
                         })}
                       </ul>
                     ) : (
-                      <p className="mt-3 text-xs text-ink/75">
-                        These lessons aren’t available yet.
-                      </p>
+                      <p className="mt-3 text-xs text-ink/75">These lessons aren’t available yet.</p>
                     )}
                   </div>
                 </li>
