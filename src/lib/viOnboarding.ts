@@ -105,19 +105,36 @@ export function completeViOnboarding(
   });
 }
 
-/** The track Home continues after setup. Family wins over letters. */
-export function viOnboardingTrack(goals: ViGoalId[]): ViTrack {
+/** Setup answers so far, so leaving in the middle loses nothing. */
+export const VI_ONBOARDING_DRAFT_KEY = "ami-lingua.vi-onboarding-draft.v1";
+
+export type ViStart = Extract<ViTrack, "alphabet" | "family_inbox">;
+
+/** Keeps the start picked on the welcome screen. It becomes the track only when setup ends. */
+export function saveViStart(start: ViStart) {
+  let draft: object = {};
+  try {
+    draft = JSON.parse(localStorage.getItem(VI_ONBOARDING_DRAFT_KEY) ?? "{}") as object;
+  } catch {
+    /* An unreadable draft starts over. */
+  }
+  localStorage.setItem(VI_ONBOARDING_DRAFT_KEY, JSON.stringify({ ...draft, start }));
+}
+
+/** The track Home continues after setup. The welcome choice wins, then family over letters. */
+export function viOnboardingTrack(goals: ViGoalId[], start?: ViStart | null): ViTrack {
+  if (start) return start;
   if (goals.includes("family")) return "family_inbox";
   if (goals.includes("travel") && !goals.includes("alphabet")) return "guided";
   return "alphabet";
 }
 
 /** First playable destination after Vietnamese setup. */
-export function viOnboardingStartHref(goals: ViGoalId[]): string {
-  const track = viOnboardingTrack(goals);
+export function viOnboardingStartHref(goals: ViGoalId[], start?: ViStart | null): string {
+  const track = viOnboardingTrack(goals, start);
   if (track === "family_inbox") return "/family-inbox/m/dinner-ma";
   if (track === "guided") return "/learn/u1-l01";
-  if (goals.includes("songs") && !goals.includes("alphabet")) return "/sing";
+  if (!start && goals.includes("songs") && !goals.includes("alphabet")) return "/sing";
   return "/alphabet/g/g1";
 }
 

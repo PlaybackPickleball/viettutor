@@ -8,29 +8,22 @@ import { StampEarned } from "@/components/learn/StampEarned";
 import { AppHeader } from "@/components/nav/AppHeader";
 import { LinkRow, RowList } from "@/components/ui/ListRow";
 import { useOnShow } from "@/hooks/useOnShow";
-import { needsHomePathChooser, resolveHomePrimary } from "@/lib/experience/resume";
 import { inboxOverall, loadFamilyInbox } from "@/lib/familyInbox/progress";
-import { loadAdventureMap, mapPositions, markCurrent, type Chapter } from "@/lib/learn/adventureMap";
+import { mapPositions } from "@/lib/learn/adventureMap";
 import { loadAdventure, saveMapView, takeNewlyCompleted, type MapView } from "@/lib/learn/adventureStamps";
+import { readJourney, type JourneyState } from "@/lib/learn/journeyState";
 
-type LearnState = {
-  chapters: Chapter[];
+type LearnState = JourneyState & {
   stamped: Set<string>;
-  resumeStep: string | null;
   inbox: { completed: number; total: number };
 };
 
 function readLearn(): LearnState {
-  const next = resolveHomePrimary();
-  // Before a path is chosen the marker falls to the first open lesson.
-  const chapters = markCurrent(loadAdventureMap(), needsHomePathChooser() ? "" : next.href);
-  const current = mapPositions(chapters).find((p) => p.checkpoint.state === "current")?.checkpoint;
+  const journey = readJourney();
   const { stamps } = loadAdventure();
   return {
-    chapters,
-    stamped: new Set(chapters.filter((c) => c.done || stamps[c.id]).map((c) => c.id)),
-    resumeStep:
-      next.stepNumber && current?.href === next.href ? `Step ${next.stepNumber} of ${next.stepTotal}` : null,
+    ...journey,
+    stamped: new Set(journey.chapters.filter((c) => c.done || stamps[c.id]).map((c) => c.id)),
     inbox: inboxOverall(loadFamilyInbox()),
   };
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { checkpointStatus, checkpointTitle, ListMarker } from "@/components/learn/CheckpointNode";
+import { checkpointStatus, checkpointTitle, levelHref, ListMarker } from "@/components/learn/CheckpointNode";
 import { Icon } from "@/components/ui/Icon";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { progressText, type Chapter, type Checkpoint, type MapSection } from "@/lib/learn/adventureMap";
@@ -123,7 +123,7 @@ function Row({ checkpoint, resumeStep }: { checkpoint: Checkpoint; resumeStep: s
     <li>
       {checkpoint.href ? (
         <Link
-          href={checkpoint.href}
+          href={checkpoint.state === "completed" ? levelHref(checkpoint) : checkpoint.href}
           prefetch={current}
           className={className}
           aria-current={current ? "step" : undefined}

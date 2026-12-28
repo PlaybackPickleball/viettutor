@@ -83,6 +83,7 @@ export function SettingsPanel() {
       <div className="studio-shell">
         <LessonHeader backHref="/profile" backLabel="your passport" title="Settings" />
         <Choice
+          id="learning-path"
           legend="Learning path"
           note="What Home continues. Your progress in the other path is kept."
           value={track}
@@ -125,9 +126,15 @@ export function SettingsPanel() {
             onChange={(simpleArt) => applyComfort({ simpleArt })}
           />
         </RowList>
-        <h2 className="mt-5 font-display text-base text-ink">Help</h2>
+        <h2 className="mt-5 font-display text-base text-ink">Help and information</h2>
         <RowList className="mt-2">
           <LinkRow href="/keyboard?from=/settings" icon="write" title="Set up Vietnamese typing" />
+          <LinkRow
+            href="/settings/privacy"
+            icon="lock"
+            title="Privacy and audio"
+            detail="What stays on this device and what is sent"
+          />
           <ButtonRow icon="help" title="How ẤMi Viet works" onClick={openGetStartedGuide} />
         </RowList>
       </div>
@@ -199,12 +206,14 @@ export function SettingsPanel() {
 }
 
 function Choice<T extends string>({
+  id,
   legend,
   note,
   value,
   options,
   onChange,
 }: {
+  id?: string;
   legend: string;
   note?: string;
   value: T | null;
@@ -212,7 +221,7 @@ function Choice<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <fieldset className="mt-5 first-of-type:mt-0">
+    <fieldset id={id} className="mt-5 scroll-mt-4 first-of-type:mt-0">
       <legend className="font-display text-base text-ink">{legend}</legend>
       {note ? <p className="mt-1 text-sm text-ink/75">{note}</p> : null}
       <div className="mt-2 grid grid-cols-2 gap-2">

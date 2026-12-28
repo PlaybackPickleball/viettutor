@@ -12,6 +12,7 @@ import { browserStore } from "@/lib/experience/store";
 import {
   VI_GOALS,
   VI_LEVEL_OPTIONS,
+  VI_ONBOARDING_DRAFT_KEY,
   canLeaveViGoals,
   completeViOnboarding,
   toggleViGoal,
@@ -19,6 +20,7 @@ import {
   viOnboardingTrack,
   type ViGoalId,
   type ViLevelId,
+  type ViStart,
 } from "@/lib/viOnboarding";
 
 const MINUTES = [5, 10, 15, 20] as const;
@@ -32,11 +34,12 @@ export function ViOnboardingFlow() {
   const [mic, setMic] = useState<"granted" | "listening_only" | null>(null);
   const [recording, setRecording] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
+  const [start, setStart] = useState<ViStart | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem("ami-lingua.vi-onboarding-draft.v1");
+      const raw = localStorage.getItem(VI_ONBOARDING_DRAFT_KEY);
       if (raw) {
         const draft = JSON.parse(raw) as {
           step?: number;
@@ -44,6 +47,7 @@ export function ViOnboardingFlow() {
           level?: ViLevelId;
           minutes?: (typeof MINUTES)[number];
           mic?: "granted" | "listening_only" | null;
+          start?: ViStart | null;
         };
         if (typeof draft.step === "number") setStep(Math.min(4, Math.max(0, draft.step)));
         if (Array.isArray(draft.goals)) {
@@ -54,6 +58,7 @@ export function ViOnboardingFlow() {
         }
         if (draft.minutes && MINUTES.includes(draft.minutes)) setMinutes(draft.minutes);
         if (draft.mic) setMic(draft.mic);
+        if (draft.start === "alphabet" || draft.start === "family_inbox") setStart(draft.start);
       }
     } catch {
       /* keep the blank setup */
@@ -64,21 +69,21 @@ export function ViOnboardingFlow() {
   useEffect(() => {
     if (!hydrated) return;
     localStorage.setItem(
-      "ami-lingua.vi-onboarding-draft.v1",
-      JSON.stringify({ step, goals, level, minutes, mic }),
+      VI_ONBOARDING_DRAFT_KEY,
+      JSON.stringify({ step, goals, level, minutes, mic, start }),
     );
-  }, [hydrated, step, goals, level, minutes, mic]);
+  }, [hydrated, step, goals, level, minutes, mic, start]);
 
   function finish(micStatus: "granted" | "listening_only") {
-    localStorage.removeItem("ami-lingua.vi-onboarding-draft.v1");
+    localStorage.removeItem(VI_ONBOARDING_DRAFT_KEY);
     completeViOnboarding({
       dailyMinutes: minutes,
       mic: micStatus,
       goals,
       level,
     });
-    chooseTrack(browserStore(), viOnboardingTrack(goals));
-    router.push(viOnboardingStartHref(goals));
+    chooseTrack(browserStore(), viOnboardingTrack(goals, start));
+    router.push(viOnboardingStartHref(goals, start));
   }
 
   async function testMic() {

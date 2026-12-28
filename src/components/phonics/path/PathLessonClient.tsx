@@ -20,6 +20,7 @@ import {
   completePathLesson,
   getNextPathLesson,
   getWorld,
+  isChallengeLesson,
   isPathLessonComplete,
   isPathLessonUnlocked,
   loadPathProgress,
@@ -185,6 +186,7 @@ function PathLesson({ lesson, onReplay }: { lesson: LearningLesson; onReplay: ()
         step={exIndex + 1}
         total={lesson.exercises.length}
         minutesLeft={minutesLeft(lesson.durationMin, exIndex, lesson.exercises.length)}
+        art={isChallengeLesson(lesson) ? "quiz" : undefined}
       />
 
       {exercise ? (

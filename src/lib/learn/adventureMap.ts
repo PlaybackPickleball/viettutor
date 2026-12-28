@@ -13,6 +13,7 @@ import {
 } from "@/lib/karaoke/approvedIds";
 import {
   getWorldLessons,
+  isChallengeLesson,
   isPathLessonComplete,
   isPathLessonUnlocked,
   LEARNING_WORLDS,
@@ -234,7 +235,7 @@ function danhVanSections(): DraftSection[] {
       .filter((l) => l.playable)
       .map((l) => ({
         id: l.id,
-        kind: /challenge/i.test(l.titleEn) ? "quiz" : undefined,
+        kind: isChallengeLesson(l) ? "quiz" : undefined,
         titleEn: l.titleEn,
         minutes: l.durationMin,
         href: `/danh-van/path/${l.id}`,

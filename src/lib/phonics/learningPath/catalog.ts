@@ -55,3 +55,8 @@ export function getNextPathLesson(lessonId: string): LearningLesson | undefined 
 export function getFirstPlayableLesson(): LearningLesson {
   return getPlayableLessons()[0]!;
 }
+
+/** The last lesson of a world, which checks what the others taught. */
+export function isChallengeLesson(lesson: LearningLesson): boolean {
+  return /challenge/i.test(lesson.titleEn);
+}

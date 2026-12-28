@@ -83,6 +83,12 @@ export function forgetTabPage(path: string) {
   write({ ...mem, tabs: { ...mem.tabs, [tab]: TAB_ROOT[tab] } });
 }
 
+/** The Learn screen this page was opened from: the map, or a level's overview. */
+export function learnScreenBefore(): string | null {
+  const { previous } = read();
+  return previous && /^\/learn(\/level\/|\?|$)/.test(previous) ? pathOf(previous) : null;
+}
+
 export function cameFrom(parent: string): boolean {
   const { previous } = read();
   return previous !== null && pathOf(previous) === pathOf(parent);

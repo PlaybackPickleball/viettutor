@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { LessonAction } from "@/components/lesson/LessonAction";
 import { LessonHeader } from "@/components/lesson/LessonHeader";
+import { ReviewResult } from "@/components/lesson/ReviewResult";
 import { ListenAndType } from "@/components/vocabulary/mastery/ListenAndType";
 import { getPackWord, packImageUrl } from "@/lib/vocabulary";
 import {
@@ -81,12 +82,13 @@ export function VocabDailyReviewClient() {
           backHref="/vocab/pack"
           backLabel="Words"
           title={done ? "Review complete" : "You’re caught up"}
+          art={done ? false : undefined}
         />
-        <p className="text-ink/80">
-          {done
-            ? `You reviewed ${reviewed} word${reviewed === 1 ? "" : "s"}.`
-            : "Words come back here after you finish a word lesson."}
-        </p>
+        {done ? (
+          <ReviewResult done={reviewed} total={ids.length} unit="words" />
+        ) : (
+          <p className="text-ink/80">Words come back here after you finish a word lesson.</p>
+        )}
         <LessonAction>
           <Link href="/vocab/pack" className="teacher-btn-primary w-full text-center">
             Learn new words

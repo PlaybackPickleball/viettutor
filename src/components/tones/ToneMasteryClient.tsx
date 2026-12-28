@@ -74,7 +74,7 @@ export function ToneMasteryClient() {
         backLabel="Tones"
         title={done ? (passed ? "You know your tones" : "Good practice") : "Tone check"}
         titleVi={done ? undefined : "Dấu thanh"}
-        art={done ? false : undefined}
+        art={done ? false : "quiz"}
         step={done || !question ? undefined : index + 1}
         total={done || !question ? undefined : quiz.length}
       />

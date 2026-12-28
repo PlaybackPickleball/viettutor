@@ -66,6 +66,12 @@ type Selection = {
   fromDictionary: boolean;
 };
 
+/** Keeps the line to mark in view inside the list, without moving the page. */
+function showNextLine(row: HTMLLIElement | null) {
+  const list = row?.parentElement;
+  if (row && list) list.scrollTop = row.offsetTop - list.clientHeight / 3;
+}
+
 export function MyKaraokePlayerClient({ songId }: { songId: string }) {
   const router = useRouter();
   const [song, setSong] = useState<MyKaraokeSongMeta | null>(null);
@@ -650,7 +656,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
         {song.durationSec ? ` / ${formatKaraokeTime(song.durationSec)}` : ""}
         {loop ? " · repeating this line" : ""}
       </p>
-      {song.hasTiming ? (
+      {song.hasTiming && mode === "sing" ? (
         <LyricSyncControls
           adjustMs={importedOffsetToAdjustMs(song.lyricOffsetMs)}
           currentLine={activeLine?.textVi ?? null}
@@ -674,34 +680,56 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
       ) : null}
 
       {mode === "sync" ? (
-        <section className="ami-card mt-5 px-4 py-4">
-          <p className="quiet-label">Match words to music</p>
+        <section className="ami-card mt-5 px-4 py-4" aria-labelledby="sync-heading">
+          <h2 className="font-display text-lg text-ink" id="sync-heading">
+            Match words to music
+          </h2>
           <p className="mt-1 text-sm text-ink/75">
-            Play the song and tap Next line each time a new line starts.
+            Play the song and tap Mark next line each time a new line starts. Each tap is saved.
           </p>
-          {nextLine ? (
-            <p className="mt-3 rounded-2xl bg-coral-soft px-3 py-3 text-base text-ink" lang="vi">
-              Next line: <strong>{nextLine.textVi}</strong>
-            </p>
-          ) : (
-            <p className="mt-3 text-sm text-ink/75">Every line is matched.</p>
-          )}
-          <div className="mt-3 flex gap-2">
+          <ol className="relative mt-3 max-h-64 overflow-y-auto rounded-xl border border-rule" aria-label="Lines to match">
+            {lines.map((line, i) => {
+              const next = i === syncIndex && nextLine !== null;
+              return (
+                <li
+                  key={line.id}
+                  ref={next ? showNextLine : undefined}
+                  className={`flex min-h-11 items-center gap-2.5 border-b border-rule px-3 py-2 last:border-b-0 ${next ? "bg-coral-soft" : ""}`}
+                  aria-current={next ? "step" : undefined}
+                >
+                  <span className="flex w-5 shrink-0 justify-center text-leaf">
+                    {line.start != null ? <Icon name="check" size={18} /> : null}
+                  </span>
+                  <span className={`min-w-0 flex-1 text-ink ${next ? "font-semibold" : ""}`} lang="vi">
+                    {line.textVi}
+                  </span>
+                  <span className="shrink-0 text-xs text-ink/75">
+                    {line.start != null ? formatKaraokeTime(line.start) : next ? "Next" : "Not timed"}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <button
+            type="button"
+            className="teacher-btn-primary mt-3 w-full"
+            disabled={!playbackUrl || !nextLine}
+            onClick={onNextLine}
+          >
+            <Icon name="flag" size={18} />
+            {nextLine ? "Mark next line" : "Every line is matched"}
+          </button>
+          <div className="mt-2 grid grid-cols-2 gap-2">
             <button
               type="button"
-              className="teacher-btn-primary flex-1"
-              disabled={!playbackUrl || !nextLine}
-              onClick={onNextLine}
-            >
-              Next line
-            </button>
-            <button
-              type="button"
-              className="teacher-btn-secondary flex-1"
+              className="teacher-btn-secondary"
               disabled={!undoStack.length}
               onClick={onUndo}
             >
               Undo
+            </button>
+            <button type="button" className="teacher-btn-secondary" onClick={() => setMode("sing")}>
+              Done
             </button>
           </div>
         </section>

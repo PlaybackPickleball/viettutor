@@ -102,7 +102,13 @@ function ProfileBody({ state }: { state: ProfileState }) {
           href="/settings"
           icon="settings"
           title="Settings"
-          detail="Learning path, text size, sound and motion"
+          detail="Text size, sound, motion and privacy"
+        />
+        <LinkRow
+          href="/settings#learning-path"
+          icon="flag"
+          title="Switch learning path"
+          detail="Alphabet first or family messages"
         />
       </RowList>
 

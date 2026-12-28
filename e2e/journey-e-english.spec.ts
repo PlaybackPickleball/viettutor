@@ -13,7 +13,7 @@ test.describe("Journey E — English Course hidden", () => {
     await clearAmiStorage(page);
     await page.goto("/");
     await dismissGetStarted(page);
-    await expect(page.getByRole("button", { name: /Learn Vietnamese/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start with Alphabet" })).toBeVisible();
     await expect(page.getByRole("button", { name: /Học Tiếng Anh/i })).toHaveCount(0);
     await expect(page.getByText(/English for Vietnamese speakers/i)).toHaveCount(0);
   });

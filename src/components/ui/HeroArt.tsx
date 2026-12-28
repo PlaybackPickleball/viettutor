@@ -1,5 +1,5 @@
 export type Scene =
-  "home" | "practice" | "translate" | "lesson" | "family" | "win" | "karaoke" | "player" | "passport";
+  "home" | "practice" | "translate" | "lesson" | "family" | "win" | "karaoke" | "player" | "passport" | "quiz";
 
 const HEIGHT = { short: "h-[5.75rem]", regular: "h-[8.5rem]", big: "h-[11.5rem]" };
 
@@ -14,6 +14,7 @@ const FOCUS: Record<Scene, string> = {
   karaoke: "object-[50%_42%]",
   player: "object-[50%_42%]",
   passport: "object-[50%_62%]",
+  quiz: "object-[50%_18%]",
 };
 
 /** A companion illustration. Hidden with Simplified artwork, and on short screens when small. */

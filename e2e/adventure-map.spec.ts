@@ -188,7 +188,7 @@ test.describe("Learn adventure map", () => {
     await chapter(page, "saigon").click();
     await point(page, "u1-l02").click();
     await expect(card(page)).toContainText("Finish lesson 1 first");
-    await expect(card(page).getByRole("link")).toHaveCount(0);
+    await expect(card(page).locator('a:not([href^="/learn/level/"])')).toHaveCount(0);
     await later(page).click();
     await point(page, "u6").click();
     await expect(card(page)).toContainText("Coming soon");

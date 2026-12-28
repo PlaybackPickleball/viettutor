@@ -82,3 +82,10 @@ export function checkpointStatus(
   if (state === "locked") return lockedReason ?? "Opens later";
   return "Coming soon";
 }
+
+export function checkpointAction({ state }: Checkpoint, resumeStep: string | null): string {
+  if (state === "completed") return "Play again";
+  return state === "current" && resumeStep ? "Continue" : "Start";
+}
+
+export const levelHref = ({ id }: Checkpoint) => `/learn/level/${id}`;

@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { centerCheckpoint } from "@/components/learn/centerCheckpoint";
-import { checkpointStatus, checkpointTitle, MapMarker } from "@/components/learn/CheckpointNode";
+import {
+  checkpointAction,
+  checkpointStatus,
+  checkpointTitle,
+  levelHref,
+  MapMarker,
+} from "@/components/learn/CheckpointNode";
 import { Icon } from "@/components/ui/Icon";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Stars } from "@/components/ui/Stars";
@@ -252,8 +258,20 @@ function LessonCard({
   children: React.ReactNode;
 }) {
   const { state, stars, detail } = checkpoint;
-  const action =
-    state === "completed" ? "Play again" : state === "current" && resumeStep ? "Continue" : "Start";
+  const about = (
+    <>
+      <span className="block text-xs font-semibold text-coral-ink">{chapter.placeEn}</span>
+      <span className="flex items-center gap-1 font-display text-base leading-tight text-ink">
+        {checkpointTitle(checkpoint)}
+        {state === "coming_soon" ? null : <Icon name="right" size={16} className="shrink-0 text-ink/60" />}
+      </span>
+      <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm leading-snug text-ink/75">
+        {stars === null ? null : <Stars count={stars} size={17} />}
+        {checkpointStatus(checkpoint, resumeStep)}
+      </span>
+      {detail ? <span className="block text-sm leading-snug text-ink/75">{detail}</span> : null}
+    </>
+  );
   return (
     <section
       className="rounded-2xl border border-rule bg-paper px-3.5 py-3 shadow-[0_4px_16px_rgb(48_39_29/0.12)]"
@@ -262,13 +280,13 @@ function LessonCard({
       {children}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0" aria-live="polite">
-          <p className="text-xs font-semibold text-coral-ink">{chapter.placeEn}</p>
-          <p className="font-display text-base leading-tight text-ink">{checkpointTitle(checkpoint)}</p>
-          <p className="flex flex-wrap items-center gap-x-1.5 mt-0.5 text-sm leading-snug text-ink/75">
-            {stars === null ? null : <Stars count={stars} size={17} />}
-            {checkpointStatus(checkpoint, resumeStep)}
-          </p>
-          {detail ? <p className="text-sm leading-snug text-ink/75">{detail}</p> : null}
+          {state === "coming_soon" ? (
+            about
+          ) : (
+            <Link href={levelHref(checkpoint)} className="block min-h-11" data-level-overview={checkpoint.id}>
+              {about}
+            </Link>
+          )}
         </div>
         {checkpoint.href ? (
           <Link
@@ -277,7 +295,7 @@ function LessonCard({
             data-open-checkpoint={checkpoint.id}
           >
             <Icon name={state === "completed" ? "repeat" : "play"} size={18} />
-            {action}
+            {checkpointAction(checkpoint, resumeStep)}
           </Link>
         ) : (
           <span className="shrink-0 pr-2 text-ink/70">

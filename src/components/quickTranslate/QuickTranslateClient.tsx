@@ -3,15 +3,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AppHeader } from "@/components/nav/AppHeader";
+import { RecipientPicker } from "@/components/quickTranslate/RecipientPicker";
 import { HeroArt } from "@/components/ui/HeroArt";
 import { Icon } from "@/components/ui/Icon";
 import { prefersCalmMotion } from "@/lib/prefs/comfort";
 import { lookupLocal, QT_MAX_CHARS } from "@/lib/quickTranslate";
-import {
-  loadTranslateAddressee,
-  QT_ADDRESSEE_OPTIONS,
-  saveTranslateAddressee,
-} from "@/lib/quickTranslate/addressee";
+import { loadTranslateAddressee, saveTranslateAddressee } from "@/lib/quickTranslate/addressee";
 import type { TranslateContext } from "@/lib/quickTranslate/types";
 import {
   clearTranslateHistory,
@@ -442,24 +439,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
         </div>
 
         {target === "vi" ? (
-          <label className="block text-sm font-semibold text-ink">
-            Who are you speaking to?
-            <select
-              className="field mt-1 font-normal"
-              value={addressee}
-              onChange={(event) => changeAddressee(event.target.value as TranslateContext)}
-              aria-label="Who are you speaking to?"
-            >
-              {QT_ADDRESSEE_OPTIONS.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <span className="mt-1 block text-xs font-normal text-ink/75">
-              {QT_ADDRESSEE_OPTIONS.find((option) => option.id === addressee)?.hint}
-            </span>
-          </label>
+          <RecipientPicker value={addressee} onChange={changeAddressee} />
         ) : null}
 
         <div>
@@ -542,15 +522,25 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
 
       {error ? (
         <div className="mt-4 rounded-2xl bg-coral-soft px-4 py-3 text-sm text-ink" role="alert">
+          {retryable ? <p className="font-display text-base">Translation unavailable</p> : null}
           <p>{error}</p>
           {retryable ? (
-            <button
-              type="button"
-              className="text-link"
-              onClick={() => void runTranslate(text, source, target, "manual", addressee)}
-            >
-              Retry
-            </button>
+            <>
+              <p className="mt-1">Your text is still here, so you can also edit it.</p>
+              <button
+                type="button"
+                className="teacher-btn-secondary mt-3 w-full"
+                onClick={() => void runTranslate(text, source, target, "manual", addressee)}
+              >
+                <Icon name="repeat" size={18} />
+                Retry translation
+              </button>
+              {history.length > 0 ? (
+                <a href="#recent-translations" className="text-link w-full">
+                  View recent translations
+                </a>
+              ) : null}
+            </>
           ) : null}
         </div>
       ) : null}
@@ -618,7 +608,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
         </section>
       ) : null}
 
-      <section className="mt-6" aria-label="Recent translations">
+      <section className="mt-6 scroll-mt-4" id="recent-translations" aria-label="Recent translations">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-base text-ink">Recent</h2>
           {history.length > 0 ? (

@@ -173,6 +173,7 @@ function VocabQuiz({ lessonId, onReplay }: Props) {
         title={`Quiz: ${lesson.titleEn}`}
         step={index + 1}
         total={questions.length}
+        art="quiz"
       />
 
       <section key={q.id} aria-live="polite">

@@ -94,6 +94,7 @@ export function AlphabetPlacementClient() {
         step={index + 1}
         total={total}
         unit="Question"
+        art="quiz"
       />
       {index === 0 ? <p className="mb-4 text-ink/80">Reading and listening only. No speaking.</p> : null}
 

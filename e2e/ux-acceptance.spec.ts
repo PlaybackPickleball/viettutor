@@ -139,6 +139,11 @@ for (const width of [375, 390]) {
       "/sing/hat-mua-vuong-van",
       "/profile",
       "/settings",
+      "/settings/privacy",
+      "/learn/level/g1",
+      "/family-inbox",
+      "/alphabet/placement",
+      "/vocab",
     ]) {
       await test.step(path, async () => {
         await page.goto(path);
@@ -156,7 +161,7 @@ test.describe("on a phone", () => {
   test("a first-time beginner starts with the alphabet and keeps that path", async ({ page }) => {
     await clearAmiStorage(page);
     await page.goto("/");
-    await page.getByRole("button", { name: /Learn Vietnamese/ }).click();
+    await page.getByRole("button", { name: "Start with Alphabet" }).click();
     await expect(page).toHaveURL(/\/onboarding/);
     await button(page, "Continue").click();
     await page.getByText(/Alphabet & pronunciation first/i).click();
@@ -261,7 +266,7 @@ test.describe("on a phone", () => {
     expect([...seen].sort()).toEqual(["a", "b", "cà phê", "chợ", "nước mắm"].sort());
 
     await expect(page.getByRole("heading", { name: "Review complete" })).toBeVisible();
-    await expect(page.getByText(/You reviewed 5 of 5\./)).toBeVisible();
+    await expect(page.getByRole("region", { name: "This review" })).toContainText("5 of 5");
     await expect(page.getByRole("link", { name: /^Next: / })).toHaveAttribute("href", "/alphabet/g/g1");
     await page.goto("/");
     await expect(page.getByText("Nothing to review right now.")).toBeVisible();

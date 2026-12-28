@@ -65,6 +65,15 @@ export function ButtonRow({ onClick, ...body }: RowProps & { onClick: () => void
   );
 }
 
+/** A row with nothing to open, such as a locked message. */
+export function TextRow(body: RowProps) {
+  return (
+    <li className={ROW}>
+      <RowBody {...body} />
+    </li>
+  );
+}
+
 export function SwitchRow({
   checked,
   onChange,

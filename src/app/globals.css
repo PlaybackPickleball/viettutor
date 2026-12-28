@@ -159,6 +159,18 @@ html[data-text-size="large"]:not(:has(.en-ui)) {
   }
 }
 
+/* A quiz opens on its own scene, edge to edge, with a wavy lower edge that runs into the page. */
+@media (min-height: 800px) {
+  .hero-art[data-scene="quiz"] {
+    width: auto;
+    height: auto;
+    margin-inline: -1rem;
+    aspect-ratio: 780 / 375;
+    border-radius: 0;
+    background: none;
+  }
+}
+
 .plain-only,
 html[data-art="simple"] :is(.hero-art, .art-only) {
   display: none;

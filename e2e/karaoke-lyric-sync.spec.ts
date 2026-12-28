@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectPhoneLayout } from "./helpers/layout";
 import { mockPaidServices, seedVietnameseLearner } from "./fixtures/seed";
 
 const SONG_ID = "my-sync1";
@@ -158,6 +159,41 @@ test.describe("Karaoke lyric timing", () => {
       SONG_ID,
     );
     expect(lines[1].start).toBe(3);
+  });
+
+  test("matching words marks each line in turn, saves it, and can be undone", async ({ page }) => {
+    await seedImportedSong(page);
+    await page.evaluate((songId) => {
+      const key = "ami-lingua.my-karaoke.v1";
+      const songs = JSON.parse(localStorage.getItem(key)!);
+      songs[songId].hasTiming = false;
+      for (const line of songs[songId].lines) line.start = line.end = null;
+      localStorage.setItem(key, JSON.stringify(songs));
+    }, SONG_ID);
+    await page.goto(`/sing/my/${SONG_ID}`);
+    const rows = page.getByRole("list", { name: "Lines to match" }).getByRole("listitem");
+    await expect(rows).toHaveText([/Bây giờ\s*Next/, /Em về\s*Not timed/]);
+    const mark = page.getByRole("button", { name: "Mark next line" });
+    await page.getByLabel("Song position").fill("1");
+    await mark.click();
+    await expect(rows).toHaveText([/Bây giờ\s*0:01/, /Em về\s*Next/]);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(rows).toHaveText([/Bây giờ\s*Next/, /Em về\s*Not timed/]);
+    await mark.click();
+    await page.getByLabel("Song position").fill("4");
+    await mark.click();
+    await expect(page.getByRole("button", { name: "Every line is matched" })).toBeDisabled();
+    await expectPhoneLayout(page);
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(page.getByRole("list", { name: "Lines to match" })).toHaveCount(0);
+    const starts = await page.evaluate(
+      (songId) =>
+        JSON.parse(localStorage.getItem("ami-lingua.my-karaoke.v1")!)[songId].lines.map(
+          (line: { start: number }) => line.start,
+        ),
+      SONG_ID,
+    );
+    expect(starts).toEqual([1, 4]);
   });
 
   test("holding a button keeps moving the lyrics, and the music keeps playing", async ({ page }) => {
