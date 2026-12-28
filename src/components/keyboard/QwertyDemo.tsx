@@ -1,5 +1,6 @@
 "use client";
 
+import { prefersCalmMotion } from "@/lib/prefs/comfort";
 import { useEffect, useMemo, useState } from "react";
 
 const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"] as const;
@@ -10,23 +11,13 @@ type Props = {
 };
 
 export function QwertyDemo({ telex, result }: Props) {
-  const keys = useMemo(
-    () =>
-      telex
-        .split("")
-        .map((ch) => (ch === " " ? "space" : ch.toLowerCase())),
-    [telex],
-  );
+  const keys = useMemo(() => telex.split("").map((ch) => (ch === " " ? "space" : ch.toLowerCase())), [telex]);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReduced(media.matches);
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
+    setReduced(prefersCalmMotion());
   }, []);
 
   useEffect(() => {
@@ -74,7 +65,9 @@ export function QwertyDemo({ telex, result }: Props) {
               <span
                 key={key}
                 className={`flex h-10 min-w-0 flex-1 items-center justify-center rounded-md text-sm ${
-                  active === key ? "bg-coral-deep text-paper" : "bg-paper text-ink ring-1 ring-ink"
+                  active === key
+                    ? "bg-coral-soft font-semibold text-coral-ink"
+                    : "bg-paper text-ink ring-1 ring-rule"
                 }`}
               >
                 {key}
@@ -85,7 +78,9 @@ export function QwertyDemo({ telex, result }: Props) {
         <div className="flex justify-center">
           <span
             className={`flex h-9 w-40 items-center justify-center rounded-md text-xs ${
-              active === "space" ? "bg-coral-deep text-paper" : "bg-paper text-ink ring-1 ring-ink"
+              active === "space"
+                ? "bg-coral-soft font-semibold text-coral-ink"
+                : "bg-paper text-ink ring-1 ring-rule"
             }`}
           >
             space
@@ -98,9 +93,7 @@ export function QwertyDemo({ telex, result }: Props) {
             {key === "space" ? "␣" : key}
           </span>
         ))}
-        {shown >= keys.length ? (
-          <span lang="vi"> → {result}</span>
-        ) : null}
+        {shown >= keys.length ? <span lang="vi"> → {result}</span> : null}
       </p>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <button type="button" className="teacher-btn-secondary min-h-12 w-full sm:flex-1" onClick={replay}>

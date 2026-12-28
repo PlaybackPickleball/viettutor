@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { StampEarned } from "@/components/learn/StampEarned";
 import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonResult } from "@/components/lesson/LessonResult";
+import { withReplay } from "@/components/lesson/withReplay";
 import { LessonHeader, minutesLeft } from "@/components/lesson/LessonHeader";
 import {
   PathExerciseView,
@@ -13,6 +14,7 @@ import {
 import { usePracticeClock } from "@/hooks/usePracticeClock";
 import { browserStore } from "@/lib/experience/store";
 import { forgetTabPage } from "@/lib/nav/memory";
+import { finishLessonScore, markFirstAnswer, startLessonScore, type LessonScore } from "@/lib/learn/stars";
 import { loadResume, touchDanhVanActivity } from "@/lib/experience/resume";
 import {
   completePathLesson,
@@ -22,25 +24,21 @@ import {
   isPathLessonUnlocked,
   loadPathProgress,
   recordExerciseResult,
-  starsText,
   type LearningLesson,
   type PathProgressState,
   XP_PER_LESSON,
   XP_REVIEW_BONUS,
 } from "@/lib/phonics/learningPath";
 
-export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
+function PathLesson({ lesson, onReplay }: { lesson: LearningLesson; onReplay: () => void }) {
   const [progress, setProgress] = useState<PathProgressState | null>(null);
   const [exIndex, setExIndex] = useState(0);
   const [finished, setFinished] = useState(false);
-  const [praise, setPraise] = useState<string | null>(null);
-  const [stars, setStars] = useState(0);
+  const [score, setScore] = useState<LessonScore | null>(null);
   const [gotReviewBonus, setGotReviewBonus] = useState(false);
   const [xpAwarded, setXpAwarded] = useState(0);
   const [wasReplay, setWasReplay] = useState(false);
 
-  const correctRef = useRef(0);
-  const gradedRef = useRef(0);
   const reviewBonusRef = useRef(false);
 
   usePracticeClock(true);
@@ -59,13 +57,11 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
         : 0;
     setExIndex(saved);
     setFinished(false);
-    setPraise(null);
-    setStars(0);
+    setScore(null);
     setGotReviewBonus(false);
     setXpAwarded(0);
     setWasReplay(false);
-    correctRef.current = 0;
-    gradedRef.current = 0;
+    startLessonScore(lesson.id, saved > 0);
     reviewBonusRef.current = false;
     touchDanhVanActivity(browserStore(), lesson.id, saved);
   }, [lesson.id, lesson.exercises.length]);
@@ -77,7 +73,7 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
 
   if (!progress) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <p className="mt-10 text-ink/75">Loading lesson…</p>
       </div>
     );
@@ -85,7 +81,7 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
 
   if (!lesson.playable) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <LessonHeader backHref="/danh-van" backLabel="Spelling aloud" title="Coming later" />
         <p className="text-ink/80">This lesson isn’t available yet.</p>
         <Link href="/danh-van" className="teacher-btn-primary mt-6 w-full text-center">
@@ -97,7 +93,7 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
 
   if (!unlocked) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <LessonHeader backHref="/danh-van" backLabel="Spelling aloud" title="This lesson opens later" />
         <p className="text-ink/80">Finish the lesson before it first.</p>
         <Link href="/danh-van" className="teacher-btn-primary mt-6 w-full text-center">
@@ -110,13 +106,11 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
   function handleResult(outcome: ExerciseOutcome) {
     if (!exercise || outcome === "ungraded") return;
     const ok = outcome === "correct";
-    gradedRef.current += 1;
-    if (ok) {
-      correctRef.current += 1;
-      if (exercise.reviewBonus) {
-        reviewBonusRef.current = true;
-        setGotReviewBonus(true);
-      }
+    markFirstAnswer(lesson.id, exercise.id, ok);
+    if (outcome === "revealed") return;
+    if (ok && exercise.reviewBonus) {
+      reviewBonusRef.current = true;
+      setGotReviewBonus(true);
     }
     setProgress(recordExerciseResult(loadPathProgress(), exercise.skillIds, ok));
   }
@@ -125,20 +119,22 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
     if (exIndex + 1 >= lesson.exercises.length) {
       const before = loadPathProgress();
       const replay = Boolean(before.lessons[lesson.id]?.completed);
+      const result = finishLessonScore(lesson.id);
+      const graded = result.stars !== null;
       const once = completePathLesson(
         before,
         lesson.id,
-        correctRef.current,
-        gradedRef.current,
+        graded ? result.correct : 0,
+        graded ? result.total : 0,
         reviewBonusRef.current,
       );
       const gain = once.xp - before.xp;
       setProgress(once);
       setXpAwarded(gain);
       setWasReplay(replay);
-      const earned = once.lessons[lesson.id]?.stars ?? 1;
-      setStars(earned);
-      setPraise(praiseFor(earned, replay));
+      const kept = once.lessons[lesson.id]?.stars || null;
+      const starsBefore = before.lessons[lesson.id]?.stars ?? 0;
+      setScore({ ...result, best: kept, improved: starsBefore > 0 && (result.stars ?? 0) > starsBefore });
       setFinished(true);
       forgetTabPage(`/danh-van/path/${lesson.id}`);
       // Point resume at this completed lesson so Home offers the next available on Đánh Vần.
@@ -152,25 +148,17 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
 
   if (finished) {
     return (
-      <div className="studio-shell scene-wash animate-riseIn">
-        <LessonHeader backHref="/danh-van" backLabel="Spelling aloud" title="Lesson complete" />
-        <p className="text-ink/80">{praise}</p>
-        {gradedRef.current > 0 ? (
-          <p
-            className="mt-6 text-center text-3xl tracking-widest text-coral-ink"
-            aria-label={`${stars} of 3 stars`}
-          >
-            {starsText(stars)}
+      <div className="studio-shell animate-riseIn">
+        <LessonHeader backHref="/danh-van" backLabel="Spelling aloud" title="Lesson complete" art={false} />
+        <LessonResult lessonId={lesson.id} stars={score?.stars} best={score?.best} improved={score?.improved}>
+          <p className="text-center text-sm text-ink/75">
+            {xpAwarded > 0
+              ? `+${xpAwarded} XP${gotReviewBonus && xpAwarded > XP_PER_LESSON ? `, including +${XP_REVIEW_BONUS} for review` : ""}`
+              : wasReplay
+                ? "You already earned the XP for this lesson."
+                : null}
           </p>
-        ) : null}
-        <p className="mt-2 text-center text-sm text-ink/75">
-          {xpAwarded > 0
-            ? `+${xpAwarded} XP${gotReviewBonus && xpAwarded > XP_PER_LESSON ? `, including +${XP_REVIEW_BONUS} for review` : ""}`
-            : wasReplay
-              ? "You already earned the XP for this lesson."
-              : null}
-        </p>
-        <StampEarned />
+        </LessonResult>
         <LessonAction>
           <Link
             href={next?.playable ? `/danh-van/path/${next.id}` : "/danh-van"}
@@ -178,13 +166,16 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
           >
             {next?.playable ? `Next: ${next.titleEn}` : "Back to Spelling aloud"}
           </Link>
+          <button type="button" className="text-link" onClick={onReplay}>
+            Play again
+          </button>
         </LessonAction>
       </div>
     );
   }
 
   return (
-    <div className="studio-shell scene-wash">
+    <div className="studio-shell">
       <LessonHeader
         backHref="/danh-van"
         backLabel="Spelling aloud"
@@ -208,8 +199,4 @@ export function PathLessonClient({ lesson }: { lesson: LearningLesson }) {
   );
 }
 
-function praiseFor(starCount: number, replay: boolean): string {
-  if (starCount >= 3) return replay ? "You kept your three stars." : "Excellent work.";
-  if (starCount === 2) return "Solid practice.";
-  return "You finished the lesson. You can repeat it any time for more stars.";
-}
+export const PathLessonClient = withReplay(PathLesson);

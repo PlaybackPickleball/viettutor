@@ -109,7 +109,7 @@ export function ToneOverview({ dialect, onContinue }: Props) {
           {busy ? "Playing…" : "Play all six"}
         </button>
         {failed ? (
-          <p className="rounded-2xl bg-coral/10 px-4 py-3 text-sm font-medium text-ink" role="alert">
+          <p className="rounded-2xl bg-coral-soft px-4 py-3 text-sm font-medium text-ink" role="alert">
             The audio didn’t play. Tap a tone to try again, or continue without it.
           </p>
         ) : null}

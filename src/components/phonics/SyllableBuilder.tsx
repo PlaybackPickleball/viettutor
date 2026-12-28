@@ -93,14 +93,18 @@ export function SyllableBuilder({
         </p>
       </div>
 
-      <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Sounds in this word. Tap one to hear it.">
+      <div
+        className="flex flex-wrap justify-center gap-2"
+        role="group"
+        aria-label="Sounds in this word. Tap one to hear it."
+      >
         {steps.map((step, i) => (
           <button
             key={`${step.display}-${i}`}
             type="button"
             onClick={() => void play(i, i, true)}
             className={`flex min-w-[3.5rem] max-w-[6rem] flex-col items-center rounded-2xl px-2.5 py-3 transition ${
-              i === index ? "bg-coral-deep text-paper" : "bg-soft text-ink"
+              i === index ? "bg-coral-soft font-semibold text-coral-ink" : "bg-soft text-ink"
             }`}
           >
             <span className="font-hand text-2xl font-medium leading-none" lang="vi">
@@ -114,7 +118,7 @@ export function SyllableBuilder({
       </div>
 
       {failed ? (
-        <div className="rounded-2xl bg-coral/10 px-4 py-3" role="alert">
+        <div className="rounded-2xl bg-coral-soft px-4 py-3" role="alert">
           <p className="text-sm font-medium text-ink">The audio didn’t play.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className="listen-btn" onClick={() => void play(0, last, false)}>
@@ -155,7 +159,9 @@ export function SyllableBuilder({
       )}
 
       <details className="rounded-2xl bg-soft px-4 py-2">
-        <summary className="flex cursor-pointer items-center text-sm font-medium text-ink">Record yourself (optional)</summary>
+        <summary className="flex cursor-pointer items-center text-sm font-medium text-ink">
+          Record yourself (optional)
+        </summary>
         <div className="pb-2">
           <LocalMicRecorder label="Record this word" />
         </div>

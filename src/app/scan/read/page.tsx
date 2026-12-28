@@ -6,7 +6,7 @@ export default function ReadPage() {
     <Suspense
       fallback={
         <div className="studio-shell">
-          <p className="text-ink/75">Loading…</p>
+          <p className="mt-10 text-ink/75">Loading…</p>
         </div>
       }
     >

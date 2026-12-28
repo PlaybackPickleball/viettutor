@@ -8,11 +8,7 @@ import {
   saveLocalLyrics,
   type LocalLyricDraft,
 } from "@/lib/sing/localLyrics";
-import {
-  lyricLineToTimedLine,
-  parseTimedLyricJson,
-  SAMPLE_TIMED_LINE,
-} from "@/lib/sing/timedLine";
+import { lyricLineToTimedLine, parseTimedLyricJson, SAMPLE_TIMED_LINE } from "@/lib/sing/timedLine";
 import type { LyricLine } from "@/lib/sing/types";
 import { formatKaraokeTime } from "@/components/KaraokePlayer";
 
@@ -28,22 +24,14 @@ type Props = {
  * Private local lyric-timing editor.
  * Accepts only user-supplied text / timed JSON — never fetches commercial lyrics.
  */
-export function LyricTimingEditor({
-  songId,
-  durationSec,
-  currentTime,
-  draft,
-  onSaved,
-}: Props) {
+export function LyricTimingEditor({ songId, durationSec, currentTime, draft, onSaved }: Props) {
   const [rawVi, setRawVi] = useState(draft?.rawVi ?? "");
   const [rawEn, setRawEn] = useState(draft?.rawEn ?? "");
   const [jsonText, setJsonText] = useState("");
   const [jsonError, setJsonError] = useState<string | null>(null);
   const [lines, setLines] = useState<LyricLine[]>(draft?.lines ?? []);
-  const [activeLineId, setActiveLineId] = useState<string | null>(
-    draft?.lines[0]?.id ?? null,
-  );
-  const [open, setOpen] = useState(!(draft?.lines.length));
+  const [activeLineId, setActiveLineId] = useState<string | null>(draft?.lines[0]?.id ?? null);
+  const [open, setOpen] = useState(!draft?.lines.length);
 
   function rebuildFromText() {
     const next = parseUserLyricText(rawVi, rawEn, durationSec);
@@ -124,11 +112,7 @@ export function LyricTimingEditor({
             className="ami-card mt-1 w-full px-3 py-2 text-sm"
             placeholder={"Hello dear friend\nI am learning Vietnamese"}
           />
-          <button
-            type="button"
-            className="teacher-btn-secondary mt-3 w-full"
-            onClick={rebuildFromText}
-          >
+          <button type="button" className="teacher-btn-secondary mt-3 w-full" onClick={rebuildFromText}>
             Build lines from text
           </button>
 
@@ -139,7 +123,7 @@ export function LyricTimingEditor({
                   <button
                     type="button"
                     className={`w-full rounded-2xl px-3 py-2 text-left text-sm ${
-                      activeLineId === l.id ? "bg-coral/15 ring-1 ring-coral/40" : "bg-soft"
+                      activeLineId === l.id ? "bg-coral-soft ring-1 ring-coral/40" : "bg-soft"
                     }`}
                     onClick={() => setActiveLineId(l.id)}
                   >
@@ -238,9 +222,7 @@ export function LyricTimingEditor({
         </>
       ) : (
         <p className="mt-3 text-sm text-ink/75">
-          {draft?.lines.length
-            ? `${draft.lines.length} local lines saved.`
-            : "No local lyrics yet."}
+          {draft?.lines.length ? `${draft.lines.length} local lines saved.` : "No local lyrics yet."}
         </p>
       )}
     </section>

@@ -1,9 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { AppHeader } from "@/components/nav/AppHeader";
+import { HeroArt } from "@/components/ui/HeroArt";
+import { Icon, type IconName } from "@/components/ui/Icon";
+import { LinkRow, RowList } from "@/components/ui/ListRow";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useOnShow } from "@/hooks/useOnShow";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
 import { ENGLISH_COURSE_ENABLED } from "@/lib/experience/englishCourse";
@@ -15,19 +18,32 @@ import {
   type ViTrack,
 } from "@/lib/experience/resume";
 import { browserStore } from "@/lib/experience/store";
+import { loadAdventureMap, mapPositions, type Chapter } from "@/lib/learn/adventureMap";
 import { reviewCount } from "@/lib/review/queue";
 import { pullMasteryFromServer } from "@/lib/vocabulary/mastery";
 
-type HomeState = { primary: HomePrimaryTarget; chooser: boolean; due: number };
+type HomeState = {
+  primary: HomePrimaryTarget;
+  /** The chapter this lesson belongs to. Null when it is not on the journey map. */
+  chapter: Chapter | null;
+  chooser: boolean;
+  due: number;
+};
 
 function readHome(): HomeState {
   const store = browserStore();
-  return { primary: resolveHomePrimary(store), chooser: needsHomePathChooser(store), due: reviewCount() };
+  const primary = resolveHomePrimary(store);
+  const place = mapPositions(loadAdventureMap()).find((p) => p.checkpoint.href === primary.href);
+  return {
+    primary,
+    chapter: place?.chapter ?? null,
+    chooser: needsHomePathChooser(store),
+    due: reviewCount(),
+  };
 }
 
 export function DashboardClient() {
   const [home, setHome] = useState<HomeState | null>(null);
-  const [changing, setChanging] = useState(false);
   const [failed, setFailed] = useState(false);
   usePracticeClock(true);
 
@@ -48,31 +64,28 @@ export function DashboardClient() {
   function choose(track: ViTrack) {
     try {
       chooseTrack(browserStore(), track);
-      setChanging(false);
       refresh();
     } catch {
       setFailed(true);
     }
   }
 
-  const choosing = Boolean(home && (home.chooser || changing));
-
   return (
-    <div className="studio-shell scene-wash overflow-x-clip">
-      <AppHeader title="Home" titleVi="Trang chủ" />
-      <div className="relative -mt-2 h-44 overflow-hidden rounded-3xl border-2 border-ink">
-        <Image
-          src="/journey/map.webp"
-          alt=""
-          fill
-          priority
-          className="object-cover object-[50%_13%]"
-          sizes="(max-width: 512px) 100vw, 512px"
-        />
-      </div>
+    <div className="studio-shell overflow-x-clip">
+      <AppHeader />
+      <h1 className="font-display text-2xl text-ink">
+        <span className="sr-only">Home: </span>
+        <span lang="vi">Chào bạn!</span>
+      </h1>
+      <p className="mt-0.5 text-sm text-ink/75">
+        {home?.chooser
+          ? "Learn to read, write and talk with the people you love."
+          : "Your next step is ready."}
+      </p>
+      <HeroArt scene="home" className="mt-3" />
 
       {failed ? (
-        <div className="rounded-2xl bg-coral/10 px-4 py-3" role="alert">
+        <div className="mt-4 rounded-2xl bg-coral-soft px-4 py-3" role="alert">
           <p className="text-ink">We couldn’t load your place. Your progress is still on this device.</p>
           <button type="button" className="text-link" onClick={refresh}>
             Try again
@@ -81,81 +94,100 @@ export function DashboardClient() {
       ) : null}
 
       {!home && !failed ? (
-        <p className="text-ink/75" role="status">
+        <p className="mt-4 text-ink/75" role="status">
           Loading your place…
         </p>
       ) : null}
 
-      {home && choosing ? (
-        <section className="ami-card relative z-10 mx-2 -mt-6 px-4 py-5" aria-labelledby="path-chooser">
-          <h2 className="font-display text-2xl text-ink" id="path-chooser">
-            Where would you like to start?
+      {home?.chooser ? (
+        <section className="mt-5" aria-labelledby="path-chooser">
+          <h2 className="font-display text-lg text-ink" id="path-chooser">
+            Where are you starting?
           </h2>
-          <button
-            type="button"
-            className="teacher-btn-secondary mt-4 w-full flex-col !items-start text-left"
-            onClick={() => choose("alphabet")}
-          >
-            <span className="font-display text-lg">I’m brand new</span>
-            <span className="text-sm font-normal text-ink/80">Start with the alphabet</span>
-          </button>
-          <button
-            type="button"
-            className="teacher-btn-secondary mt-3 w-full flex-col !items-start text-left"
-            onClick={() => choose("family_inbox")}
-          >
-            <span className="font-display text-lg">I understand some Vietnamese</span>
-            <span className="text-sm font-normal text-ink/80">Read and answer family messages</span>
-          </button>
-          {home.chooser ? null : (
-            <button type="button" className="text-link mt-2" onClick={() => setChanging(false)}>
-              Keep my current path
-            </button>
-          )}
+          <div className="mt-3 space-y-3">
+            <StartChoice
+              icon="learn"
+              title="I’m brand new"
+              detail="Start with the alphabet"
+              primary
+              onClick={() => choose("alphabet")}
+            />
+            <StartChoice
+              icon="mail"
+              title="I understand some Vietnamese"
+              detail="Read and answer family messages"
+              onClick={() => choose("family_inbox")}
+            />
+          </div>
         </section>
       ) : null}
 
-      {home && !choosing ? (
+      {home && !home.chooser ? (
         <>
-          <section className="ami-card relative z-10 mx-2 -mt-6 px-4 py-5" aria-labelledby="continue-heading">
+          <section className="ami-card mt-4 !border-coral/25 px-4 py-4" aria-labelledby="continue-heading">
+            <div className="flex items-center justify-between gap-3">
+              <span className="pill-coral">Your next lesson</span>
+              <span className="text-right text-xs text-ink/75">{home.primary.courseLabel}</span>
+            </div>
             {home.primary.finishedNote ? (
-              <p className="mb-2 text-sm text-ink/80">{home.primary.finishedNote}</p>
+              <p className="mt-2 text-sm text-ink/80">{home.primary.finishedNote}</p>
             ) : null}
-            <p className="text-sm text-ink/75">{home.primary.courseLabel}</p>
-            <h2 className="mt-1 font-display text-2xl text-ink" id="continue-heading">
+            <h2 className="mt-2 font-display text-lg text-ink" id="continue-heading">
               {home.primary.lessonTitle}
             </h2>
-            <p className="mt-1 text-ink/80">
+            <p className="mt-0.5 text-sm text-ink/75">
               {home.primary.stepTotal
                 ? `Step ${home.primary.stepNumber ?? 1} of ${home.primary.stepTotal} · about ${home.primary.minutesLeft} min left`
                 : `About ${home.primary.minutesLeft} min`}
             </p>
-            <Link
-              href={home.primary.href}
-              className="teacher-btn-primary mt-4 w-full text-center"
-              data-home-primary=""
-            >
+            {home.chapter ? (
+              <>
+                <ProgressBar value={home.chapter.completed} total={home.chapter.total} className="mt-3" />
+                <p className="mt-1.5 text-xs text-ink/75">
+                  {home.chapter.placeEn}: {home.chapter.completed} of {home.chapter.total} lessons completed
+                </p>
+              </>
+            ) : null}
+            <Link href={home.primary.href} className="teacher-btn-primary mt-3 w-full" data-home-primary="">
+              <Icon name="play" size={18} />
               {home.primary.ctaKind === "resume" ? "Continue" : "Start"}
             </Link>
-            <button type="button" className="text-link mt-1 w-full" onClick={() => setChanging(true)}>
-              Change path
-            </button>
           </section>
 
-          {home.due > 0 ? (
-            <Link href="/danh-van/review" className="teacher-btn-secondary mt-4 w-full text-center">
-              Review {home.due} item{home.due === 1 ? "" : "s"}
-            </Link>
-          ) : (
-            <p className="mt-4 text-center text-sm text-ink/75">Nothing to review right now.</p>
-          )}
+          <section className="ami-card mt-3 flex items-center justify-between gap-3 px-4 py-3">
+            <div>
+              <h2 className="font-semibold text-ink">Today’s review</h2>
+              <p className="text-sm text-ink/75">
+                {home.due > 0
+                  ? `${home.due} item${home.due === 1 ? "" : "s"} to go over again`
+                  : "Nothing to review right now."}
+              </p>
+            </div>
+            {home.due > 0 ? (
+              <Link
+                href="/danh-van/review"
+                className="teacher-btn-secondary !text-sm"
+                aria-label={`Review ${home.due} item${home.due === 1 ? "" : "s"}`}
+              >
+                Review
+              </Link>
+            ) : null}
+          </section>
         </>
       ) : null}
 
       {home ? (
-        <nav className="mt-4 grid grid-cols-2 gap-3" aria-label="Shortcuts">
-          <Shortcut href="/family-inbox" title="Family Inbox" titleVi="Tin nhắn gia đình" />
-          <Shortcut href="/sing" title="Karaoke" titleVi="Hát theo lời" />
+        <nav className="mt-5" aria-labelledby="explore">
+          <h2 className="font-display text-base text-ink" id="explore">
+            Explore while you learn
+          </h2>
+          <div className="mt-2 grid grid-cols-2 gap-2.5">
+            <Shortcut href="/family-inbox" icon="mail" title="Family Inbox" />
+            <Shortcut href="/sing" icon="music" title="Karaoke" />
+          </div>
+          <RowList className="mt-2.5">
+            <LinkRow href="/learn" icon="flag" title="Your journey" detail="See every chapter and stamp" />
+          </RowList>
         </nav>
       ) : null}
 
@@ -168,16 +200,40 @@ export function DashboardClient() {
   );
 }
 
-function Shortcut({ href, title, titleVi }: { href: string; title: string; titleVi: string }) {
+function StartChoice({
+  icon,
+  title,
+  detail,
+  primary,
+  onClick,
+}: {
+  icon: IconName;
+  title: string;
+  detail: string;
+  primary?: boolean;
+  onClick: () => void;
+}) {
   return (
-    <Link
-      href={href}
-      className="flex min-h-11 flex-col justify-center rounded-2xl border-2 border-ink bg-paper px-4 py-3"
+    <button
+      type="button"
+      className={`${primary ? "teacher-btn-primary" : "teacher-btn-secondary"} w-full !justify-start !gap-3 !py-3.5 text-left`}
+      onClick={onClick}
     >
-      <span className="font-medium text-ink">{title}</span>
-      <span className="text-sm text-ink/75" lang="vi">
-        {titleVi}
+      <Icon name={icon} />
+      <span className="flex-1">
+        {title}
+        <span className={`mt-0.5 block text-sm font-normal ${primary ? "" : "text-ink/75"}`}>{detail}</span>
       </span>
+      <Icon name="right" size={18} />
+    </button>
+  );
+}
+
+function Shortcut({ href, icon, title }: { href: string; icon: IconName; title: string }) {
+  return (
+    <Link href={href} className="ami-card flex min-h-[3.75rem] items-center gap-2.5 px-3.5 hover:bg-soft/60">
+      <Icon name={icon} className="text-leaf" />
+      <span className="text-sm font-semibold text-ink">{title}</span>
     </Link>
   );
 }

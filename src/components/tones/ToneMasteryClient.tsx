@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { StampEarned } from "@/components/learn/StampEarned";
 import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonResult } from "@/components/lesson/LessonResult";
 import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { ToneQuestion, type ToneOutcome } from "@/components/tones/ToneQuestion";
 import { markJourneyLessonComplete } from "@/lib/journey";
+import { fairStars } from "@/lib/learn/stars";
 import { forgetTabPage } from "@/lib/nav/memory";
 import { loadPathProgress, recordExerciseResult } from "@/lib/phonics/learningPath";
 import {
@@ -67,12 +68,13 @@ export function ToneMasteryClient() {
   const passed = score.total > 0 && score.correct / score.total >= TONE_MASTERY_THRESHOLD;
 
   return (
-    <div className="studio-shell scene-wash">
+    <div className="studio-shell">
       <LessonHeader
         backHref="/dau-thanh"
         backLabel="Tones"
         title={done ? (passed ? "You know your tones" : "Good practice") : "Tone check"}
         titleVi={done ? undefined : "Dấu thanh"}
+        art={done ? false : undefined}
         step={done || !question ? undefined : index + 1}
         total={done || !question ? undefined : quiz.length}
       />
@@ -90,15 +92,20 @@ export function ToneMasteryClient() {
 
       {done ? (
         <>
-          <p className="text-ink/80">
-            {score.total === 0
-              ? "Nothing was graded this time."
-              : `${score.correct} of ${score.total} correct.`}{" "}
-            {passed
-              ? "Next, use them to read whole words."
-              : "Eight in ten completes the check. Your best result is kept."}
-          </p>
-          <StampEarned />
+          <LessonResult
+            lessonId="u2-l08"
+            stars={passed ? fairStars(score.correct / score.total) : null}
+            best={passed ? fairStars(loadToneProgress().masteryTest.bestRatio) : null}
+          >
+            <p className="text-center text-ink/80">
+              {score.total === 0
+                ? "Nothing was graded this time."
+                : `${score.correct} of ${score.total} correct.`}{" "}
+              {passed
+                ? "Next, use them to read whole words."
+                : "Eight in ten completes the check. Your best result is kept."}
+            </p>
+          </LessonResult>
           <LessonAction>
             {passed ? (
               <Link href="/danh-van" className="teacher-btn-primary w-full text-center">

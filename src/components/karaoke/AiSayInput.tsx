@@ -47,10 +47,7 @@ export function AiSayInput({ seedText, suggestions = [], onSpeakingChange }: Pro
     }
   }
 
-  const uniqueSuggestions = [...new Set(suggestions.map((s) => s.trim()).filter(Boolean))].slice(
-    0,
-    12,
-  );
+  const uniqueSuggestions = [...new Set(suggestions.map((s) => s.trim()).filter(Boolean))].slice(0, 12);
 
   return (
     <div className="rounded-2xl bg-soft/50 px-3 py-3">
@@ -85,7 +82,7 @@ export function AiSayInput({ seedText, suggestions = [], onSpeakingChange }: Pro
               <button
                 key={w}
                 type="button"
-                className="rounded-lg bg-paper px-2 py-1 text-sm text-ink/80 ring-1 ring-ink/10 hover:bg-coral/10"
+                className="rounded-lg bg-paper px-2 py-1 text-sm text-ink/80 ring-1 ring-ink/10 hover:bg-coral-soft"
                 lang="vi"
                 onClick={() => {
                   setText(w);

@@ -13,7 +13,6 @@ import type { LearningLesson, LearningWorld } from "../types";
 
 resetExerciseIds();
 
-const STAR = { two: 0.7, three: 0.9 } as const;
 
 /** World 3 — new consonants n, t, h, then l and c/k patterns. */
 export const WORLD_3: LearningWorld = {
@@ -41,7 +40,6 @@ export const WORLD_3_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["letter-n"],
     reviewSkillIds: ["letter-a", "listen-discriminate"],
     targetSyllableIds: ["na"],
-    starThresholds: STAR,
     exercises: [
       listenChoose({
         lessonKey: "w3l01",
@@ -103,7 +101,6 @@ export const WORLD_3_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["build-open-cv", "letter-n"],
     targetSyllableIds: ["na"],
-    starThresholds: STAR,
     exercises: [
       buildSyllable({
         lessonKey: "w3l02",
@@ -153,7 +150,6 @@ export const WORLD_3_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["letter-t"],
     reviewSkillIds: ["letter-a"],
     targetSyllableIds: ["ta"],
-    starThresholds: STAR,
     exercises: [
       listenChoose({
         lessonKey: "w3l03",
@@ -215,7 +211,6 @@ export const WORLD_3_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["tone-huyen", "letter-t"],
     targetSyllableIds: ["ta", "ta-huyen"],
-    starThresholds: STAR,
     exercises: [
       buildSyllable({
         lessonKey: "w3l04",
@@ -263,7 +258,6 @@ export const WORLD_3_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["letter-h"],
     reviewSkillIds: ["listen-discriminate"],
     targetSyllableIds: ["ha"],
-    starThresholds: STAR,
     exercises: [
       listenChoose({
         lessonKey: "w3l05",
@@ -326,7 +320,6 @@ export const WORLD_3_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["tone-sac", "build-open-cv"],
     targetSyllableIds: ["ha", "ha-sac"],
-    starThresholds: STAR,
     exercises: [
       buildSyllable({
         lessonKey: "w3l06",
@@ -374,7 +367,6 @@ export const WORLD_3_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["listen-discriminate"],
     targetSyllableIds: ["na", "ta", "ha"],
-    starThresholds: STAR,
     exercises: [
       listenChoose({
         lessonKey: "w3l07",
@@ -443,7 +435,6 @@ export const WORLD_3_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["letter-l"],
     reviewSkillIds: ["build-open-cv"],
     targetSyllableIds: ["la"],
-    starThresholds: STAR,
     exercises: [
       listenChoose({
         lessonKey: "w3l08",
@@ -492,7 +483,6 @@ export const WORLD_3_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["tone-sac", "vocab-ba-ma"],
     targetSyllableIds: ["la", "la-sac"],
-    starThresholds: STAR,
     exercises: [
       buildSyllable({
         lessonKey: "w3l09",
@@ -540,7 +530,6 @@ export const WORLD_3_LESSONS: LearningLesson[] = [
     introducesSkillIds: ["letter-c", "letter-k", "ck-spelling"],
     reviewSkillIds: ["letter-a"],
     targetSyllableIds: ["ca", "ka"],
-    starThresholds: STAR,
     exercises: [
       listenChoose({
         lessonKey: "w3l10",
@@ -600,7 +589,6 @@ export const WORLD_3_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["letter-n", "letter-t", "letter-l", "ck-spelling"],
     targetSyllableIds: ["ca-sac", "na", "la-sac", "ta"],
-    starThresholds: STAR,
     exercises: [
       buildSyllable({
         lessonKey: "w3l11",
@@ -656,7 +644,6 @@ export const WORLD_3_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["ck-spelling", "build-open-cv", "listen-discriminate", "speak-compare"],
     targetSyllableIds: ["na", "ta", "ha", "la-sac", "ca-sac"],
-    starThresholds: STAR,
     exercises: [
       reviewChallenge({
         lessonKey: "w3l12",

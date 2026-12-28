@@ -18,6 +18,7 @@ import {
   LEARNING_WORLDS,
   loadPathProgress,
 } from "@/lib/phonics/learningPath";
+import { fairStars, loadLessonStars } from "@/lib/learn/stars";
 import {
   isEssentialLessonComplete,
   isEssentialLessonUnlocked,
@@ -102,12 +103,14 @@ type Draft = {
   cleared?: boolean;
   lockedReason?: string;
   comingSoon?: boolean;
+  /** From the lesson's own store. Others come from the shared lesson scores. */
   stars?: number;
 };
 type DraftSection = { id: string; titleEn?: string; items: Draft[] };
 type ChapterInfo = Pick<Chapter, "id" | "placeEn" | "placeVi" | "subjectEn" | "tagEn" | "blurbEn" | "more">;
 
 function assemble(info: ChapterInfo, order: number, drafts: DraftSection[]): Chapter {
+  const scored = loadLessonStars();
   let number = 0;
   let blocker: number | null = null;
   const sections = drafts.map(({ id, titleEn, items }): MapSection => {
@@ -117,7 +120,7 @@ function assemble(info: ChapterInfo, order: number, drafts: DraftSection[]): Cha
         kind: d.kind ?? "lesson",
         titleEn: d.titleEn,
         detail: d.detail ?? null,
-        stars: d.done ? (d.stars ?? null) : null,
+        stars: d.done ? d.stars || scored[d.id] || null : null,
       } as const;
       if (d.comingSoon) {
         return { ...base, number: null, minutes: 0, href: null, state: "coming_soon", lockedReason: null };
@@ -201,6 +204,7 @@ function toneSections(): DraftSection[] {
           minutes: 5,
           href: `/dau-thanh/${c.id}`,
           done: Boolean(state.lessons[c.id]?.mastered),
+          stars: fairStars(state.lessons[c.id]?.bestQuizRatio ?? 0),
           open: true,
         })),
         chapter("regional"),
@@ -212,6 +216,7 @@ function toneSections(): DraftSection[] {
           minutes: 5,
           href: "/dau-thanh/mastery",
           done: state.masteryTest.passed,
+          stars: fairStars(state.masteryTest.bestRatio),
           open: allTonesMastered(state),
           lockedReason: "Learn all six tones first",
         },

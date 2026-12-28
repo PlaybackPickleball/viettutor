@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
+import { HeroArt } from "@/components/ui/HeroArt";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { pickRecorderMime } from "@/lib/audioRecord";
 import { chooseTrack } from "@/lib/experience/resume";
 import { browserStore } from "@/lib/experience/store";
@@ -85,9 +87,7 @@ export function ViOnboardingFlow() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mime = pickRecorderMime();
-      const recorder = mime
-        ? new MediaRecorder(stream, { mimeType: mime })
-        : new MediaRecorder(stream);
+      const recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
       const stopped = new Promise<void>((resolve) => {
         recorder.addEventListener("stop", () => resolve(), { once: true });
       });
@@ -106,16 +106,19 @@ export function ViOnboardingFlow() {
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
-      <BrandMark />
-      <p className="quiet-label mt-5">Learn Vietnamese</p>
-      <h1 className="mt-1 font-display text-3xl text-ink">A few steps first</h1>
-      <p className="mt-1 text-sm text-ink/75">Step {step + 1} of 5</p>
+    <div className="studio-shell animate-riseIn">
+      <div className="top-bar justify-between gap-3">
+        <BrandMark />
+        <p className="text-xs font-medium text-ink/75">Step {step + 1} of 5</p>
+      </div>
+      <ProgressBar value={step + 1} total={5} className="mt-3" />
+      <HeroArt scene="passport" size="short" className="mt-3" />
+      <h1 className="mt-4 font-display text-2xl text-ink">A few steps first</h1>
 
       {step === 0 ? (
-        <section className="ami-card mt-6 px-4 py-5">
+        <section className="ami-card mt-4 px-4 py-4">
           <p className="quiet-label">Dialect</p>
-          <p className="mt-2 font-display text-2xl text-ink">Southern Vietnamese first</p>
+          <p className="mt-2 font-display text-lg text-ink">Southern Vietnamese first</p>
           <p className="mt-2 text-sm text-ink/75">
             ẤMi Viet teaches the Southern accent, giọng Nam. You’ll hear it in every lesson.
           </p>
@@ -129,22 +132,22 @@ export function ViOnboardingFlow() {
       ) : null}
 
       {step === 1 ? (
-        <section className="ami-card mt-6 px-4 py-5">
+        <section className="ami-card mt-4 px-4 py-4">
           <p className="quiet-label">Goals</p>
-          <p className="mt-2 font-display text-xl text-ink">What do you want Vietnamese for?</p>
+          <p className="mt-2 font-display text-lg text-ink">What do you want Vietnamese for?</p>
           <p className="mt-1 text-sm text-ink/75">Pick one or more.</p>
           <fieldset className="mt-4 space-y-2">
             <legend className="sr-only">Goals</legend>
             {VI_GOALS.map((goal) => (
               <label
                 key={goal.id}
-                className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl px-3 py-2 ${
-                  goals.includes(goal.id) ? "bg-coral/15 ring-1 ring-coral/40" : "bg-soft"
+                className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-rule px-3 py-2 ${
+                  goals.includes(goal.id) ? "!border-coral bg-coral-soft" : ""
                 }`}
               >
                 <input
                   type="checkbox"
-                  className="h-5 w-5"
+                  className="h-5 w-5 accent-coral"
                   checked={goals.includes(goal.id)}
                   onChange={() => setGoals(toggleViGoal(goals, goal.id))}
                 />
@@ -167,17 +170,16 @@ export function ViOnboardingFlow() {
       ) : null}
 
       {step === 2 ? (
-        <section className="ami-card mt-6 px-4 py-5">
+        <section className="ami-card mt-4 px-4 py-4">
           <p className="quiet-label">Starting point</p>
-          <p className="mt-2 font-display text-xl text-ink">Where are you now?</p>
+          <p className="mt-2 font-display text-lg text-ink">Where are you now?</p>
           <div className="mt-4 space-y-2">
             {VI_LEVEL_OPTIONS.map((option) => (
               <button
                 key={option.id}
                 type="button"
-                className={`w-full rounded-2xl px-4 py-3 text-left text-sm ${
-                  level === option.id ? "bg-coral-deep text-paper" : "bg-soft text-ink/75"
-                }`}
+                className="answer w-full text-left text-sm"
+                data-answer={level === option.id ? "picked" : undefined}
                 onClick={() => setLevel(option.id)}
               >
                 {option.label}
@@ -194,17 +196,16 @@ export function ViOnboardingFlow() {
       ) : null}
 
       {step === 3 ? (
-        <section className="ami-card mt-6 px-4 py-5">
+        <section className="ami-card mt-4 px-4 py-4">
           <p className="quiet-label">Daily practice</p>
-          <p className="mt-2 font-display text-xl text-ink">How many minutes today?</p>
+          <p className="mt-2 font-display text-lg text-ink">How many minutes today?</p>
           <div className="mt-4 grid grid-cols-4 gap-2">
             {MINUTES.map((m) => (
               <button
                 key={m}
                 type="button"
-                className={`rounded-2xl py-3 text-sm font-medium ${
-                  minutes === m ? "bg-coral-deep text-paper" : "bg-soft text-ink/75"
-                }`}
+                className="answer !px-1 text-center text-sm font-medium"
+                data-answer={minutes === m ? "picked" : undefined}
                 onClick={() => setMinutes(m)}
               >
                 {m}m
@@ -221,9 +222,9 @@ export function ViOnboardingFlow() {
       ) : null}
 
       {step === 4 ? (
-        <section className="ami-card mt-6 px-4 py-5">
+        <section className="ami-card mt-4 px-4 py-4">
           <p className="quiet-label">Microphone</p>
-          <p className="mt-2 font-display text-xl text-ink">Optional mic check</p>
+          <p className="mt-2 font-display text-lg text-ink">Optional mic check</p>
           <p className="mt-2 text-sm text-ink/75">
             You can record yourself and compare by ear. Speaking is always optional.
           </p>
@@ -248,7 +249,6 @@ export function ViOnboardingFlow() {
           </button>
         </section>
       ) : null}
-
     </div>
   );
 }

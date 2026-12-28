@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandMark } from "@/components/BrandMark";
+import { HeroArt } from "@/components/ui/HeroArt";
 import {
   browserStore,
   hasVietnameseProgress,
@@ -62,22 +63,15 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
   }
 
   return (
-    <div className="studio-shell scene-wash relative overflow-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-16 -top-10 h-56 w-56 animate-welcomeGlow rounded-full bg-coral/15 blur-2xl"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -left-20 top-40 h-64 w-64 animate-welcomeGlowSlow rounded-full bg-[rgba(90,140,120,0.16)] blur-2xl"
-      />
-
-      <main className="relative z-[1] flex flex-1 flex-col justify-center pb-10 pt-8">
-        <div className="animate-riseIn">
-          <BrandMark href="" size="lg" />
+    <div className="studio-shell relative overflow-hidden">
+      <main className="flex flex-1 flex-col pb-6">
+        <div className="top-bar">
+          <BrandMark href="" />
         </div>
+        <HeroArt scene="passport" size="big" className="mt-4" />
 
-        <p className="mt-8 max-w-sm font-display text-2xl leading-snug text-ink/80 animate-riseIn [animation-delay:80ms] sm:text-3xl">
+        <h1 className="mt-5 font-display text-2xl text-ink">Vietnamese, your way.</h1>
+        <p className="mt-1 text-ink/75">
           {ENGLISH_COURSE_ENABLED
             ? "Southern Vietnamese you can hear, say, and write — or English for Vietnamese speakers."
             : "Southern Vietnamese you can hear, say, and write."}
@@ -88,11 +82,7 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
           </p>
         ) : null}
 
-        <div
-          className="mt-10 flex flex-col gap-3 animate-riseIn [animation-delay:200ms]"
-          role="group"
-          aria-label="Choose a learning path"
-        >
+        <div className="mt-6 flex flex-col gap-3" role="group" aria-label="Choose a learning path">
           <button
             type="button"
             className="teacher-btn-primary w-full justify-between px-5 py-4 text-left"
@@ -100,10 +90,10 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
             onClick={() => choose("en_to_vi")}
           >
             <span className="flex flex-col items-start gap-0.5">
-              <span className="font-display text-xl leading-none">
+              <span className="text-lg leading-none">
                 {returningVi ? "Continue Vietnamese" : "Learn Vietnamese"}
               </span>
-              <span className="text-sm font-normal text-paper/85">
+              <span className="text-sm font-normal text-white">
                 {returningVi ? "Pick up where you left off" : "A short setup, then your first lesson"}
               </span>
             </span>
@@ -120,7 +110,7 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
               onClick={() => choose("vi_to_en")}
             >
               <span className="flex flex-col items-start gap-0.5">
-                <span className="font-display text-xl leading-none text-ink" lang="vi">
+                <span className="text-lg leading-none text-ink" lang="vi">
                   Học tiếng Anh
                 </span>
                 <span className="text-sm font-normal text-ink/75">
@@ -138,7 +128,7 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
             className="mt-1 flex min-h-12 items-center gap-3 rounded-2xl px-2 text-left text-ink"
           >
             <span
-              className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-soft ring-1 ring-ink"
+              className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-soft ring-1 ring-rule"
               aria-hidden
             >
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none">

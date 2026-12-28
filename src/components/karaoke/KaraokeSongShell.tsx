@@ -33,7 +33,7 @@ export function KaraokeSongShell({ song }: Props) {
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
+    <div className="studio-shell animate-riseIn">
       <LessonHeader backHref="/sing" backLabel="Karaoke" title={song.title} titleVi={song.artist} />
 
       <div className="mt-4 grid grid-cols-2 gap-2" role="tablist" aria-label="Sing or learn">
@@ -42,7 +42,7 @@ export function KaraokeSongShell({ song }: Props) {
           role="tab"
           aria-selected={surface === "sing"}
           className={`rounded-2xl px-3 py-3 text-sm font-medium ${
-            surface === "sing" ? "bg-coral-deep text-paper shadow-soft" : "bg-soft text-ink/75"
+            surface === "sing" ? "bg-coral-soft font-semibold text-coral-ink" : "bg-soft text-ink/75"
           }`}
           onClick={() => setSurface("sing")}
         >
@@ -53,7 +53,7 @@ export function KaraokeSongShell({ song }: Props) {
           role="tab"
           aria-selected={surface === "learn"}
           className={`rounded-2xl px-3 py-3 text-sm font-medium ${
-            surface === "learn" ? "bg-coral-deep text-paper shadow-soft" : "bg-soft text-ink/75"
+            surface === "learn" ? "bg-coral-soft font-semibold text-coral-ink" : "bg-soft text-ink/75"
           }`}
           onClick={() => setSurface("learn")}
         >

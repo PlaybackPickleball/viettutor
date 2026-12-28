@@ -91,7 +91,7 @@ export const ListenControls = forwardRef<ListenControlsHandle, Props>(
         <button
           type="button"
           className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-paper text-coral-ink shadow-sm ring-1 disabled:opacity-50 ${
-            failed ? "ring-2 ring-coral-deep" : "ring-ink"
+            failed ? "ring-2 ring-coral-deep" : "ring-rule"
           } ${className ?? ""}`}
           disabled={playing !== null}
           aria-label={failed ? `Audio didn’t play. Retry ${text}` : `Play ${text}`}
@@ -108,7 +108,7 @@ export const ListenControls = forwardRef<ListenControlsHandle, Props>(
 
     if (failed) {
       return (
-        <div className={`rounded-2xl bg-coral/10 px-4 py-3 ${className ?? ""}`} role="alert">
+        <div className={`rounded-2xl bg-coral-soft px-4 py-3 ${className ?? ""}`} role="alert">
           <p className="text-sm font-medium text-ink">The audio didn’t play.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className="listen-btn" onClick={() => void play(lastSlow.current)}>

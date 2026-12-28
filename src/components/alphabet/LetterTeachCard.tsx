@@ -99,11 +99,11 @@ export function LetterTeachCard({ grapheme, plain = false }: { grapheme: string;
             {teach.blend.parts.map((part, index) => (
               <span key={`${part}-${index}`}>
                 {index > 0 ? " + " : null}
-                <span className={active === part ? "rounded bg-coral/25 px-1 font-medium" : undefined}>{part}</span>
+                <span className={active === part ? "rounded bg-coral-soft px-1 font-medium" : undefined}>{part}</span>
               </span>
             ))}{" "}
             →{" "}
-            <span className={active === teach.blend.word ? "rounded bg-coral/25 px-1 font-medium" : "font-medium"}>
+            <span className={active === teach.blend.word ? "rounded bg-coral-soft px-1 font-medium" : "font-medium"}>
               {teach.blend.word}
             </span>
           </span>
@@ -165,7 +165,7 @@ function CueButton({
     <button
       type="button"
       className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2 text-left ring-1 disabled:opacity-70 ${
-        active ? "bg-coral/15 ring-coral" : "bg-soft ring-transparent"
+        active ? "bg-coral-soft ring-coral" : "bg-soft ring-transparent"
       }`}
       disabled={disabled}
       aria-label={`Play letter ${label.toLowerCase()} ${value}`}

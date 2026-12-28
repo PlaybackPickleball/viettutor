@@ -199,7 +199,7 @@ test.describe("Karaoke lyric timing", () => {
     await expect(page.getByText(/% through word/).first()).toBeVisible();
     await expect(page.getByText(/0:41\s*\//)).toBeVisible();
 
-    await expect(page.locator("[data-line-id].bg-coral\\/10")).toBeInViewport();
+    await expect(page.locator("[data-line-id].bg-coral-soft")).toBeInViewport();
     expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
 
     await page.getByRole("button", { name: "Lyrics later" }).click();

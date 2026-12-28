@@ -67,7 +67,7 @@ export function VocabDailyReviewClient() {
 
   if (!loaded) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <LessonHeader backHref="/vocab/pack" backLabel="Words" title="Word review" />
         <p className="text-ink/75">Loading…</p>
       </div>
@@ -76,7 +76,7 @@ export function VocabDailyReviewClient() {
 
   if (done || !word) {
     return (
-      <div className="studio-shell scene-wash animate-riseIn">
+      <div className="studio-shell animate-riseIn">
         <LessonHeader
           backHref="/vocab/pack"
           backLabel="Words"
@@ -97,7 +97,7 @@ export function VocabDailyReviewClient() {
   }
 
   return (
-    <div className="studio-shell scene-wash">
+    <div className="studio-shell">
       <LessonHeader
         backHref="/vocab/pack"
         backLabel="Words"

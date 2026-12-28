@@ -20,7 +20,7 @@ type Props = {
 
 /** Cream/coral flat illustrations — adult-simple, not mascot-y. */
 export function WordArt({ artId, kind, alt, size = "md", className = "" }: Props) {
-  const ink = kind === "training" ? "#b08968" : "#2b1d16";
+  const ink = kind === "training" ? "#b08968" : "#231f20";
   const coral = "#ea5a48";
   const cream = "#f6efe6";
   const soft = "#f7efe4";

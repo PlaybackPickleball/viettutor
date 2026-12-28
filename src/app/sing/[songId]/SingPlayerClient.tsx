@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { BackLink } from "@/components/nav/BackLink";
-import { BrandMark } from "@/components/BrandMark";
+import { TopBar } from "@/components/nav/TopBar";
+import { HeroArt } from "@/components/ui/HeroArt";
 import { KaraokeSongShell } from "@/components/karaoke/KaraokeSongShell";
 import { KaraokePlayer, formatKaraokeTime } from "@/components/KaraokePlayer";
 import { LocalMicRecorder } from "@/components/LocalMicRecorder";
@@ -178,7 +178,7 @@ export function SingPlayerClient({
   if (!song) {
     return (
       <div className="studio-shell">
-        <BrandMark />
+        <TopBar backHref="/sing" backLabel="Karaoke" title="Song not found" />
         <p className="mt-6 text-ink/75">This song is not in the karaoke library.</p>
         <Link href="/sing" className="teacher-btn-secondary mt-4 inline-flex">
           Back to karaoke
@@ -189,11 +189,8 @@ export function SingPlayerClient({
 
   if (!rightsAllowPlayback(song)) {
     return (
-      <div className="studio-shell scene-wash animate-riseIn">
-        <BrandMark />
-        <h1 className="mt-6 font-display text-2xl text-ink" lang="vi">
-          {song.title}
-        </h1>
+      <div className="studio-shell animate-riseIn">
+        <TopBar backHref="/sing" backLabel="Karaoke" title={song.title} />
         <p className="mt-3 text-sm text-ink/75">{song.rights.note}</p>
         <Link href="/sing" className="teacher-btn-secondary mt-6 w-full text-center">
           Back to library
@@ -323,7 +320,7 @@ export function SingPlayerClient({
   const showImporter = isLocalAssetSong(track.id) || devMode || !playbackUrl;
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
+    <div className="studio-shell animate-riseIn">
       {playbackUrl ? (
         <KaraokePlayer
           trackId={song.id}
@@ -345,14 +342,9 @@ export function SingPlayerClient({
         />
       ) : null}
 
-      <div className="flex items-start justify-between gap-3">
-        <BackLink href="/sing" label="Karaoke" />
-      </div>
-
-      <h1 className="mt-1 font-display text-2xl text-ink" lang="vi">
-        {song.title}
-      </h1>
-      <p className="text-sm text-ink/75">
+      <TopBar backHref="/sing" backLabel="Karaoke" title={song.title} />
+      <HeroArt scene="player" size="short" className="mt-4" />
+      <p className="mt-3 text-sm text-ink/75">
         {song.artist}
         {song.songwriter ? ` · ${song.songwriter}` : ""}
       </p>
@@ -406,7 +398,7 @@ export function SingPlayerClient({
             type="button"
             onClick={() => selectMode(m.id)}
             className={`rounded-2xl px-1 py-2.5 text-xs font-medium transition ${
-              mode === m.id ? "bg-coral-deep text-paper shadow-soft" : "bg-soft text-ink/75"
+              mode === m.id ? "bg-coral-soft font-semibold text-coral-ink" : "bg-soft text-ink/75"
             }`}
           >
             {m.label}
@@ -430,7 +422,7 @@ export function SingPlayerClient({
                       onClick={() => void onTapToken(tok)}
                       className={`rounded-xl px-2.5 py-1.5 text-2xl font-medium transition ${
                         active
-                          ? "bg-coral-deep text-paper shadow-soft"
+                          ? "bg-coral-soft font-semibold text-coral-ink"
                           : picked
                             ? "bg-amber/25 text-ink ring-1 ring-coral/40"
                             : "bg-soft text-ink/80"
@@ -472,7 +464,9 @@ export function SingPlayerClient({
                     type="button"
                     onClick={() => void onTapToken(tok)}
                     className={`rounded-xl px-2.5 py-1.5 text-xl ${
-                      selected?.id === tok.id ? "bg-coral-deep text-paper" : "bg-soft text-ink"
+                      selected?.id === tok.id
+                        ? "bg-coral-soft font-semibold text-coral-ink"
+                        : "bg-soft text-ink"
                     }`}
                   >
                     {tok.text}
@@ -553,7 +547,7 @@ export function SingPlayerClient({
                 key={s}
                 type="button"
                 className={`rounded-xl px-3 py-1.5 text-sm ${
-                  speed === s ? "bg-ink text-paper" : "bg-soft text-ink/75"
+                  speed === s ? "bg-coral-soft font-semibold text-coral-ink" : "bg-soft text-ink/75"
                 }`}
                 onClick={() => setSpeed(s)}
               >

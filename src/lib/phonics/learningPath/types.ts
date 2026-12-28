@@ -6,15 +6,7 @@
 import type { Dialect, PhonicsStep, ToneId } from "../types";
 
 /** Pedagogical role in the Đánh Vần engine (product loop: Hear→Recognize→Say→Recall). */
-export type StepRole =
-  | "hear"
-  | "repeat"
-  | "blend"
-  | "recognize"
-  | "read"
-  | "write"
-  | "review"
-  | "recall";
+export type StepRole = "hear" | "repeat" | "blend" | "recognize" | "read" | "write" | "review" | "recall";
 
 export type ExerciseType =
   | "hear-sound" // HEAR — listen / slow / replay
@@ -112,8 +104,6 @@ export type LearningLesson = {
   reviewSkillIds: string[];
   targetSyllableIds: string[];
   exercises: PathExercise[];
-  /** Correct-answer ratio thresholds for stars (performance, not time). */
-  starThresholds: { two: number; three: number };
 };
 
 export type LearningWorld = {

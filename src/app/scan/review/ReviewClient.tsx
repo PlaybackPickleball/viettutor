@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BrandMark } from "@/components/BrandMark";
+import { TopBar } from "@/components/nav/TopBar";
 import { DEMO_READING_TEXT } from "@/lib/services/ocrService";
 import { loadActiveLesson, saveReadingLesson, type ReadingLessonDraft } from "@/lib/vocab/store";
 
@@ -59,23 +59,22 @@ export function ReviewClient() {
   if (!lesson) {
     return (
       <div className="studio-shell">
-        <p className="text-ink/75">Loading…</p>
+        <p className="mt-10 text-ink/75">Loading…</p>
       </div>
     );
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
-      <BrandMark />
-      <h1 className="mt-6 font-display text-3xl text-ink">Fix the text</h1>
-      <p className="mt-2 text-ink/75">Fix any wrong letters or missing accents before you study it.</p>
+    <div className="studio-shell animate-riseIn">
+      <TopBar backHref="/scan" backLabel="Scan" title="Fix the text" />
+      <p className="mt-4 text-ink/75">Fix any wrong letters or missing accents before you study it.</p>
 
       <label className="quiet-label mt-6 block" htmlFor="ocr-text">
         Vietnamese text
       </label>
       <textarea
         id="ocr-text"
-        className="ami-card mt-2 min-h-40 w-full resize-y px-4 py-3 font-sans text-lg leading-relaxed text-ink outline-none focus:ring-2 focus:ring-coral/40"
+        className="field mt-2 min-h-40 resize-y text-lg leading-relaxed"
         lang="vi"
         value={text}
         onChange={(e) => setText(e.target.value)}

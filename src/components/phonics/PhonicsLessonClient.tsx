@@ -59,7 +59,7 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
 
   if (!progress) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <p className="mt-10 text-ink/75">Loading lesson…</p>
       </div>
     );
@@ -67,7 +67,7 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
 
   if (!unlocked) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <LessonHeader backHref="/danh-van" backLabel="Đánh Vần" title="This lesson opens later" />
         <p className="text-ink/80">Finish the lesson before it first.</p>
         <Link href="/danh-van" className="teacher-btn-primary mt-6 w-full text-center">
@@ -78,7 +78,7 @@ export function PhonicsLessonClient({ lesson }: { lesson: PhonicsLesson }) {
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
+    <div className="studio-shell animate-riseIn">
       <LessonHeader
         backHref="/danh-van"
         backLabel="Đánh Vần"
@@ -279,7 +279,7 @@ function RecognitionDrill({
             key={opt}
             type="button"
             aria-pressed={selected === opt}
-            className={`ami-card flex flex-col items-center py-3 ${selected === opt ? "bg-coral/15 ring-2 ring-coral" : ""}`}
+            className={`ami-card flex flex-col items-center py-3 ${selected === opt ? "bg-coral-soft ring-2 ring-coral" : ""}`}
             onClick={() => choose(opt)}
           >
             <span className="font-hand text-3xl text-ink" lang="vi">
@@ -342,7 +342,7 @@ function ToneQuiz({
             type="button"
             aria-pressed={selectedId === card.id}
             className={`rounded-2xl py-3 text-sm ${
-              selectedId === card.id ? "bg-coral/15 ring-2 ring-coral" : "bg-soft"
+              selectedId === card.id ? "bg-coral-soft ring-2 ring-coral" : "bg-soft"
             }`}
             onClick={() => {
               if (solved) return;

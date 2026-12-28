@@ -128,7 +128,7 @@ test.describe("Learn adventure map", () => {
     await expect(progress(page)).toHaveText("1 of 149 lessons completed · 148 remaining");
     await open(page);
     await completePathLesson(page);
-    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Learn" }).click();
+    await page.getByRole("link", { name: "Back to Learn" }).click();
     for (const reload of [false, true]) {
       if (reload) await page.reload();
       await expect(progress(page)).toHaveText("2 of 149 lessons completed · 147 remaining");
@@ -161,7 +161,6 @@ test.describe("Learn adventure map", () => {
     await expect(page.locator("[data-stamp-earned]")).toHaveCount(0);
     await expect(current(page)).toHaveAttribute("data-checkpoint", "tones-intro");
     await page.goto("/profile");
-    await page.getByText("Journey passport").click();
     await expect(page.getByText("1 of 6 stamps collected")).toBeVisible();
   });
 
@@ -258,11 +257,14 @@ test.describe("Learn adventure map", () => {
 
   for (const width of [375, 390, 1280]) {
     test(`fits a ${width}px screen in both views`, async ({ page }) => {
+      // The page check scrolls by itself, so the map must not still be gliding.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width, height: width === 375 ? 667 : 844 });
       await store(page, alphabet(4));
       await page.goto("/learn");
       for (const id of ["home", "market", "saigon"]) {
         await chapter(page, id).click();
+        await page.waitForTimeout(100);
         await expectPhoneLayout(page);
         // Markers and place labels must not cover each other or run off the art.
         const clashes = await page

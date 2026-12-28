@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { checkpointStatus, checkpointTitle, ListMarker } from "@/components/learn/CheckpointNode";
+import { Icon } from "@/components/ui/Icon";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { progressText, type Chapter, type Checkpoint, type MapSection } from "@/lib/learn/adventureMap";
 
 const sectionKey = (chapter: Chapter, section: MapSection) => `${chapter.id}:${section.id}`;
@@ -26,7 +28,7 @@ export function ChapterList({ chapters, resumeStep }: { chapters: Chapter[]; res
   }
 
   return (
-    <ol className="space-y-4" aria-label="Chapters">
+    <ol className="space-y-3" aria-label="Chapters">
       {chapters.map((chapter) => {
         const shown = open.has(chapter.id);
         return (
@@ -35,23 +37,18 @@ export function ChapterList({ chapters, resumeStep }: { chapters: Chapter[]; res
               <span className="block text-sm text-ink/80">
                 Chapter {chapter.order} · {chapter.subjectEn}
               </span>
-              <span className="font-display text-xl text-ink">{chapter.placeEn}</span>{" "}
+              <span className="font-display text-lg text-ink">{chapter.placeEn}</span>{" "}
               <span className="text-sm text-ink/80" lang="vi">
                 {chapter.placeVi}
               </span>
             </h2>
-            <div className="mt-2 h-3 overflow-hidden rounded-full border-2 border-ink bg-soft">
-              <div
-                className="h-full bg-coral-deep"
-                style={{ width: `${Math.round((chapter.completed / Math.max(1, chapter.total)) * 100)}%` }}
-              />
-            </div>
+            <ProgressBar value={chapter.completed} total={chapter.total} className="mt-2" />
             <p className="mt-1.5 text-sm font-medium text-ink/85" data-chapter-progress="">
               {progressText(chapter)}
             </p>
             <button
               type="button"
-              className="teacher-btn-secondary mt-3 w-full !py-2 !text-base"
+              className="teacher-btn-secondary mt-3 w-full !text-sm"
               aria-expanded={shown}
               onClick={() => toggle(chapter.id)}
             >
@@ -144,22 +141,5 @@ function Row({ checkpoint, resumeStep }: { checkpoint: Checkpoint; resumeStep: s
 }
 
 function Chevron({ open }: { open: boolean }) {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      className={`shrink-0 text-coral-ink ${open ? "rotate-180" : ""}`}
-      aria-hidden
-    >
-      <path
-        d="m6 9 6 6 6-6"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  return <Icon name="down" size={18} className={open ? "rotate-180" : ""} />;
 }

@@ -13,7 +13,7 @@ export function KeyboardSetupLink() {
       data-keyboard-guide-entry=""
       aria-label="Keyboard setup"
       title="Keyboard setup"
-      className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-soft text-ink ring-1 ring-ink"
+      className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-soft text-ink ring-1 ring-rule"
     >
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
         <rect x="2.5" y="6" width="19" height="12" rx="2.2" stroke="currentColor" strokeWidth="1.7" />

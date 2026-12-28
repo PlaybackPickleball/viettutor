@@ -10,10 +10,7 @@ import {
   setActiveCourse,
   type ExperienceId,
 } from "@/lib/experience/store";
-import {
-  isViOnboardingComplete,
-  markViOnboardingSkippedForReturner,
-} from "@/lib/viOnboarding";
+import { isViOnboardingComplete, markViOnboardingSkippedForReturner } from "@/lib/viOnboarding";
 import { WelcomeScreen } from "./WelcomeScreen";
 import { ENGLISH_COURSE_ENABLED } from "@/lib/experience/englishCourse";
 
@@ -83,7 +80,7 @@ export function HomeSwitch() {
 
   if (mode === "error") {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <p className="text-ink/75">{errorHint}</p>
         <button type="button" className="teacher-btn-primary mt-4 w-full" onClick={resolve}>
           Retry

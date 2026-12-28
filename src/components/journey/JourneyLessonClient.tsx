@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { StampEarned } from "@/components/learn/StampEarned";
+import { useEffect, useState } from "react";
 import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonResult } from "@/components/lesson/LessonResult";
+import { withReplay } from "@/components/lesson/withReplay";
 import { LessonHeader, minutesLeft } from "@/components/lesson/LessonHeader";
 import {
   PathExerciseView,
@@ -20,21 +21,19 @@ import {
   nextJourneyEngineLesson,
 } from "@/lib/journey";
 import { browserStore } from "@/lib/experience/store";
+import { finishLessonScore, markFirstAnswer, startLessonScore, type LessonScore } from "@/lib/learn/stars";
 import { forgetTabPage } from "@/lib/nav/memory";
 import { loadResume, touchGuidedActivity } from "@/lib/experience/resume";
-import { loadPathProgress, recordExerciseResult, starsText } from "@/lib/phonics/learningPath";
+import { loadPathProgress, recordExerciseResult } from "@/lib/phonics/learningPath";
 import type { LearningLesson } from "@/lib/phonics/learningPath/types";
 
-/** Reusable journey lesson player — same exercise UI as Đánh Vần path. */
-export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
+function JourneyLesson({ lesson, onReplay }: { lesson: LearningLesson; onReplay: () => void }) {
   const unitId = journeyUnitIdFromWorld(lesson.worldId);
   const [ready, setReady] = useState(false);
   const [locked, setLocked] = useState(false);
   const [exIndex, setExIndex] = useState(0);
-  const [finished, setFinished] = useState(false);
+  const [score, setScore] = useState<LessonScore | null>(null);
   const [replay, setReplay] = useState(false);
-  const correctRef = useRef(0);
-  const gradedRef = useRef(0);
 
   usePracticeClock(true);
 
@@ -65,9 +64,8 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
         ? resume.guided.exerciseIndex
         : 0;
     setExIndex(saved);
-    setFinished(false);
-    correctRef.current = 0;
-    gradedRef.current = 0;
+    setScore(null);
+    startLessonScore(lesson.id, saved > 0);
     touchGuidedActivity(browserStore(), lesson.id, saved);
     setReady(true);
   }, [lesson.id, lesson.order, lesson.titleEn, lesson.durationMin, lesson.exercises.length, unitId]);
@@ -77,7 +75,7 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
 
   if (!ready) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <p className="mt-10 text-ink/75">Loading lesson…</p>
       </div>
     );
@@ -85,7 +83,7 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
 
   if (locked || !isJourneyUnitUnlocked(unitId)) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <LessonHeader backHref="/learn" backLabel="Learn" title="This lesson opens later" />
         <p className="text-ink/80">Finish the lesson before it first.</p>
         <Link href="/learn" className="teacher-btn-primary mt-6 w-full text-center">
@@ -97,8 +95,8 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
 
   function handleResult(outcome: ExerciseOutcome) {
     if (!exercise || outcome === "ungraded") return;
-    gradedRef.current += 1;
-    if (outcome === "correct") correctRef.current += 1;
+    markFirstAnswer(lesson.id, exercise.id, outcome === "correct");
+    if (outcome === "revealed") return;
     // Feed the shared review schedule so Daily Review can bring the skill back.
     recordExerciseResult(loadPathProgress(), exercise.skillIds, outcome === "correct");
   }
@@ -108,7 +106,7 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
       markJourneyLessonComplete(lesson.id);
       touchGuidedActivity(browserStore(), lesson.id, 0);
       forgetTabPage(`/learn/${lesson.id}`);
-      setFinished(true);
+      setScore(finishLessonScore(lesson.id));
       return;
     }
     const nextIndex = exIndex + 1;
@@ -116,30 +114,15 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
     touchGuidedActivity(browserStore(), lesson.id, nextIndex);
   }
 
-  if (finished) {
-    const graded = gradedRef.current;
-    const ratio = graded === 0 ? 0 : correctRef.current / graded;
-    const stars = ratio >= 0.85 ? 3 : ratio >= 0.65 ? 2 : 1;
+  if (score) {
     return (
-      <div className="studio-shell scene-wash animate-riseIn">
-        <LessonHeader backHref="/learn" backLabel="Learn" title="Lesson complete" />
-        <p className="text-ink/80">
-          {replay ? `You finished “${lesson.titleEn}” again.` : `You finished “${lesson.titleEn}”.`}
-        </p>
-        {graded > 0 ? (
-          <>
-            <p
-              className="mt-6 text-center text-3xl tracking-widest text-coral-ink"
-              aria-label={`${stars} of 3 stars`}
-            >
-              {starsText(stars)}
-            </p>
-            <p className="mt-2 text-center text-sm text-ink/75">
-              Stars come from your answers, not from your speaking.
-            </p>
-          </>
-        ) : null}
-        <StampEarned />
+      <div className="studio-shell animate-riseIn">
+        <LessonHeader backHref="/learn" backLabel="Learn" title="Lesson complete" art={false} />
+        <LessonResult lessonId={lesson.id} {...score}>
+          <p className="text-center text-ink/80">
+            {replay ? `You finished “${lesson.titleEn}” again.` : `You finished “${lesson.titleEn}”.`}
+          </p>
+        </LessonResult>
         <LessonAction>
           <Link
             href={next ? `/learn/${next.id}` : unitId === "u2" ? "/danh-van" : "/learn"}
@@ -147,13 +130,16 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
           >
             {next ? `Next: ${next.titleEn}` : unitId === "u2" ? "Next: Spelling aloud" : "Back to Learn"}
           </Link>
+          <button type="button" className="text-link" onClick={onReplay}>
+            Play again
+          </button>
         </LessonAction>
       </div>
     );
   }
 
   return (
-    <div className="studio-shell scene-wash">
+    <div className="studio-shell">
       <LessonHeader
         backHref="/learn"
         backLabel="Learn"
@@ -180,3 +166,6 @@ export function JourneyLessonClient({ lesson }: { lesson: LearningLesson }) {
     </div>
   );
 }
+
+/** Reusable journey lesson player. It shares the exercise screens with the Đánh Vần path. */
+export const JourneyLessonClient = withReplay(JourneyLesson);

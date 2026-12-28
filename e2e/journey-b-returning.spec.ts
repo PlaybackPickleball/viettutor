@@ -23,8 +23,7 @@ test.describe("Journey B — Returning Student", () => {
     await expect(page.getByRole("heading", { name: "Letter b → ba" })).toBeVisible();
     await completePathLesson(page);
     await expect(page.getByRole("heading", { name: /Lesson complete/i })).toBeVisible();
-    // Completion uses the same ★☆☆ alphabet as the map
-    await expect(page.getByText(/★/).first()).toBeVisible();
+    await expect(page.getByText(/^[1-3] of 3 stars/)).toBeVisible();
 
     await page.goto("/danh-van");
     const xp = Number.parseInt(await page.getByTestId("path-xp").innerText(), 10);

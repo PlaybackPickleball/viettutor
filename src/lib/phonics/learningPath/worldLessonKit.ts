@@ -14,16 +14,7 @@ import {
 import { getSyllable } from "./syllables";
 import type { LearningLesson, PathExercise } from "./types";
 
-const STAR = { two: 0.7, three: 0.9 } as const;
-
-export type LessonFocus =
-  | "listen"
-  | "build"
-  | "tone"
-  | "read"
-  | "speak"
-  | "mixed"
-  | "challenge";
+export type LessonFocus = "listen" | "build" | "tone" | "read" | "speak" | "mixed" | "challenge";
 
 export type WorldLessonSpec = {
   titleEn: string;
@@ -283,7 +274,6 @@ export function makeWorldPack(
       reviewSkillIds: spec.review,
       targetSyllableIds: spec.targets,
       exercises: buildExercises(lessonKey, spec),
-      starThresholds: STAR,
     };
   });
   return {

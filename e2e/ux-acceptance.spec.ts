@@ -109,7 +109,7 @@ for (const width of [375, 390]) {
       await expect(page.getByRole("heading", { level: 1, name: new RegExp(`^${name}`) })).toBeVisible();
       await expect(tab(page, name)).toHaveAttribute("aria-current", "page");
       await expect(page.locator('nav[aria-label="Primary"] [aria-current="page"]')).toHaveCount(1);
-      await expect(page.getByRole("link", { name: "Profile and settings" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Passport and settings" })).toBeVisible();
       await expectPhoneLayout(page);
     }
   });
@@ -199,15 +199,14 @@ test.describe("on a phone", () => {
     await button(page, "Next").click();
     await expect(page.getByText(/^Step 3 of 8/)).toBeVisible();
 
+    // A lesson fills the screen, so the way out is Back.
+    await expect(page.getByRole("navigation", { name: "Primary" })).toHaveCount(0);
+    await page.getByRole("link", { name: "Back to Alphabet" }).click();
     await tab(page, "Translate").click();
     const box = page.getByLabel(/Text to translate/i);
     await box.fill("quà");
     await button(page, "Translate").click();
     await expect(page.getByLabel(/Translation result/i)).toContainText(/gift|present/i);
-
-    await tab(page, "Learn").click();
-    await expect(page).toHaveURL(/\/alphabet\/g\/g1$/);
-    await expect(page.getByText(/^Step 3 of 8/)).toBeVisible();
 
     await tab(page, "Home").click();
     await expect(homePrimary(page)).toHaveText("Continue");
@@ -218,7 +217,7 @@ test.describe("on a phone", () => {
     await expect(page.getByText(/^Step 3 of 8/)).toBeVisible();
 
     // Leaving the lesson goes to its parent, not wherever the learner was before.
-    await page.getByRole("link", { name: "Alphabet", exact: true }).first().click();
+    await page.getByRole("link", { name: "Back to Alphabet" }).click();
     await expect(page).toHaveURL(/\/alphabet$/);
 
     await page.goto("/translate");
@@ -359,9 +358,8 @@ test.describe("on a phone", () => {
     const about = page.getByRole("dialog", { name: "About nha" });
     await expect(about).toContainText(/friendly/i);
     const card = await about.boundingBox();
-    const tabs = await page.getByRole("navigation", { name: "Primary" }).boundingBox();
     expect(card!.y).toBeGreaterThanOrEqual(0);
-    expect(card!.y + card!.height).toBeLessThanOrEqual(tabs!.y);
+    expect(card!.y + card!.height).toBeLessThanOrEqual(PHONE.height);
     await expect(about).toContainText("Machine translated");
     await expect(about).toContainText("The song’s melody can sound different.");
     await about.getByRole("button", { name: "Close" }).click();

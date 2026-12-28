@@ -13,7 +13,6 @@ import type { LearningLesson, LearningWorld } from "../types";
 
 resetExerciseIds();
 
-const STAR = { two: 0.7, three: 0.9 } as const;
 
 /** World 2 — tone mastery across ma, then ba/na/ta using known letters. */
 export const WORLD_2: LearningWorld = {
@@ -50,7 +49,6 @@ export const WORLD_2_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["tone-six-ma", "listen-discriminate"],
     targetSyllableIds: ["ma", "ma-sac", "ma-huyen"],
-    starThresholds: STAR,
     exercises: [
       toneDetective({
         lessonKey: "w2l01",
@@ -101,7 +99,6 @@ export const WORLD_2_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["tone-sac", "tone-huyen", "tone-nang"],
     targetSyllableIds: ["ma-sac", "ma-huyen", "ma-nang"],
-    starThresholds: STAR,
     exercises: [
       listenChoose({
         lessonKey: "w2l02",
@@ -171,7 +168,6 @@ export const WORLD_2_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["tone-six-ma"],
     targetSyllableIds: ["ma", "ma-sac", "ma-huyen", "ma-nang"],
-    starThresholds: STAR,
     exercises: [
       listenChoose({
         lessonKey: "w2l03",
@@ -233,7 +229,6 @@ export const WORLD_2_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["listen-discriminate", "read-familiar"],
     targetSyllableIds: ["ma-sac", "ma-huyen", "ba", "ba-huyen"],
-    starThresholds: STAR,
     exercises: [
       soundMatch({
         lessonKey: "w2l04",
@@ -294,7 +289,6 @@ export const WORLD_2_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["tone-sac", "tone-hoi", "tone-nga"],
     targetSyllableIds: ["ma-sac", "ma-hoi", "ma-nga"],
-    starThresholds: STAR,
     exercises: [
       missingComponent({
         lessonKey: "w2l05",
@@ -360,7 +354,6 @@ export const WORLD_2_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["listen-discriminate"],
     targetSyllableIds: ["ma-sac", "ma-huyen", "ba", "ba-huyen"],
-    starThresholds: STAR,
     exercises: [
       toneDetective({
         lessonKey: "w2l06",
@@ -420,7 +413,6 @@ export const WORLD_2_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["tone-six-ma"],
     targetSyllableIds: ["ma-hoi", "ma-nga", "ma-nang"],
-    starThresholds: STAR,
     exercises: [
       listenChoose({
         lessonKey: "w2l07",
@@ -481,7 +473,6 @@ export const WORLD_2_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["read-familiar", "tone-sac", "tone-huyen"],
     targetSyllableIds: ["ba", "ma-sac", "ba-huyen"],
-    starThresholds: STAR,
     exercises: [
       readWithoutHelp({
         lessonKey: "w2l08",
@@ -530,7 +521,6 @@ export const WORLD_2_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["build-open-cv", "tone-sac", "tone-huyen"],
     targetSyllableIds: ["ba", "ba-sac", "ba-huyen"],
-    starThresholds: STAR,
     exercises: [
       buildSyllable({
         lessonKey: "w2l09",
@@ -579,7 +569,6 @@ export const WORLD_2_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["tone-ngang", "tone-sac", "tone-huyen", "tone-nang", "tone-hoi"],
     targetSyllableIds: ["ma", "ma-sac", "ba-huyen", "ma-nang"],
-    starThresholds: STAR,
     exercises: [
       reviewChallenge({
         lessonKey: "w2l10",
@@ -638,7 +627,6 @@ export const WORLD_2_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["speak-compare", "build-open-cv"],
     targetSyllableIds: ["ma-sac", "ba-huyen", "ma-huyen"],
-    starThresholds: STAR,
     exercises: [
       buildSyllable({
         lessonKey: "w2l11",
@@ -680,7 +668,6 @@ export const WORLD_2_LESSONS: LearningLesson[] = [
     introducesSkillIds: [],
     reviewSkillIds: ["tone-six-ma", "listen-discriminate", "speak-compare"],
     targetSyllableIds: ["ma", "ma-sac", "ma-huyen", "ma-nang", "ba", "ba-huyen"],
-    starThresholds: STAR,
     exercises: [
       reviewChallenge({
         lessonKey: "w2l12",

@@ -12,7 +12,7 @@ export function CelebrateBanner({ message, variant = "step" }: Props) {
       className={`animate-pop mb-4 overflow-hidden rounded-2xl px-4 py-3 ${
         variant === "letter"
           ? "bg-gradient-to-r from-coral to-amber text-paper shadow-soft"
-          : "border border-coral/35 bg-coral/10 text-ink"
+          : "border border-coral/35 bg-coral-soft text-ink"
       }`}
     >
       <p className="text-sm font-medium leading-snug">

@@ -19,7 +19,7 @@ export function SentencesHubClient() {
   useEffect(() => setProgress(loadSentencesProgress()), []);
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
+    <div className="studio-shell animate-riseIn">
       <LessonHeader backHref="/learn" backLabel="Learn" title="Everyday sentences" titleVi="Câu" />
       <p className="text-ink/80">{lessons.length} lessons, ten sentences each, in Southern Vietnamese.</p>
       <p className="mt-2 text-sm text-ink/75">

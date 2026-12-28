@@ -13,14 +13,14 @@ export const QT_ADDRESSEE_OPTIONS: ReadonlyArray<{
   hint: string;
 }> = [
   { id: "neutral", label: "Not specified", hint: "Leave the translation as it is. No pronoun is guessed." },
-  { id: "mother", label: "Mom", hint: "Speaking to Mom: Má, and you say con." },
-  { id: "father", label: "Dad", hint: "Speaking to Dad: Ba, and you say con." },
-  { id: "child", label: "A kid", hint: "A parent speaking to a child uses con." },
-  { id: "chi", label: "An older woman", hint: "An elder or older woman addressed as chị. You say em." },
-  { id: "anh", label: "An older man", hint: "An elder or older man addressed as anh. You say em." },
+  { id: "mother", label: "Má (Mom)", hint: "Speaking to Mom: Má, and you say con." },
+  { id: "father", label: "Ba (Dad)", hint: "Speaking to Dad: Ba, and you say con." },
+  { id: "child", label: "Child", hint: "A parent speaking to a child uses con." },
+  { id: "chi", label: "Older woman", hint: "An elder or older woman addressed as chị. You say em." },
+  { id: "anh", label: "Older man", hint: "An elder or older man addressed as anh. You say em." },
   { id: "em", label: "Someone younger", hint: "A younger person addressed as em." },
-  { id: "friend", label: "A friend", hint: "Casual speech with a friend uses bạn." },
-  { id: "polite", label: "Polite", hint: "Soft, polite wording without guessing who they are." },
+  { id: "friend", label: "Friend", hint: "Casual speech with a friend uses bạn." },
+  { id: "polite", label: "Polite / neutral", hint: "Soft, polite wording without guessing who they are." },
 ];
 
 const CONTEXTS = new Set<string>(QT_ADDRESSEE_OPTIONS.map((option) => option.id));
@@ -76,9 +76,10 @@ function replacePronoun(text: string, from: string, to: string): string {
   const pattern = new RegExp(`(^|[^\\p{L}])${from}(?=$|[^\\p{L}])`, "giu");
   return text.replace(pattern, (match, prefix: string) => {
     const original = match.slice(prefix.length);
-    const replacement = original[0] === original[0]?.toLocaleUpperCase("vi")
-      ? to.charAt(0).toLocaleUpperCase("vi") + to.slice(1)
-      : to.toLocaleLowerCase("vi");
+    const replacement =
+      original[0] === original[0]?.toLocaleUpperCase("vi")
+        ? to.charAt(0).toLocaleUpperCase("vi") + to.slice(1)
+        : to.toLocaleLowerCase("vi");
     return `${prefix}${replacement}`;
   });
 }

@@ -6,8 +6,9 @@ import { AudioStatusBadge } from "@/components/alphabet/AudioStatusBadge";
 import { LetterTeachCard } from "@/components/alphabet/LetterTeachCard";
 import { getChartLetter } from "@/lib/alphabetFoundations/chart";
 import { BrandMark } from "@/components/BrandMark";
-import { StampEarned } from "@/components/learn/StampEarned";
 import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonResult } from "@/components/lesson/LessonResult";
+import { withReplay } from "@/components/lesson/withReplay";
 import { LessonHeader, minutesLeft } from "@/components/lesson/LessonHeader";
 import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
 import { SpeakCompareAssess } from "@/components/phonics/path/SpeakCompareAssess";
@@ -22,13 +23,14 @@ import {
 } from "@/lib/alphabetFoundations/progress";
 import { browserStore } from "@/lib/experience/store";
 import { touchAlphabetActivity } from "@/lib/experience/resume";
+import { finishLessonScore, markFirstAnswer, startLessonScore, type LessonScore } from "@/lib/learn/stars";
 import { stopSpeaking } from "@/lib/audio";
 import { forgetTabPage } from "@/lib/nav/memory";
 import { playAnswerCue } from "@/lib/sfx";
 
-type Props = { group: AlphabetGroup };
+type Props = { group: AlphabetGroup; onReplay: () => void };
 
-export function AlphabetGroupLessonClient({ group }: Props) {
+function AlphabetGroupLesson({ group, onReplay }: Props) {
   const [stepIndex, setStepIndex] = useState(0);
   const [ready, setReady] = useState(false);
   const [heard, setHeard] = useState(false);
@@ -39,7 +41,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
   const [spoke, setSpoke] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const listenRef = useRef<ListenControlsHandle | null>(null);
-  const [done, setDone] = useState(false);
+  const [score, setScore] = useState<LessonScore | null>(null);
   const [missedFlash, setMissedFlash] = useState<string[]>([]);
 
   const step: AlphabetStep | undefined = group.steps[stepIndex];
@@ -55,6 +57,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
         ? prog.stepIndex
         : 0;
     setStepIndex(start);
+    startLessonScore(group.id, start > 0);
     setMissedFlash(prog?.missedIds ?? []);
     touchAlphabetActivity(store, group.id, start);
     touchAlphabetGroup(store, group.id, start);
@@ -100,7 +103,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
       completeAlphabetGroup(store, group.id);
       touchAlphabetActivity(store, group.id, total);
       forgetTabPage(`/alphabet/g/${group.id}`);
-      setDone(true);
+      setScore(finishLessonScore(group.id));
       return;
     }
     const nextIndex = stepIndex + 1;
@@ -112,6 +115,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
     if (solved) return;
     setSelectedId(optionId);
     const ok = optionId === correctId;
+    markFirstAnswer(group.id, step!.id, ok);
     playAnswerCue(ok ? "correct" : "retry");
     if (ok) {
       setFeedback("Nice, that’s it.");
@@ -131,6 +135,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
     const nextPicks = [...buildPicks, tile];
     const formed = nextPicks.join("");
     if (formed === target) {
+      markFirstAnswer(group.id, step!.id, true);
       setBuildPicks(nextPicks);
       setFeedback("Nice, you built it.");
       setSolved(true);
@@ -138,6 +143,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
       return;
     }
     if (formed.length >= target.length) {
+      markFirstAnswer(group.id, step!.id, false);
       setBuildPicks([]);
       setFeedback("Not quite. Start again.");
       playAnswerCue("retry");
@@ -149,33 +155,44 @@ export function AlphabetGroupLessonClient({ group }: Props) {
 
   if (!ready || !step) {
     return (
-      <div className="studio-shell scene-wash" role="status">
-        <BrandMark />
+      <div className="studio-shell" role="status">
+        <div className="top-bar">
+          <BrandMark />
+        </div>
         <p className="mt-10 text-ink/75">Loading group…</p>
       </div>
     );
   }
 
-  if (done) {
+  if (score) {
     return (
-      <div className="studio-shell scene-wash animate-riseIn">
-        <LessonHeader backHref="/alphabet" backLabel="Alphabet" title="Group complete" />
-        <p className="text-ink/80">
-          You finished <span lang="vi">{group.titleEn}</span>. You can review it any time.
-        </p>
-        {missedFlash.length > 0 ? (
-          <p className="mt-2 text-sm text-ink/80">
-            Worth another look: <span lang="vi">{missedFlash.join(", ")}</span>
+      <div className="studio-shell animate-riseIn">
+        <LessonHeader backHref="/alphabet" backLabel="Alphabet" title="Lesson complete" art={false} />
+        <LessonResult lessonId={group.id} {...score}>
+          <p className="text-center text-ink/80">
+            You finished <span lang="vi">{group.titleEn}</span>.
           </p>
-        ) : null}
-        <StampEarned />
+          {missedFlash.length > 0 ? (
+            <p className="text-center text-sm text-ink/80">
+              Worth another look: <span lang="vi">{missedFlash.join(", ")}</span>
+            </p>
+          ) : null}
+        </LessonResult>
         <LessonAction>
-          <Link href={next ? `/alphabet/g/${next.id}` : "/dau-thanh"} className="teacher-btn-primary w-full text-center">
+          <Link
+            href={next ? `/alphabet/g/${next.id}` : "/dau-thanh"}
+            className="teacher-btn-primary w-full text-center"
+          >
             {next ? `Next group: ${next.titleEn}` : "Next: Tones"}
           </Link>
-          <Link href={`/alphabet/practice/${group.id}`} className="text-link">
-            Practice letter names and sounds
-          </Link>
+          <div className="flex justify-center gap-6">
+            <button type="button" className="text-link" onClick={onReplay}>
+              Play again
+            </button>
+            <Link href={`/alphabet/practice/${group.id}`} className="text-link">
+              Practice letter names
+            </Link>
+          </div>
         </LessonAction>
       </div>
     );
@@ -187,7 +204,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
     : null;
 
   return (
-    <div className="studio-shell scene-wash">
+    <div className="studio-shell">
       <LessonHeader
         backHref="/alphabet"
         backLabel="Alphabet"
@@ -235,14 +252,11 @@ export function AlphabetGroupLessonClient({ group }: Props) {
                 <li key={c.id}>
                   <button
                     type="button"
-                    className={`w-full rounded-2xl px-4 py-3 text-left ring-1 transition ${
-                      selectedId === c.id
-                        ? solved && c.id === step.correctId
-                          ? "bg-coral/15 ring-coral"
-                          : "bg-ink/[0.04] ring-ink/30"
-                        : "bg-soft ring-transparent hover:bg-paper"
-                    }`}
-                    onClick={() => onChoice(c.id, step.correctId, c.id !== step.correctId ? c.label : undefined)}
+                    className="answer w-full text-left"
+                    data-answer={selectedId !== c.id ? undefined : solved ? "correct" : "wrong"}
+                    onClick={() =>
+                      onChoice(c.id, step.correctId, c.id !== step.correctId ? c.label : undefined)
+                    }
                   >
                     <span className="text-lg font-medium text-ink" lang="vi">
                       {c.label}
@@ -296,7 +310,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
                 <button
                   key={`${tile}-${i}`}
                   type="button"
-                  className="min-w-[3rem] rounded-2xl bg-soft px-4 py-3 font-display text-2xl text-ink ring-1 ring-ink transition hover:bg-paper"
+                  className="answer min-w-[3rem] font-display text-2xl"
                   lang="vi"
                   onClick={() => toggleBuildTile(tile, step.target)}
                 >
@@ -364,3 +378,5 @@ export function AlphabetGroupLessonClient({ group }: Props) {
     </div>
   );
 }
+
+export const AlphabetGroupLessonClient = withReplay(AlphabetGroupLesson);

@@ -27,7 +27,7 @@ export function VocabPackHubClient() {
   const stats = state ? packMasteryStats(state) : null;
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
+    <div className="studio-shell animate-riseIn">
       <LessonHeader backHref="/learn" backLabel="Learn" title="First 100 words" titleVi="Từ vựng" />
       {stats ? (
         <p className="mb-4 text-ink/80">
@@ -59,7 +59,7 @@ export function VocabPackHubClient() {
                 <Link
                   href={`/vocab/pack/${lesson.id}`}
                   className={`flex items-center justify-between gap-3 rounded-2xl px-3 py-3 text-sm ring-1 ${
-                    done ? "bg-coral/10 ring-coral/25" : "bg-soft ring-transparent hover:bg-paper"
+                    done ? "bg-leaf-soft ring-transparent" : "bg-paper ring-rule hover:bg-soft"
                   }`}
                 >
                   {inner}

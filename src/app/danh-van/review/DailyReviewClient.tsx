@@ -60,7 +60,7 @@ export function DailyReviewClient() {
 
   if (!session) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <LessonHeader backHref="/practice" backLabel="Practice" title="Review" titleVi="Ôn tập" />
         <p className="text-ink/75">Loading…</p>
       </div>
@@ -77,7 +77,7 @@ export function DailyReviewClient() {
     const nextDay = nextReviewDay(sources);
     const next = nextUp();
     return (
-      <div className="studio-shell scene-wash animate-riseIn">
+      <div className="studio-shell animate-riseIn">
         <LessonHeader
           backHref="/practice"
           backLabel="Practice"
@@ -117,7 +117,7 @@ export function DailyReviewClient() {
   }
 
   return (
-    <div className="studio-shell scene-wash">
+    <div className="studio-shell">
       <LessonHeader
         backHref="/practice"
         backLabel="Practice"

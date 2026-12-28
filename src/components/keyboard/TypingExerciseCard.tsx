@@ -87,15 +87,24 @@ export function TypingExerciseCard({ exercise, indexLabel, onPassed, continueLab
             if (e.key === "Enter" && !e.nativeEvent.isComposing && !composing.current) check();
           }}
           placeholder="Type here"
-          className="mt-2 min-h-12 w-full rounded-2xl border border-ink bg-paper px-4 py-3 font-hand text-3xl text-ink outline-none ring-coral/40 focus:ring-2"
+          className="mt-2 min-h-12 field font-hand text-3xl"
         />
       </label>
 
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-        <button type="button" className="teacher-btn-secondary min-h-12 w-full sm:flex-1" onClick={() => setShowHow((v) => !v)}>
+        <button
+          type="button"
+          className="teacher-btn-secondary min-h-12 w-full sm:flex-1"
+          onClick={() => setShowHow((v) => !v)}
+        >
           {showHow ? "Hide the keys" : "Show me how"}
         </button>
-        <button type="button" className="teacher-btn-primary min-h-12 w-full whitespace-nowrap sm:flex-1" onClick={check} disabled={ok}>
+        <button
+          type="button"
+          className="teacher-btn-primary min-h-12 w-full whitespace-nowrap sm:flex-1"
+          onClick={check}
+          disabled={ok}
+        >
           Check answer
         </button>
       </div>
@@ -112,12 +121,19 @@ export function TypingExerciseCard({ exercise, indexLabel, onPassed, continueLab
         </p>
       ) : null}
       {rawTelex ? (
-        <Link href="/keyboard?from=/keyboard/telex" className="mt-2 inline-flex min-h-12 items-center text-base font-medium text-coral-ink underline-offset-2 hover:underline">
+        <Link
+          href="/keyboard?from=/keyboard/telex"
+          className="mt-2 inline-flex min-h-12 items-center text-base font-medium text-coral-ink underline-offset-2 hover:underline"
+        >
           Open keyboard setup
         </Link>
       ) : null}
       {ok && continueLabel ? (
-        <button type="button" className="teacher-btn-primary mt-3 min-h-12 w-full" onClick={() => onPassed?.()}>
+        <button
+          type="button"
+          className="teacher-btn-primary mt-3 min-h-12 w-full"
+          onClick={() => onPassed?.()}
+        >
           {continueLabel}
         </button>
       ) : null}

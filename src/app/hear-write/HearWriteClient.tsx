@@ -75,7 +75,7 @@ export function HearWriteClient({
 
   if (!progress) {
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <p className="mt-10 text-ink/75">Loading…</p>
       </div>
     );
@@ -118,13 +118,13 @@ export function HearWriteClient({
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
+    <div className="studio-shell animate-riseIn">
       <LessonHeader backHref="/practice" backLabel="Practice" title="Hear and write" titleVi="Nghe và viết" />
 
       <label className="block">
         <span className="text-sm text-ink/80">Level</span>
         <select
-          className="mt-1 w-full rounded-2xl border border-ink bg-paper px-4 py-2 text-ink"
+          className="mt-1 w-full rounded-2xl border border-rule bg-paper px-4 py-2 text-ink"
           value={level}
           onChange={(e) => setLevel(Number(e.target.value) as typeof level)}
         >
@@ -182,7 +182,7 @@ export function HearWriteClient({
                 if (e.key === "Enter") check();
               }}
               placeholder={heard ? "Type what you heard…" : "Listen first…"}
-              className="mt-2 w-full rounded-2xl border border-ink bg-paper px-4 py-3 font-hand text-3xl text-ink outline-none ring-coral/40 focus:ring-2"
+              className="mt-2 field font-hand text-3xl"
             />
           </label>
 

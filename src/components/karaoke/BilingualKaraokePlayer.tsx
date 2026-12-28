@@ -309,7 +309,7 @@ export function BilingualKaraokePlayer({
               });
             }}
             className={`rounded-2xl px-2 py-2.5 text-sm font-medium ${
-              mode === m.id ? "bg-coral-deep text-paper shadow-soft" : "bg-soft text-ink/75"
+              mode === m.id ? "bg-coral-soft font-semibold text-coral-ink" : "bg-soft text-ink/75"
             }`}
           >
             {m.label}
@@ -376,7 +376,7 @@ export function BilingualKaraokePlayer({
             </button>
             <button
               type="button"
-              className={`circle-btn ${loop ? "bg-coral-deep text-paper" : ""}`}
+              className={`circle-btn ${loop ? "bg-coral-soft font-semibold text-coral-ink" : ""}`}
               onClick={rewindAndRepeatPhrase}
               aria-label="Repeat this phrase with the track"
               title="Repeat phrase"
@@ -432,7 +432,7 @@ export function BilingualKaraokePlayer({
                 key={s}
                 type="button"
                 className={`rounded-xl px-3 py-1.5 text-sm ${
-                  speed === s ? "bg-ink text-paper" : "bg-soft text-ink/75"
+                  speed === s ? "bg-coral-soft font-semibold text-coral-ink" : "bg-soft text-ink/75"
                 }`}
                 onClick={() => setSpeed(s)}
               >
@@ -442,7 +442,7 @@ export function BilingualKaraokePlayer({
             <button
               type="button"
               className={`rounded-xl px-3 py-1.5 text-sm ${
-                loop ? "bg-coral-deep text-paper" : "bg-soft text-ink/75"
+                loop ? "bg-coral-soft font-semibold text-coral-ink" : "bg-soft text-ink/75"
               }`}
               onClick={() => (loop ? setLoop(null) : rewindAndRepeatPhrase())}
             >
@@ -470,7 +470,7 @@ export function BilingualKaraokePlayer({
               <button
                 type="button"
                 className={`rounded-xl px-3 py-1.5 text-sm ${
-                  inIntro ? "bg-coral-deep text-paper" : "bg-soft text-ink/75"
+                  inIntro ? "bg-coral-soft font-semibold text-coral-ink" : "bg-soft text-ink/75"
                 }`}
                 onClick={skipIntro}
               >
@@ -583,7 +583,7 @@ export function BilingualKaraokePlayer({
                 {selected.text}
               </p>
               {wordBadge ? (
-                <p className="mt-2 inline-flex rounded-full bg-coral/15 px-2.5 py-0.5 text-xs font-medium text-coral-ink ring-1 ring-coral/40">
+                <p className="mt-2 inline-flex rounded-full bg-coral-soft px-2.5 py-0.5 text-xs font-medium text-coral-ink ring-1 ring-coral/40">
                   {wordBadge}
                 </p>
               ) : null}

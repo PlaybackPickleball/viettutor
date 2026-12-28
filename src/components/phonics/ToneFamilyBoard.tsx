@@ -88,7 +88,7 @@ export function ToneFamilyBoard({ cards, onHeardAll, onAttempt, onContinueWithou
                 }}
                 className={`flex w-full flex-col items-center rounded-2xl px-2 py-3 transition ${
                   on
-                    ? "bg-coral-deep text-paper shadow-soft"
+                    ? "bg-coral-soft font-semibold text-coral-ink"
                     : done
                       ? "bg-amber/20 text-ink ring-1 ring-coral/30"
                       : "bg-soft text-ink/75"
@@ -104,7 +104,7 @@ export function ToneFamilyBoard({ cards, onHeardAll, onAttempt, onContinueWithou
                       kind={art.kind}
                       alt={art.alt}
                       size="sm"
-                      className={`mt-1 ${on ? "ring-1 ring-paper/30" : ""}`}
+                      className={`mt-1 ${on ? "ring-1 ring-coral/30" : ""}`}
                     />
                   ) : null;
                 })()}
@@ -112,7 +112,7 @@ export function ToneFamilyBoard({ cards, onHeardAll, onAttempt, onContinueWithou
                 {card.meaningEn ? (
                   <span
                     className={`mt-1 line-clamp-2 text-center text-xs leading-tight ${
-                      on ? "text-paper/80" : "text-ink/75"
+                      on ? "text-coral-ink" : "text-ink/75"
                     }`}
                     lang="en"
                   >

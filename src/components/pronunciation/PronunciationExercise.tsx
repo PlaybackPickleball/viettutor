@@ -297,7 +297,7 @@ export function PronunciationExercise({
       ? [
           {
             path: assessment.learnerPath,
-            color: "#2b1d16",
+            color: "#231f20",
             label: "Your voice",
           },
         ]
@@ -334,7 +334,7 @@ export function PronunciationExercise({
             playKey={0}
           />
           {error ? (
-            <p className="rounded-xl bg-coral/10 px-3 py-2 text-sm text-coral-ink" role="alert">
+            <p className="rounded-xl bg-coral-soft px-3 py-2 text-sm text-coral-ink" role="alert">
               {error}
             </p>
           ) : listened ? (
@@ -379,7 +379,7 @@ export function PronunciationExercise({
           <div className="flex flex-col items-center gap-3 py-2">
             <div className="relative flex h-20 w-20 items-center justify-center" aria-live="polite">
               <span
-                className="absolute inset-0 rounded-full bg-coral/25 transition-transform"
+                className="absolute inset-0 rounded-full bg-coral-soft transition-transform"
                 style={{ transform: `scale(${1 + level * 0.55})` }}
               />
               <span className="circle-btn-primary relative h-20 w-20 font-display text-sm">

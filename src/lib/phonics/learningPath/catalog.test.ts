@@ -10,7 +10,6 @@ import {
   DEMO_UNLOCK_ALL_PATH,
   defaultPathProgress,
   isPathLessonUnlocked,
-  starsFromRatio,
   starsText,
   completePathLesson,
   pathMastery,
@@ -54,13 +53,7 @@ describe("Đánh Vần learning path catalog", () => {
 
   it("Foundations pilots cover a → ba → o/bo → bò → review with write steps", () => {
     const pilots = getWorldLessons("w0");
-    expect(pilots.map((l) => l.id)).toEqual([
-      "w0-l01",
-      "w0-l02",
-      "w0-l03",
-      "w0-l04",
-      "w0-l05",
-    ]);
+    expect(pilots.map((l) => l.id)).toEqual(["w0-l01", "w0-l02", "w0-l03", "w0-l04", "w0-l05"]);
     const types = pilots.flatMap((l) => l.exercises.map((e) => e.type));
     expect(types).toContain("hear-sound");
     expect(types).not.toContain("write-trace");
@@ -103,11 +96,11 @@ describe("Đánh Vần learning path catalog", () => {
     expect(after.lessons["w0-l01"]?.stars).toBe(3);
   });
 
-  it("awards stars from performance thresholds", () => {
-    expect(starsFromRatio(0.95, { two: 0.7, three: 0.9 })).toBe(3);
-    expect(starsFromRatio(0.75, { two: 0.7, three: 0.9 })).toBe(2);
-    expect(starsFromRatio(0.4, { two: 0.7, three: 0.9 })).toBe(1);
-    expect(starsFromRatio(0, { two: 0.7, three: 0.9 })).toBe(0);
+  it("keeps the best stars on replay and gives none when nothing was graded", () => {
+    const first = completePathLesson(defaultPathProgress(), "w0-l01", 0, 0, false);
+    expect(first.lessons["w0-l01"]).toMatchObject({ completed: true, stars: 0 });
+    const good = completePathLesson(first, "w0-l01", 9, 10, false);
+    expect(completePathLesson(good, "w0-l01", 1, 10, false).lessons["w0-l01"]?.stars).toBe(3);
   });
 
   it("starsText matches completion and map display", () => {

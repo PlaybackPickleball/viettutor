@@ -50,7 +50,7 @@ export function VocabClient() {
   if (queue) {
     const card = queue[index];
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <LessonHeader
           backHref="/practice"
           backLabel="Practice"
@@ -97,7 +97,7 @@ export function VocabClient() {
   }
 
   return (
-    <div className="studio-shell scene-wash">
+    <div className="studio-shell">
       <LessonHeader backHref="/practice" backLabel="Practice" title="Saved words" titleVi="Từ đã lưu" />
       <div className="flex flex-wrap gap-2">
         {(
@@ -111,7 +111,7 @@ export function VocabClient() {
             type="button"
             aria-pressed={filter === id}
             className={`rounded-2xl px-4 py-2 text-sm font-medium ${
-              filter === id ? "bg-coral-deep text-paper" : "bg-soft text-ink"
+              filter === id ? "bg-coral-soft font-semibold text-coral-ink" : "bg-soft text-ink"
             }`}
             onClick={() => setFilter(id)}
           >

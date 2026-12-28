@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { centerCheckpoint } from "@/components/learn/centerCheckpoint";
 import { ChapterList } from "@/components/learn/ChapterList";
 import { JourneyMap } from "@/components/learn/JourneyMap";
 import { StampEarned } from "@/components/learn/StampEarned";
 import { AppHeader } from "@/components/nav/AppHeader";
+import { LinkRow, RowList } from "@/components/ui/ListRow";
 import { useOnShow } from "@/hooks/useOnShow";
 import { needsHomePathChooser, resolveHomePrimary } from "@/lib/experience/resume";
 import { inboxOverall, loadFamilyInbox } from "@/lib/familyInbox/progress";
@@ -72,7 +72,7 @@ export function LearnPathClient() {
   }
 
   return (
-    <div className="studio-shell scene-wash overflow-x-clip">
+    <div className="studio-shell overflow-x-clip">
       <AppHeader />
 
       {!state ? (
@@ -81,23 +81,12 @@ export function LearnPathClient() {
         </p>
       ) : (
         <>
-          {view === "list" ? (
-            <h1 className="mb-3 font-display text-3xl text-ink">
-              <span className="sr-only">Learn: </span>Your Journey
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="font-display text-2xl text-ink">
+              <span className="sr-only">Learn: </span>Your journey
             </h1>
-          ) : null}
-          <div className="mb-3 flex items-stretch justify-between gap-2">
-            <Link
-              href="/family-inbox"
-              className="flex min-h-12 min-w-0 flex-1 flex-col justify-center rounded-2xl border-2 border-ink bg-amber/30 px-3 leading-tight"
-            >
-              <span className="font-display text-base font-bold text-ink">Family Inbox</span>
-              <span className="text-xs text-ink/85">
-                {state.inbox.completed} of {state.inbox.total} answered
-              </span>
-            </Link>
             <div
-              className="flex rounded-2xl border-2 border-ink bg-paper p-0.5"
+              className="flex rounded-xl border border-rule bg-paper"
               role="group"
               aria-label="Show lessons as"
             >
@@ -106,7 +95,7 @@ export function LearnPathClient() {
                   key={id}
                   type="button"
                   aria-pressed={view === id}
-                  className={`rounded-xl px-4 font-display text-base font-bold ${view === id ? "bg-coral-deep text-paper" : "text-ink"}`}
+                  className={`rounded-xl px-3.5 text-sm font-semibold ${view === id ? "bg-coral-soft text-coral-ink" : "text-ink/75"}`}
                   onClick={() => changeView(id)}
                 >
                   {id === "map" ? "Map" : "List"}
@@ -123,8 +112,18 @@ export function LearnPathClient() {
               fresh={fresh}
             />
           ) : (
-            <ChapterList chapters={state.chapters} resumeStep={state.resumeStep} />
+            <div className="mt-3">
+              <ChapterList chapters={state.chapters} resumeStep={state.resumeStep} />
+            </div>
           )}
+          <RowList className="mt-3">
+            <LinkRow
+              href="/family-inbox"
+              icon="mail"
+              title="Family Inbox"
+              detail={`${state.inbox.completed} of ${state.inbox.total} messages answered`}
+            />
+          </RowList>
           <StampEarned floating />
         </>
       )}

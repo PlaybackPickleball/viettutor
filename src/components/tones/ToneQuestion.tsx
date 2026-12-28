@@ -94,7 +94,7 @@ export function ToneQuestion({ question, dialect, last, onNext }: Props) {
               onKeyDown={(e) => {
                 if (e.key === "Enter" && typed.trim()) checkTyped();
               }}
-              className="w-full rounded-2xl border border-ink bg-paper px-4 py-3 font-hand text-3xl text-ink"
+              className="field font-hand text-3xl"
               placeholder="Type with marks…"
             />
             <ViDiacriticHelper disabled={Boolean(answer)} onInsert={(ch) => setTyped((t) => t + ch)} />
@@ -119,13 +119,8 @@ export function ToneQuestion({ question, dialect, last, onNext }: Props) {
                   key={opt.id}
                   type="button"
                   disabled={Boolean(answer)}
-                  className={`rounded-2xl bg-paper px-4 py-3 text-left ring-1 ${
-                    right
-                      ? "ring-2 ring-coral-deep"
-                      : picked === opt.id
-                        ? "ring-2 ring-ink/40"
-                        : "ring-ink"
-                  }`}
+                  className="answer text-left"
+                  data-answer={right ? "correct" : picked === opt.id && answer ? "wrong" : undefined}
                   aria-label={
                     graphOptions && !answer ? `Graph ${question.options!.indexOf(opt) + 1}` : undefined
                   }

@@ -150,9 +150,11 @@ export function SingAdminClient() {
   const songs = listCatalogSongs();
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
+    <div className="studio-shell animate-riseIn">
       <div className="flex items-start justify-between gap-3">
-        <BrandMark />
+        <div className="top-bar">
+          <BrandMark />
+        </div>
         <Link href="/sing" className="text-sm text-coral-ink underline-offset-2 hover:underline">
           Library
         </Link>

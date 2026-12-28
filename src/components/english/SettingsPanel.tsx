@@ -12,6 +12,10 @@ import {
 } from "@/lib/experience/store";
 import { loadEnglishProgress } from "@/lib/english/progress";
 import { loadSfxEnabled, playAnswerCue, setSfxEnabled, unlockSfx } from "@/lib/sfx";
+import { openGetStartedGuide } from "@/components/GetStartedGuide";
+import { ButtonRow, LinkRow, RowList, SwitchRow } from "@/components/ui/ListRow";
+import { chooseTrack, loadResume, type ViTrack } from "@/lib/experience/resume";
+import { loadComfort, saveComfort, type Comfort } from "@/lib/prefs/comfort";
 import { EnShell, primaryBtn, secondaryBtn } from "./EnShell";
 import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { ENGLISH_COURSE_ENABLED } from "@/lib/experience/englishCourse";
@@ -21,6 +25,8 @@ export function SettingsPanel() {
   const [active, setActive] = useState<ExperienceId | null>(null);
   const [textSize, setSize] = useState<TextSize>("standard");
   const [sfxOn, setSfxOn] = useState(true);
+  const [comfort, setComfort] = useState<Comfort>({ calmMotion: false, simpleArt: false });
+  const [track, setTrack] = useState<ViTrack | null>(null);
 
   useEffect(() => {
     const store = browserStore();
@@ -28,6 +34,8 @@ export function SettingsPanel() {
     setActive(record?.active ?? null);
     setSize(record?.textSize ?? "standard");
     setSfxOn(loadSfxEnabled(store));
+    setComfort(loadComfort(store));
+    setTrack(loadResume(store).chosenTrack ?? null);
   }, []);
 
   function applySize(next: TextSize) {
@@ -43,6 +51,17 @@ export function SettingsPanel() {
     if (enabled) {
       playAnswerCue("correct", { enabled: true });
     }
+  }
+
+  function applyComfort(change: Partial<Comfort>) {
+    const next = { ...comfort, ...change };
+    setComfort(next);
+    saveComfort(browserStore(), next);
+  }
+
+  function applyTrack(next: ViTrack) {
+    chooseTrack(browserStore(), next);
+    setTrack(next);
   }
 
   function switchCourse(id: ExperienceId) {
@@ -61,8 +80,18 @@ export function SettingsPanel() {
 
   if (!ENGLISH_COURSE_ENABLED) {
     return (
-      <div className="studio-shell scene-wash">
-        <LessonHeader backHref="/profile" backLabel="Profile" title="Settings" />
+      <div className="studio-shell">
+        <LessonHeader backHref="/profile" backLabel="your passport" title="Settings" />
+        <Choice
+          legend="Learning path"
+          note="What Home continues. Your progress in the other path is kept."
+          value={track}
+          options={[
+            ["alphabet", "Alphabet first"],
+            ["family_inbox", "Family messages"],
+          ]}
+          onChange={applyTrack}
+        />
         <Choice
           legend="Text size"
           value={textSize}
@@ -72,16 +101,35 @@ export function SettingsPanel() {
           ]}
           onChange={applySize}
         />
-        <Choice
-          legend="Sound effects"
-          note="Short sounds after you check an answer. Lesson audio always plays."
-          value={sfxOn ? "on" : "off"}
-          options={[
-            ["on", "On"],
-            ["off", "Off"],
-          ]}
-          onChange={(value) => applySfx(value === "on")}
-        />
+        <h2 className="mt-5 font-display text-base text-ink">Sound and motion</h2>
+        <RowList className="mt-2">
+          <SwitchRow
+            icon="sound"
+            title="Sound effects"
+            detail="Short sounds after you check an answer. Lesson audio always plays."
+            checked={sfxOn}
+            onChange={applySfx}
+          />
+          <SwitchRow
+            icon="motion"
+            title="Reduced motion"
+            detail="No moving or pulsing parts. Your phone’s own setting is followed too."
+            checked={comfort.calmMotion}
+            onChange={(calmMotion) => applyComfort({ calmMotion })}
+          />
+          <SwitchRow
+            icon="image"
+            title="Simplified artwork"
+            detail="Hides the pictures at the top of each screen and on the map."
+            checked={comfort.simpleArt}
+            onChange={(simpleArt) => applyComfort({ simpleArt })}
+          />
+        </RowList>
+        <h2 className="mt-5 font-display text-base text-ink">Help</h2>
+        <RowList className="mt-2">
+          <LinkRow href="/keyboard?from=/settings" icon="write" title="Set up Vietnamese typing" />
+          <ButtonRow icon="help" title="How ẤMi Viet works" onClick={openGetStartedGuide} />
+        </RowList>
       </div>
     );
   }
@@ -159,13 +207,13 @@ function Choice<T extends string>({
 }: {
   legend: string;
   note?: string;
-  value: T;
+  value: T | null;
   options: [T, string][];
   onChange: (value: T) => void;
 }) {
   return (
-    <fieldset className="mt-4">
-      <legend className="font-display text-xl text-ink">{legend}</legend>
+    <fieldset className="mt-5 first-of-type:mt-0">
+      <legend className="font-display text-base text-ink">{legend}</legend>
       {note ? <p className="mt-1 text-sm text-ink/75">{note}</p> : null}
       <div className="mt-2 grid grid-cols-2 gap-2">
         {options.map(([id, label]) => (
@@ -173,9 +221,8 @@ function Choice<T extends string>({
             key={id}
             type="button"
             aria-pressed={value === id}
-            className={`rounded-2xl px-4 py-3 font-medium ring-1 ${
-              value === id ? "bg-coral-deep text-paper ring-coral-deep" : "bg-paper text-ink ring-ink"
-            }`}
+            className="answer !px-3 text-sm font-semibold"
+            data-answer={value === id ? "picked" : undefined}
             onClick={() => onChange(id)}
           >
             {label}

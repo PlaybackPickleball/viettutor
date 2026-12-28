@@ -197,7 +197,9 @@ export function AlignAdminClient({ songId }: { songId: string }) {
   if (!song) {
     return (
       <div className="studio-shell">
-        <BrandMark />
+        <div className="top-bar">
+          <BrandMark />
+        </div>
         <p className="mt-6 text-sm text-ink/75">
           No karaoke document yet for <code>{songId}</code>. Upload audio, paste verified lyrics, and
           run forced alignment below.
@@ -228,9 +230,11 @@ export function AlignAdminClient({ songId }: { songId: string }) {
   const durationSec = msToSec(song.durationMs);
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
+    <div className="studio-shell animate-riseIn">
       <div className="flex items-start justify-between gap-3">
-        <BrandMark />
+        <div className="top-bar">
+          <BrandMark />
+        </div>
         <Link href="/sing/admin" className="text-sm text-coral-ink underline-offset-2 hover:underline">
           Admin
         </Link>
@@ -356,7 +360,7 @@ export function AlignAdminClient({ songId }: { songId: string }) {
                 <button
                   type="button"
                   className={`w-full rounded-xl px-2 py-1.5 text-left ${
-                    tokenId === t.id ? "bg-coral/15" : "hover:bg-soft"
+                    tokenId === t.id ? "bg-coral-soft" : "hover:bg-soft"
                   }`}
                   onClick={() => {
                     setTokenId(t.id);

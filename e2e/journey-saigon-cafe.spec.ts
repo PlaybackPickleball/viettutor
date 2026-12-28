@@ -61,7 +61,7 @@ test.describe("Saigon café Xin chào pilot", () => {
     await page.getByRole("button", { name: /^chào/i }).click();
     await page.getByRole("button", { name: /^Check$/i }).click();
     await expect(page.getByText(/You can now say hello/i)).toBeVisible();
-    await expect(page.getByText(/Your progress is saved/i).first()).toBeVisible();
+    await expect(page.getByText("3 of 3 stars", { exact: true })).toBeVisible();
 
     await page.goto("/learn/u1-l01");
     await dismissGetStarted(page);

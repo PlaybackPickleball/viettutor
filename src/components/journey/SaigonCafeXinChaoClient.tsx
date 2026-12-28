@@ -4,18 +4,17 @@ import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonResult } from "@/components/lesson/LessonResult";
+import { withReplay } from "@/components/lesson/withReplay";
 import { LessonHeader, minutesLeft } from "@/components/lesson/LessonHeader";
 import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
 import { KeyboardSetupLink } from "@/components/keyboard/KeyboardSetupLink";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
 import { browserStore } from "@/lib/experience/store";
+import { finishLessonScore, markFirstAnswer, startLessonScore, type LessonScore } from "@/lib/learn/stars";
 import { CAFE_STEP_TOTAL, loadResume, touchGuidedActivity } from "@/lib/experience/resume";
 import { forgetTabPage } from "@/lib/nav/memory";
-import {
-  isJourneyLessonComplete,
-  loadJourneyProgress,
-  markJourneyLessonComplete,
-} from "@/lib/journey";
+import { isJourneyLessonComplete, loadJourneyProgress, markJourneyLessonComplete } from "@/lib/journey";
 import {
   SAIGON_CAFE_GREETING,
   SAIGON_CAFE_LESSON_ID,
@@ -31,12 +30,11 @@ type Step = "scene" | "build" | "challenge" | "finish" | "vowel";
 /** The steps that are saved, in order. */
 const SAVED_STEPS: Step[] = ["scene", "build", "challenge"];
 
-/** The /learn/u1-l01 lesson: say hello at a Saigon café. */
-export function SaigonCafeXinChaoClient() {
+function SaigonCafeXinChao({ onReplay }: { onReplay: () => void }) {
   const [step, setStep] = useState<Step>("scene");
   const [ready, setReady] = useState(false);
   const [wasComplete, setWasComplete] = useState(false);
-  const [workerWave, setWorkerWave] = useState(false);
+  const [greeted, setGreeted] = useState(false);
   const [noAudio, setNoAudio] = useState(false);
   const [playOnOpen, setPlayOnOpen] = useState(false);
   const listenRef = useRef<ListenControlsHandle | null>(null);
@@ -47,7 +45,7 @@ export function SaigonCafeXinChaoClient() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const bank = useMemo(() => xinChaoTileBank(7), []);
   const liveId = useId();
-  const gradedRef = useRef(false);
+  const [score, setScore] = useState<LessonScore | null>(null);
 
   usePracticeClock(true);
 
@@ -70,6 +68,7 @@ export function SaigonCafeXinChaoClient() {
       !complete && saved?.lessonId === SAIGON_CAFE_LESSON_ID ? (saved.exerciseIndex ?? 0) : 0;
     const index = SAVED_STEPS[savedIndex] ? savedIndex : 0;
     setStep(SAVED_STEPS[index]!);
+    startLessonScore(SAIGON_CAFE_LESSON_ID, index > 0);
     touchGuidedActivity(browserStore(), SAIGON_CAFE_LESSON_ID, index);
     setReady(true);
     return () => stopSpeaking();
@@ -89,18 +88,18 @@ export function SaigonCafeXinChaoClient() {
   }
 
   function finishMission() {
-    if (!gradedRef.current) {
-      markJourneyLessonComplete(SAIGON_CAFE_LESSON_ID);
-      gradedRef.current = true;
-    }
+    markJourneyLessonComplete(SAIGON_CAFE_LESSON_ID);
+    setScore(finishLessonScore(SAIGON_CAFE_LESSON_ID));
     forgetTabPage(`/learn/${SAIGON_CAFE_LESSON_ID}`);
     go("finish");
   }
 
   function checkBuild() {
-    if (tilesMatchGreeting(buildTiles)) {
+    const ok = tilesMatchGreeting(buildTiles);
+    markFirstAnswer(SAIGON_CAFE_LESSON_ID, "build", ok);
+    if (ok) {
       setFeedback("Nice. Xin chào!");
-      setWorkerWave(true);
+      setGreeted(true);
       window.setTimeout(() => go("challenge"), 700);
       return;
     }
@@ -110,6 +109,7 @@ export function SaigonCafeXinChaoClient() {
   function checkChallenge() {
     const source = showTyped ? typed : challengeTiles.join(" ");
     const grade = gradeXinChaoGreeting(source);
+    markFirstAnswer(SAIGON_CAFE_LESSON_ID, "challenge", grade.ok);
     if (grade.ok) {
       setFeedback(null);
       finishMission();
@@ -120,8 +120,10 @@ export function SaigonCafeXinChaoClient() {
 
   if (!ready) {
     return (
-      <div className="studio-shell scene-wash" role="status">
-        <BrandMark />
+      <div className="studio-shell" role="status">
+        <div className="top-bar">
+          <BrandMark />
+        </div>
         <p className="mt-10 text-ink/75">Opening the café…</p>
       </div>
     );
@@ -133,7 +135,7 @@ export function SaigonCafeXinChaoClient() {
   const setPicked = step === "build" ? setBuildTiles : setChallengeTiles;
 
   return (
-    <div className="studio-shell scene-wash">
+    <div className="studio-shell">
       <LessonHeader
         backHref="/learn"
         backLabel="Learn"
@@ -145,8 +147,7 @@ export function SaigonCafeXinChaoClient() {
 
       {step === "scene" ? (
         <section aria-labelledby={liveId}>
-          <CafeScene waving={false} />
-          <h2 id={liveId} className="mt-5 font-display text-xl text-ink">
+          <h2 id={liveId} className="font-display text-xl text-ink">
             A café worker looks up as you walk in.
           </h2>
           <p className="mt-2 text-ink/80">Learn one greeting to open the conversation.</p>
@@ -158,7 +159,6 @@ export function SaigonCafeXinChaoClient() {
 
       {step === "build" || step === "challenge" ? (
         <section className="space-y-4" aria-live="polite">
-          <CafeScene waving={workerWave && step === "build"} />
           <h2 className="font-display text-xl text-ink">
             {step === "build" ? "Build the greeting you hear" : "Your turn: greet them"}
           </h2>
@@ -199,7 +199,7 @@ export function SaigonCafeXinChaoClient() {
                   if (e.key === "Enter") checkChallenge();
                 }}
                 placeholder="Type with marks…"
-                className="mt-2 w-full rounded-2xl border border-ink bg-paper px-4 py-3 font-hand text-3xl text-ink outline-none ring-coral/40 focus:ring-2"
+                className="field mt-2 font-hand text-3xl"
                 autoFocus
               />
             </div>
@@ -239,10 +239,10 @@ export function SaigonCafeXinChaoClient() {
 
       {step === "finish" ? (
         <section className="space-y-4 animate-riseIn">
-          <CafeScene waving />
-          <h2 className="font-display text-2xl text-ink">You can now say hello in Vietnamese</h2>
-          <ListenControls text={SAIGON_CAFE_GREETING} />
-          <p className="text-sm text-ink/75">Your progress is saved.</p>
+          <LessonResult lessonId={SAIGON_CAFE_LESSON_ID} {...score}>
+            <h2 className="text-center font-display text-xl text-ink">You can now say hello in Vietnamese</h2>
+            <ListenControls className="justify-center" text={SAIGON_CAFE_GREETING} />
+          </LessonResult>
         </section>
       ) : null}
 
@@ -272,7 +272,11 @@ export function SaigonCafeXinChaoClient() {
           <button
             type="button"
             className="teacher-btn-primary w-full"
-            disabled={step === "challenge" && showTyped ? !typed.trim() : picked.length === 0 || (step === "build" && workerWave)}
+            disabled={
+              step === "challenge" && showTyped
+                ? !typed.trim()
+                : picked.length === 0 || (step === "build" && greeted)
+            }
             onClick={step === "build" ? checkBuild : checkChallenge}
           >
             Check
@@ -283,12 +287,20 @@ export function SaigonCafeXinChaoClient() {
           </button>
         ) : (
           <>
-            <Link href={`/learn/${SAIGON_CAFE_NEXT_LESSON_ID}`} className="teacher-btn-primary w-full text-center">
+            <Link
+              href={`/learn/${SAIGON_CAFE_NEXT_LESSON_ID}`}
+              className="teacher-btn-primary w-full text-center"
+            >
               Next: Tôi tên là…
             </Link>
-            <button type="button" className="text-link" onClick={() => setStep("vowel")}>
-              Practice the vowel a
-            </button>
+            <div className="flex justify-center gap-6">
+              <button type="button" className="text-link" onClick={onReplay}>
+                Play again
+              </button>
+              <button type="button" className="text-link" onClick={() => setStep("vowel")}>
+                Practice the vowel a
+              </button>
+            </div>
           </>
         )}
       </LessonAction>
@@ -296,43 +308,8 @@ export function SaigonCafeXinChaoClient() {
   );
 }
 
-function CafeScene({ waving }: { waving?: boolean }) {
-  return (
-    <div
-      className="relative mx-auto flex h-36 max-w-sm items-end justify-center overflow-hidden rounded-2xl bg-gradient-to-b from-[#f3e4d2] via-[#efe0cc] to-[#e8d4bc] ring-1 ring-ink"
-      aria-hidden
-    >
-      <div className="absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#d9b896]/50 to-transparent" />
-      <div className="absolute bottom-0 left-0 right-0 h-6 bg-[#c4a882]/40" />
-      <div
-        className={`relative mb-2 flex flex-col items-center transition-transform duration-500 motion-reduce:transition-none ${
-          waving ? "translate-y-[-2px]" : ""
-        }`}
-      >
-        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#f7ebe0] ring-2 ring-coral/40">
-          <span className="relative block h-3 w-8">
-            <span className="absolute left-0 top-0 h-1.5 w-1.5 rounded-full bg-ink/50" />
-            <span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-ink/50" />
-            <span
-              className={`absolute bottom-0 left-1/2 h-1.5 w-4 -translate-x-1/2 rounded-full bg-coral/80 transition motion-reduce:transition-none ${
-                waving ? "scale-x-110" : "scale-x-75 opacity-70"
-              }`}
-            />
-          </span>
-        </div>
-        <div className="mt-1 h-16 w-20 rounded-t-[2rem] bg-coral/85" />
-        <p
-          className={`absolute -right-2 top-2 rounded-full bg-paper px-2 py-0.5 text-xs text-ink/75 shadow-sm transition motion-reduce:transition-none ${
-            waving ? "opacity-100" : "opacity-0"
-          }`}
-          lang="vi"
-        >
-          Xin chào!
-        </p>
-      </div>
-    </div>
-  );
-}
+/** The /learn/u1-l01 lesson: say hello at a Saigon café. */
+export const SaigonCafeXinChaoClient = withReplay(SaigonCafeXinChao);
 
 function AssembledPhrase({
   tiles,
@@ -357,15 +334,7 @@ function AssembledPhrase({
   );
 }
 
-function TileBank({
-  bank,
-  used,
-  onTap,
-}: {
-  bank: string[];
-  used: string[];
-  onTap: (tile: string) => void;
-}) {
+function TileBank({ bank, used, onTap }: { bank: string[]; used: string[]; onTap: (tile: string) => void }) {
   const remaining = useMemo(() => {
     const left = [...bank];
     for (const u of used) {
@@ -397,7 +366,7 @@ function TileBank({
             key={`${tile}-${i}`}
             type="button"
             disabled={!stillAvailable}
-            className="ami-card px-3 py-4 text-center font-hand text-2xl text-ink transition hover:bg-paper disabled:opacity-35"
+            className="answer px-3 py-4 text-center font-hand text-2xl disabled:opacity-35"
             lang="vi"
             onClick={() => onTap(tile)}
           >

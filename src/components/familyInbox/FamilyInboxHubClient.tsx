@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LessonAction } from "@/components/lesson/LessonAction";
 import { LessonHeader } from "@/components/lesson/LessonHeader";
+import { Icon } from "@/components/ui/Icon";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { listInboxMissions } from "@/lib/familyInbox/missions";
 import {
   inboxOverall,
@@ -23,7 +25,7 @@ export function FamilyInboxHubClient() {
 
   if (!state) {
     return (
-      <div className="studio-shell scene-wash" role="status">
+      <div className="studio-shell" role="status">
         <LessonHeader backHref="/learn" backLabel="Learn" title="Family Inbox" titleVi="Tin nhắn gia đình" />
         <p className="text-ink/75">Loading messages…</p>
       </div>
@@ -36,7 +38,7 @@ export function FamilyInboxHubClient() {
   const missions = listInboxMissions();
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn overflow-x-clip">
+    <div className="studio-shell animate-riseIn overflow-x-clip">
       <LessonHeader backHref="/learn" backLabel="Learn" title="Family Inbox" titleVi="Tin nhắn gia đình" />
       <p className="text-ink/80">
         Read a message from a Vietnamese family, hear it, and write back. The family is made up, and nothing
@@ -45,12 +47,7 @@ export function FamilyInboxHubClient() {
       <p className="mt-3 text-sm text-ink/80">
         {prog.completed} of {prog.total} messages answered · about 2 min each
       </p>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/10">
-        <div
-          className="h-full rounded-full bg-coral transition-all motion-reduce:transition-none"
-          style={{ width: `${prog.pct}%` }}
-        />
-      </div>
+      <ProgressBar value={prog.completed} total={prog.total} className="mt-2" />
 
       {due.length > 0 ? (
         <Link href="/danh-van/review" className="text-link mt-3 self-start">
@@ -58,13 +55,18 @@ export function FamilyInboxHubClient() {
         </Link>
       ) : null}
 
-      <ol className="mt-5 space-y-3">
+      <ol className="mt-5 space-y-2.5">
         {missions.map((m, idx) => {
           const done = Boolean(state.missions[m.id]?.completed);
           const unlocked = idx === 0 || Boolean(state.missions[missions[idx - 1]!.id]?.completed);
           return (
             <li key={m.id} className="ami-card px-4 py-3">
-              <p className="font-display text-lg text-ink">
+              <p className="flex items-center gap-2 font-display text-base text-ink">
+                <Icon
+                  name={done ? "check" : unlocked ? "mail" : "lock"}
+                  size={18}
+                  className={unlocked || done ? "text-leaf" : "text-ink/60"}
+                />
                 {m.order}. {m.titleEn}
               </p>
               <p className="text-xs text-ink/75" lang="vi">
@@ -72,10 +74,7 @@ export function FamilyInboxHubClient() {
               </p>
               <p className="mt-1 text-sm text-ink/75">{m.threadPreviewEn}</p>
               {unlocked || done ? (
-                <Link
-                  href={`/family-inbox/m/${m.id}`}
-                  className="teacher-btn-secondary mt-3 w-full text-center text-sm"
-                >
+                <Link href={`/family-inbox/m/${m.id}`} className="teacher-btn-secondary mt-3 w-full !text-sm">
                   {done ? "Read again" : "Open"}
                 </Link>
               ) : (

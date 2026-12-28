@@ -1,5 +1,6 @@
 "use client";
 
+import { prefersCalmMotion } from "@/lib/prefs/comfort";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -119,7 +120,7 @@ export function KeyboardGuideClient() {
 
   useEffect(() => {
     if (!playing) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = prefersCalmMotion();
     const id = window.setInterval(() => {
       if (atPractice) {
         setPracticeFrame((frame) => {
@@ -172,23 +173,24 @@ export function KeyboardGuideClient() {
 
   if (!ready) {
     return (
-      <div className="studio-shell scene-wash">
-        <BrandMark />
+      <div className="studio-shell">
+        <div className="top-bar">
+          <BrandMark />
+        </div>
         <p className="mt-8 text-base text-ink/75">Opening the typing guide…</p>
       </div>
     );
   }
 
   return (
-    <div className="studio-shell scene-wash pb-[max(2rem,env(safe-area-inset-bottom))] text-base">
-      <div className="flex items-center justify-between gap-3">
-        <BrandMark />
-        <button ref={closeRef} type="button" className="teacher-btn-secondary min-h-12 px-4" onClick={closeGuide}>
+    <div className="studio-shell pb-[max(2rem,env(safe-area-inset-bottom))] text-base">
+      <div className="top-bar justify-between gap-3">
+        <h1 className="font-display text-[1.0625rem] text-ink">Type in Vietnamese</h1>
+        <button ref={closeRef} type="button" className="teacher-btn-secondary !text-sm" onClick={closeGuide}>
           Close
         </button>
       </div>
-      <h1 className="mt-5 font-display text-3xl text-ink">Type in Vietnamese</h1>
-      <p className="mt-2 text-base text-ink/75">
+      <p className="mt-4 text-base text-ink/75">
         Keep your English keyboard and add Vietnamese for lessons and family messages.
       </p>
 
@@ -199,7 +201,7 @@ export function KeyboardGuideClient() {
             type="button"
             aria-pressed={device === item}
             className={`min-h-12 rounded-2xl text-base font-medium ${
-              device === item ? "bg-ink text-paper" : "bg-paper text-ink ring-1 ring-ink"
+              device === item ? "bg-coral-soft font-semibold text-coral-ink" : "bg-paper text-ink ring-1 ring-rule"
             }`}
             onClick={() => choose(item)}
           >
@@ -377,7 +379,7 @@ export function KeyboardGuideClient() {
               }
             }}
             placeholder="Type here"
-            className="mt-2 min-h-12 w-full rounded-2xl border border-ink bg-paper px-4 py-3 text-[22px] text-ink"
+            className="mt-2 min-h-12 w-full rounded-2xl border border-rule bg-paper px-4 py-3 text-[22px] text-ink"
           />
           <ViDiacriticHelper onInsert={(ch) => setWord((value) => value + ch)} />
           <button type="submit" className="teacher-btn-primary mt-3 min-h-12 w-full">
@@ -422,7 +424,7 @@ export function KeyboardGuideClient() {
                     event.preventDefault();
                   }
                 }}
-                className="min-h-12 w-full rounded-2xl border border-ink bg-paper px-4 py-3 text-[22px] text-ink"
+                className="min-h-12 w-full rounded-2xl border border-rule bg-paper px-4 py-3 text-[22px] text-ink"
               />
               <button
                 type="button"

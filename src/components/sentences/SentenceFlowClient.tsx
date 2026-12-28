@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { StampEarned } from "@/components/learn/StampEarned";
 import { LessonAction } from "@/components/lesson/LessonAction";
+import { LessonResult } from "@/components/lesson/LessonResult";
 import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { ListenControls, type ListenControlsHandle } from "@/components/ListenControls";
 import { SpeakCompareAssess } from "@/components/phonics/path/SpeakCompareAssess";
 import { stopSpeaking } from "@/lib/audio";
+import { finishLessonScore, markFirstAnswer, type LessonScore } from "@/lib/learn/stars";
 import { forgetTabPage } from "@/lib/nav/memory";
 import { playAnswerCue } from "@/lib/sfx";
 import {
@@ -51,7 +52,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
     sentence ? buildApplyChoices(sentence) : { choices: [], correctEn: "" },
   );
   const [picked, setPicked] = useState<string | null>(null);
-  const [finished, setFinished] = useState(false);
+  const [score, setScore] = useState<LessonScore | null>(null);
   const listenRef = useRef<ListenControlsHandle | null>(null);
   const page = `/sentences/${lessonId}/${sentenceId}`;
 
@@ -73,7 +74,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
   if (!lesson || !sentence || sentence.lessonId !== lessonId || !unlocked) {
     const missing = !lesson || !sentence || sentence.lessonId !== lessonId;
     return (
-      <div className="studio-shell scene-wash">
+      <div className="studio-shell">
         <LessonHeader
           backHref="/sentences"
           backLabel="Sentences"
@@ -98,7 +99,8 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
     if (stageIndex + 1 >= SENTENCE_STAGES.length) {
       completeEssentialLesson(lessonId);
       forgetTabPage(page);
-      setFinished(true);
+      // Stars belong to the whole lesson, so they wait for its other sentences.
+      setScore(finishLessonScore(lessonId, lesson!.sentenceIds.length));
     } else {
       setStageIndex(stageIndex + 1);
       setSelected(null);
@@ -106,19 +108,27 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
     window.scrollTo({ top: 0 });
   }
 
-  if (finished) {
+  if (score) {
     const next = nextSentenceInLesson(lessonId, sentenceId);
     const nextLesson = listEssentialLessons().find(
       (l) => l.order === lesson.order + 1 && isEssentialLessonUnlocked(l.id),
     );
     return (
-      <div className="studio-shell scene-wash animate-riseIn">
-        <LessonHeader backHref={`/sentences/${lessonId}`} backLabel={lesson.titleEn} title="Sentence done" />
-        <p className="font-display text-2xl text-ink" lang="vi">
-          {sentence.vi}
-        </p>
-        <p className="mt-1 text-ink/80">{sentence.en}</p>
-        <StampEarned />
+      <div className="studio-shell animate-riseIn">
+        <LessonHeader
+          backHref={`/sentences/${lessonId}`}
+          backLabel={lesson.titleEn}
+          title="Sentence done"
+          art={false}
+        />
+        <LessonResult lessonId={lessonId} {...score}>
+          <div className="text-center">
+            <p className="font-display text-2xl text-ink" lang="vi">
+              {sentence.vi}
+            </p>
+            <p className="mt-1 text-ink/80">{sentence.en}</p>
+          </div>
+        </LessonResult>
         <LessonAction>
           <Link
             href={
@@ -138,7 +148,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
   }
 
   return (
-    <div className="studio-shell scene-wash">
+    <div className="studio-shell">
       <LessonHeader
         backHref={`/sentences/${lessonId}`}
         backLabel={lesson.titleEn}
@@ -185,9 +195,8 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
                 type="button"
                 lang="vi"
                 aria-pressed={selected === i}
-                className={`rounded-2xl px-4 py-2 text-lg ${
-                  selected === i ? "bg-coral-deep text-paper" : "bg-paper text-ink ring-1 ring-ink"
-                }`}
+                className="answer py-2 text-lg"
+                data-answer={selected === i ? "picked" : undefined}
                 onClick={() => setSelected(i)}
               >
                 {w.surface}
@@ -211,7 +220,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
           {words.map((w, i) => (
             <li
               key={`${w.surface}-${i}`}
-              className="flex items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-2 ring-1 ring-ink"
+              className="flex items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-2 ring-1 ring-rule"
             >
               <span className="text-xl text-ink" lang="vi">
                 {w.surface}
@@ -238,12 +247,12 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
             <button
               key={c}
               type="button"
-              className={`rounded-2xl bg-paper px-4 py-3 text-left text-ink ring-1 ${
-                picked === c ? (correct ? "ring-2 ring-coral-deep" : "ring-2 ring-ink/40") : "ring-ink"
-              }`}
+              className="answer text-left"
+              data-answer={picked !== c ? undefined : correct ? "correct" : "wrong"}
               disabled={correct}
               onClick={() => {
                 setPicked(c);
+                markFirstAnswer(lessonId, sentenceId, c === applyChoices.correctEn);
                 playAnswerCue(c === applyChoices.correctEn ? "correct" : "retry");
               }}
             >

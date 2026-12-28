@@ -1,8 +1,10 @@
 "use client";
 
+import { prefersCalmMotion } from "@/lib/prefs/comfort";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Icon } from "@/components/ui/Icon";
 import { BackLink } from "@/components/nav/BackLink";
 import { formatKaraokeTime, KaraokePlayer } from "@/components/KaraokePlayer";
 import { BilingualKaraokeStage } from "@/components/karaoke/BilingualKaraokeStage";
@@ -185,7 +187,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
   useEffect(() => {
     if (!activeLine?.id) return;
     const el = document.getElementById(`mk-line-${activeLine.id}`);
-    el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    el?.scrollIntoView({ block: "nearest", behavior: prefersCalmMotion() ? "auto" : "smooth" });
   }, [activeLine?.id]);
 
   function persistLines(next: MyKaraokeLine[]) {
@@ -475,7 +477,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
   }, [mode, syncIndex, t, lines]);
 
   if (!song) {
-    return <div className="studio-shell scene-wash px-4 py-10 text-sm text-ink/75">Loading…</div>;
+    return <div className="studio-shell px-4 py-10 text-sm text-ink/75">Loading…</div>;
   }
 
   const nextLine = lines[syncIndex] ?? null;
@@ -507,24 +509,27 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
   }
 
   return (
-    <div className="studio-shell scene-wash animate-riseIn">
-      <BackLink href="/sing/my" label="My songs" />
-      <input
-        className="mt-1 min-h-11 w-full bg-transparent font-display text-3xl text-ink outline-none"
-        lang="vi"
-        aria-label="Song title"
-        value={song.title}
-        onFocus={() => {
-          typingRef.current = true;
-        }}
-        onBlur={(e) => {
-          typingRef.current = false;
-          const next = updateMyKaraokeTitle(songId, e.target.value);
-          if (next) setSong(next);
-        }}
-        onChange={(e) => setSong({ ...song, title: e.target.value })}
-      />
-      <p className="mt-1 text-sm text-ink/75">
+    <div className="studio-shell animate-riseIn">
+      <h1 className="sr-only">{song.title}</h1>
+      <div className="top-bar gap-2">
+        <BackLink href="/sing/my" label="My songs" />
+        <input
+          className="min-h-11 w-full rounded-xl bg-transparent px-1 font-display text-[1.0625rem] text-ink"
+          lang="vi"
+          aria-label="Song title"
+          value={song.title}
+          onFocus={() => {
+            typingRef.current = true;
+          }}
+          onBlur={(e) => {
+            typingRef.current = false;
+            const next = updateMyKaraokeTitle(songId, e.target.value);
+            if (next) setSong(next);
+          }}
+          onChange={(e) => setSong({ ...song, title: e.target.value })}
+        />
+      </div>
+      <p className="mt-3 text-sm text-ink/75">
         Only on this device.{song.hasTiming ? "" : " The words don’t follow the music yet."}
       </p>
 
@@ -552,7 +557,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
         <button
           type="button"
           className={`flex-1 rounded-2xl px-3 py-2.5 text-sm font-medium ${
-            mode === "sync" ? "bg-coral-deep text-white" : "bg-soft text-ink"
+            mode === "sync" ? "bg-coral-soft font-semibold text-coral-ink" : "bg-soft text-ink"
           }`}
           onClick={() => setMode("sync")}
         >
@@ -561,7 +566,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
         <button
           type="button"
           className={`flex-1 rounded-2xl px-3 py-2.5 text-sm font-medium ${
-            mode === "sing" ? "bg-coral-deep text-white" : "bg-soft text-ink"
+            mode === "sing" ? "bg-coral-soft font-semibold text-coral-ink" : "bg-soft text-ink"
           }`}
           onClick={() => setMode("sing")}
         >
@@ -593,10 +598,11 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
       <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="button"
-          className="teacher-btn-primary flex-1"
+          className={`${mode === "sync" ? "teacher-btn-secondary" : "teacher-btn-primary"} flex-1`}
           disabled={!playbackUrl}
           onClick={() => setPlaying((p) => !p)}
         >
+          {playing ? null : <Icon name="play" size={18} />}
           {playing ? "Pause" : "Play"}
         </button>
         <button
@@ -636,7 +642,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
         value={Math.min(t, song.durationSec || 0)}
         disabled={!playbackUrl}
         onChange={(e) => seek(Number(e.target.value))}
-        className="mt-3 w-full accent-[var(--coral)]"
+        className="mt-3 w-full accent-coral"
         aria-label="Song position"
       />
       <p className="mt-1 text-xs text-ink/75">
@@ -674,7 +680,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
             Play the song and tap Next line each time a new line starts.
           </p>
           {nextLine ? (
-            <p className="mt-3 rounded-2xl bg-coral/10 px-3 py-3 text-base text-ink" lang="vi">
+            <p className="mt-3 rounded-2xl bg-coral-soft px-3 py-3 text-base text-ink" lang="vi">
               Next line: <strong>{nextLine.textVi}</strong>
             </p>
           ) : (
@@ -890,7 +896,7 @@ export function MyKaraokePlayerClient({ songId }: { songId: string }) {
                   id={`mk-line-${line.id}`}
                   className={`rounded-2xl px-3 py-3 transition ${
                     isActive
-                      ? "bg-coral/15 ring-1 ring-coral/35"
+                      ? "bg-coral-soft ring-1 ring-coral/35"
                       : isNext
                         ? "bg-soft ring-1 ring-coral/20"
                         : "bg-soft/60"

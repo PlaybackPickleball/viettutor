@@ -94,7 +94,7 @@ export function WordLessonPanel({ token, line, songId, onSavedVocab, onClose }: 
             {token.text}
           </p>
           {studied ? (
-            <p className="mt-2 inline-flex rounded-full bg-coral/15 px-2.5 py-0.5 text-xs font-medium text-coral-ink ring-1 ring-coral/40">
+            <p className="mt-2 inline-flex rounded-full bg-coral-soft px-2.5 py-0.5 text-xs font-medium text-coral-ink ring-1 ring-coral/40">
               {pathStatus && pathStatus.level !== "unseen" ? pathStatus.labelEn : "Saved · in review"}
             </p>
           ) : null}

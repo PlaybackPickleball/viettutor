@@ -13,7 +13,7 @@ export async function expectPhoneLayout(page: Page) {
 
     if (document.documentElement.scrollWidth > window.innerWidth) out.push("scrolls sideways");
 
-    const nav = document.querySelector('nav[aria-label="Primary"]')!;
+    const nav = document.querySelector('nav[aria-label="Primary"]');
     const controls = [...document.querySelectorAll("a, button, select, summary, input")].filter(shown);
     for (const el of controls) {
       const box = (el.closest("label") ?? el).getBoundingClientRect();
@@ -25,11 +25,12 @@ export async function expectPhoneLayout(page: Page) {
     window.scrollTo(0, document.documentElement.scrollHeight);
     await new Promise((resolve) => setTimeout(resolve, 100));
     const action = document.querySelector("[data-lesson-action]");
-    const covered = nav.getBoundingClientRect().top;
+    // Lessons and players have no tab bar, so there only the screen edge counts.
+    const covered = nav?.getBoundingClientRect().top ?? window.innerHeight;
     if (action && action.getBoundingClientRect().bottom > covered + 1)
       out.push("lesson action is under the tab bar");
     for (const el of controls) {
-      if (nav.contains(el) || action?.contains(el)) continue;
+      if (nav?.contains(el) || action?.contains(el)) continue;
       // Rows inside a scrolling panel are reachable when the panel itself clears the tab bar.
       const panel = el.closest(".overflow-y-auto");
       const box = (panel ?? el).getBoundingClientRect();

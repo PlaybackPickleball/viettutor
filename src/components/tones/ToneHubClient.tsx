@@ -97,7 +97,7 @@ export function ToneHubClient() {
         </header>
 
         <section className="ami-card mb-4 overflow-hidden px-0 py-0">
-          <div className="border-b border-rule/px-4 py-3">
+          <div className="border-b border-[#e8d9c8]/px-4 py-3">
             <p className="quiet-label">
               Fundamentals · {fundIdx + 1} / {TONE_FUNDAMENTALS.length}
             </p>
