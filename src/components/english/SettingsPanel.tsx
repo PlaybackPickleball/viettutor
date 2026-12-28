@@ -174,7 +174,7 @@ function Choice<T extends string>({
             type="button"
             aria-pressed={value === id}
             className={`rounded-2xl px-4 py-3 font-medium ring-1 ${
-              value === id ? "bg-coral-deep text-paper ring-coral-deep" : "bg-paper text-ink ring-[#e8d9c8]"
+              value === id ? "bg-coral-deep text-paper ring-coral-deep" : "bg-paper text-ink ring-ink"
             }`}
             onClick={() => onChange(id)}
           >

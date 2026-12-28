@@ -411,7 +411,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
           <label className="text-xs font-medium text-ink/75">
             From
             <select
-              className="mt-1 w-full rounded-2xl border border-[#e0d0bc] bg-soft/80 px-3 py-3 text-base text-ink"
+              className="mt-1 w-full rounded-2xl border border-ink bg-soft/80 px-3 py-3 text-base text-ink"
               value={source}
               onChange={(event) => changeSource(event.target.value as TranslateLang)}
               aria-label="Source language"
@@ -431,7 +431,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
           <label className="text-xs font-medium text-ink/75">
             To
             <select
-              className="mt-1 w-full rounded-2xl border border-[#e0d0bc] bg-soft/80 px-3 py-3 text-base text-ink"
+              className="mt-1 w-full rounded-2xl border border-ink bg-soft/80 px-3 py-3 text-base text-ink"
               value={target}
               onChange={(event) => changeTarget(event.target.value as TranslateLang)}
               aria-label="Target language"
@@ -446,7 +446,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
           <label className="mt-3 block text-xs font-medium text-ink/75">
             Who are you speaking to?
             <select
-              className="mt-1 w-full rounded-2xl border border-[#e0d0bc] bg-soft/80 px-3 py-3 text-base text-ink"
+              className="mt-1 w-full rounded-2xl border border-ink bg-soft/80 px-3 py-3 text-base text-ink"
               value={addressee}
               onChange={(event) => changeAddressee(event.target.value as TranslateContext)}
               aria-label="Who are you speaking to?"
@@ -474,7 +474,7 @@ export function QuickTranslateClient({ autofocus = true }: { autofocus?: boolean
           rows={4}
           lang={source === "vi" ? "vi" : "en"}
           placeholder={source === "vi" ? "Gõ hoặc dán tiếng Việt…" : "Type or paste English…"}
-          className="mt-3 w-full resize-none rounded-2xl border border-[#e0d0bc] bg-soft/80 px-3 py-3 text-base text-ink outline-none ring-coral/30 placeholder:text-ink/70 focus:ring-2"
+          className="mt-3 w-full resize-none rounded-2xl border border-ink bg-soft/80 px-3 py-3 text-base text-ink outline-none ring-coral/30 placeholder:text-ink/70 focus:ring-2"
           onChange={(event) => {
             setText(event.target.value);
             setError(null);

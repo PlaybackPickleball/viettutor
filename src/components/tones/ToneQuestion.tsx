@@ -94,7 +94,7 @@ export function ToneQuestion({ question, dialect, last, onNext }: Props) {
               onKeyDown={(e) => {
                 if (e.key === "Enter" && typed.trim()) checkTyped();
               }}
-              className="w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 font-hand text-3xl text-ink"
+              className="w-full rounded-2xl border border-ink bg-paper px-4 py-3 font-hand text-3xl text-ink"
               placeholder="Type with marks…"
             />
             <ViDiacriticHelper disabled={Boolean(answer)} onInsert={(ch) => setTyped((t) => t + ch)} />
@@ -124,7 +124,7 @@ export function ToneQuestion({ question, dialect, last, onNext }: Props) {
                       ? "ring-2 ring-coral-deep"
                       : picked === opt.id
                         ? "ring-2 ring-ink/40"
-                        : "ring-[#e8d9c8]"
+                        : "ring-ink"
                   }`}
                   aria-label={
                     graphOptions && !answer ? `Graph ${question.options!.indexOf(opt) + 1}` : undefined

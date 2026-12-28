@@ -62,7 +62,7 @@ export function PronunciationExercise({
   const card = getToneCard(toneId);
   const display = written ?? card?.written ?? toneId;
   const sayText = utterance ?? card?.utterance ?? display;
-  const accent = card?.accentStroke ?? "#e07a4a";
+  const accent = card?.accentStroke ?? "#ea5a48";
 
   const [screen, setScreen] = useState<CoachScreen>("listen");
   const [listened, setListened] = useState(false);
@@ -297,7 +297,7 @@ export function PronunciationExercise({
       ? [
           {
             path: assessment.learnerPath,
-            color: "#3d2e24",
+            color: "#2b1d16",
             label: "Your voice",
           },
         ]

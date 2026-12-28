@@ -124,7 +124,7 @@ export function HearWriteClient({
       <label className="block">
         <span className="text-sm text-ink/80">Level</span>
         <select
-          className="mt-1 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-2 text-ink"
+          className="mt-1 w-full rounded-2xl border border-ink bg-paper px-4 py-2 text-ink"
           value={level}
           onChange={(e) => setLevel(Number(e.target.value) as typeof level)}
         >
@@ -182,7 +182,7 @@ export function HearWriteClient({
                 if (e.key === "Enter") check();
               }}
               placeholder={heard ? "Type what you heard…" : "Listen first…"}
-              className="mt-2 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 font-hand text-3xl text-ink outline-none ring-coral/40 focus:ring-2"
+              className="mt-2 w-full rounded-2xl border border-ink bg-paper px-4 py-3 font-hand text-3xl text-ink outline-none ring-coral/40 focus:ring-2"
             />
           </label>
 
@@ -196,7 +196,7 @@ export function HearWriteClient({
           </button>
 
           {showPad ? (
-            <div className="border-t border-[#e8d9c8] pt-4">
+            <div className="border-t border-rule pt-4">
               <p className="text-xs text-ink/75">
                 Practice the shape here if you like. Check reads your typed answer.
               </p>

@@ -437,7 +437,7 @@ export function ToneCourseClient() {
                       ? "ring-2 ring-coral-deep"
                       : graphPick === c.id
                         ? "ring-2 ring-ink/40"
-                        : "ring-[#e8d9c8]"
+                        : "ring-ink"
                   }`}
                   onClick={() => {
                     setGraphPick(c.id);

@@ -199,7 +199,7 @@ export function SaigonCafeXinChaoClient() {
                   if (e.key === "Enter") checkChallenge();
                 }}
                 placeholder="Type with marks…"
-                className="mt-2 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 font-hand text-3xl text-ink outline-none ring-coral/40 focus:ring-2"
+                className="mt-2 w-full rounded-2xl border border-ink bg-paper px-4 py-3 font-hand text-3xl text-ink outline-none ring-coral/40 focus:ring-2"
                 autoFocus
               />
             </div>
@@ -299,7 +299,7 @@ export function SaigonCafeXinChaoClient() {
 function CafeScene({ waving }: { waving?: boolean }) {
   return (
     <div
-      className="relative mx-auto flex h-36 max-w-sm items-end justify-center overflow-hidden rounded-2xl bg-gradient-to-b from-[#f3e4d2] via-[#efe0cc] to-[#e8d4bc] ring-1 ring-[#e0d0bc]"
+      className="relative mx-auto flex h-36 max-w-sm items-end justify-center overflow-hidden rounded-2xl bg-gradient-to-b from-[#f3e4d2] via-[#efe0cc] to-[#e8d4bc] ring-1 ring-ink"
       aria-hidden
     >
       <div className="absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#d9b896]/50 to-transparent" />

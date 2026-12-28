@@ -59,19 +59,16 @@ export function DashboardClient() {
 
   return (
     <div className="studio-shell scene-wash overflow-x-clip">
-      <div className="relative -mx-5 -mt-6 px-5 pt-6">
+      <AppHeader title="Home" titleVi="Trang chủ" />
+      <div className="relative -mt-2 h-44 overflow-hidden rounded-3xl border-2 border-ink">
         <Image
-          src="/home/home-hero-pagoda.jpg"
+          src="/journey/map.webp"
           alt=""
           fill
           priority
-          className="pointer-events-none object-cover object-[center_30%] opacity-[0.35]"
+          className="object-cover object-[50%_13%]"
           sizes="(max-width: 512px) 100vw, 512px"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#f8f1e7]/50 via-[#f8f1e7]/75 to-[#f8f1e7]" />
-        <div className="relative z-[1]">
-          <AppHeader title="Home" titleVi="Trang chủ" />
-        </div>
       </div>
 
       {failed ? (
@@ -90,7 +87,7 @@ export function DashboardClient() {
       ) : null}
 
       {home && choosing ? (
-        <section className="ami-card px-4 py-5" aria-labelledby="path-chooser">
+        <section className="ami-card relative z-10 mx-2 -mt-6 px-4 py-5" aria-labelledby="path-chooser">
           <h2 className="font-display text-2xl text-ink" id="path-chooser">
             Where would you like to start?
           </h2>
@@ -120,7 +117,7 @@ export function DashboardClient() {
 
       {home && !choosing ? (
         <>
-          <section className="ami-card px-4 py-5" aria-labelledby="continue-heading">
+          <section className="ami-card relative z-10 mx-2 -mt-6 px-4 py-5" aria-labelledby="continue-heading">
             {home.primary.finishedNote ? (
               <p className="mb-2 text-sm text-ink/80">{home.primary.finishedNote}</p>
             ) : null}
@@ -133,7 +130,11 @@ export function DashboardClient() {
                 ? `Step ${home.primary.stepNumber ?? 1} of ${home.primary.stepTotal} · about ${home.primary.minutesLeft} min left`
                 : `About ${home.primary.minutesLeft} min`}
             </p>
-            <Link href={home.primary.href} className="teacher-btn-primary mt-4 w-full text-center" data-home-primary="">
+            <Link
+              href={home.primary.href}
+              className="teacher-btn-primary mt-4 w-full text-center"
+              data-home-primary=""
+            >
               {home.primary.ctaKind === "resume" ? "Continue" : "Start"}
             </Link>
             <button type="button" className="text-link mt-1 w-full" onClick={() => setChanging(true)}>
@@ -169,7 +170,10 @@ export function DashboardClient() {
 
 function Shortcut({ href, title, titleVi }: { href: string; title: string; titleVi: string }) {
   return (
-    <Link href={href} className="flex min-h-11 flex-col justify-center rounded-2xl bg-soft px-4 py-3">
+    <Link
+      href={href}
+      className="flex min-h-11 flex-col justify-center rounded-2xl border-2 border-ink bg-paper px-4 py-3"
+    >
       <span className="font-medium text-ink">{title}</span>
       <span className="text-sm text-ink/75" lang="vi">
         {titleVi}

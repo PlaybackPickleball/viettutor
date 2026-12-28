@@ -256,7 +256,7 @@ export function FamilyInboxMissionClient({ mission }: Props) {
                 key={p.id}
                 type="button"
                 className={`rounded-2xl px-4 py-3 font-display text-xl ring-1 ${
-                  partsSeen.includes(p.id) ? "bg-coral/15 ring-coral/40" : "bg-soft ring-[#e8d9c8]"
+                  partsSeen.includes(p.id) ? "bg-coral/15 ring-coral/40" : "bg-soft ring-ink"
                 }`}
                 lang="vi"
                 onClick={() =>
@@ -333,7 +333,7 @@ export function FamilyInboxMissionClient({ mission }: Props) {
               <button
                 key={`${tile}-${i}`}
                 type="button"
-                className="rounded-2xl bg-soft px-4 py-2 text-base text-ink ring-1 ring-[#e8d9c8]"
+                className="rounded-2xl bg-soft px-4 py-2 text-base text-ink ring-1 ring-ink"
                 lang="vi"
                 disabled={sent}
                 onClick={() => setTiles((t) => [...t, tile])}
@@ -372,7 +372,7 @@ export function FamilyInboxMissionClient({ mission }: Props) {
               <KeyboardSetupLink />
             </div>
             <input
-              className="mt-3 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-3 py-3 text-ink"
+              className="mt-3 w-full rounded-2xl border border-ink bg-paper px-3 py-3 text-ink"
               lang="vi"
               value={typed}
               disabled={sent}

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Be_Vietnam_Pro, Fraunces, Mali } from "next/font/google";
+import { Baloo_2, Be_Vietnam_Pro, Mali } from "next/font/google";
 import { BottomNav } from "@/components/BottomNav";
 import { GetStartedGuide } from "@/components/GetStartedGuide";
 import { NavMemory } from "@/components/nav/NavMemory";
@@ -7,16 +7,16 @@ import { KeyboardGuideReturnFocus } from "@/components/keyboard/KeyboardGuideRet
 import { TextSizeBoot } from "@/components/english/TextSizeBoot";
 import "./globals.css";
 
-const display = Fraunces({
+const display = Baloo_2({
   variable: "--font-display",
-  subsets: ["latin", "latin-ext"],
-  weight: ["500", "600", "700"],
+  subsets: ["latin", "latin-ext", "vietnamese"],
+  weight: ["700", "800"],
 });
 
 const sans = Be_Vietnam_Pro({
   variable: "--font-sans",
   subsets: ["latin", "latin-ext", "vietnamese"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
 });
 
 /** Single-storey handwritten “a” (child-learning style) for Write studio */

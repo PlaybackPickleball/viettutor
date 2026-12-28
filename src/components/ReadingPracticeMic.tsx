@@ -168,7 +168,7 @@ export function ReadingPracticeMic({ expectedText, lessonId }: Props) {
       {status ? <p className="mt-2 text-sm text-ink/75">{status}</p> : null}
       {blobUrl ? <audio className="mt-3 w-full" controls src={blobUrl} /> : null}
       {assessment ? (
-        <div className="mt-3 rounded-xl border border-[#e0d0bc] bg-soft/80 px-3 py-3 text-sm text-ink/75">
+        <div className="mt-3 rounded-xl border border-ink bg-soft/80 px-3 py-3 text-sm text-ink/75">
           <p className="quiet-label mb-1">
             {assessment.scoringAvailable ? "Assessment" : "Scoring unavailable"}
             {assessment.experimentalLabel ? ` · ${assessment.experimentalLabel}` : ""}

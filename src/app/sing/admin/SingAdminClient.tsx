@@ -193,7 +193,7 @@ export function SingAdminClient() {
         <h2 className="font-display text-xl text-ink">Catalog rights</h2>
         <ul className="mt-3 space-y-3">
           {songs.map((s) => (
-            <li key={s.id} className="border-b border-[#e8d9c8] pb-3 last:border-0">
+            <li key={s.id} className="border-b border-rule pb-3 last:border-0">
               <p className="font-medium text-ink" lang="vi">
                 {s.title}
               </p>

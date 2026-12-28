@@ -144,7 +144,7 @@ export function NameSoundPracticeClient({ groupId }: { groupId: string }) {
             </label>
             <input
               id="name-sound-type"
-              className="mt-2 w-full rounded-xl border border-[#e8d9c8] bg-paper px-3 py-3 text-lg"
+              className="mt-2 w-full rounded-xl border border-ink bg-paper px-3 py-3 text-lg"
               lang="vi"
               value={typed}
               onChange={(event) => setTyped(event.target.value)}

@@ -17,10 +17,12 @@ import { TONE_CARDS } from "@/lib/tones";
 import { listPackLessons } from "@/lib/vocabulary";
 import {
   chapterCheckpoints,
+  chapterPages,
   loadAdventureMap,
   mapPositions,
   markCurrent,
   nextCheckpoint,
+  PAGE_SIZE,
   progressText,
   type ChapterId,
 } from "./adventureMap";
@@ -170,6 +172,22 @@ describe("adventure map", () => {
     path(getWorldLessons("w0").map((l) => l.id));
     expect(point("w1-l01").state).toBe("available");
     expect(point("w1-l12").state).toBe("locked");
+  });
+
+  it("splits long chapters into pages the path can hold, losing nothing", () => {
+    for (const chapter of loadAdventureMap()) {
+      const pages = chapterPages(chapter);
+      expect(pages.every((p) => p.checkpoints.length > 0 && p.checkpoints.length <= PAGE_SIZE)).toBe(true);
+      expect(pages.flatMap((p) => p.checkpoints)).toEqual(chapterCheckpoints(chapter));
+    }
+  });
+
+  it("shows stars only where a finished lesson saved them", () => {
+    path(["w0-l01"]);
+    saveAlphabet({ g1: { completed: true, stepIndex: 0 } });
+    expect(point("w0-l01").stars).toBe(1);
+    expect(point("w0-l02").stars).toBeNull();
+    expect(point("g1")).toMatchObject({ state: "completed", stars: null });
   });
 
   it("needs every lyric line, not an opened song", () => {

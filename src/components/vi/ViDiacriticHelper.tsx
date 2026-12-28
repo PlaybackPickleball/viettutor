@@ -55,7 +55,7 @@ function Key({
       type="button"
       disabled={disabled}
       lang="vi"
-      className="min-h-12 min-w-12 rounded-lg bg-paper px-2 py-1 font-hand text-lg text-ink ring-1 ring-[#e8d9c8] transition hover:bg-coral/10 disabled:opacity-40"
+      className="min-h-12 min-w-12 rounded-lg bg-paper px-2 py-1 font-hand text-lg text-ink ring-1 ring-ink transition hover:bg-coral/10 disabled:opacity-40"
       onClick={() => onInsert(ch)}
     >
       {ch}

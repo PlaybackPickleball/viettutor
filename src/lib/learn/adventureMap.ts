@@ -58,6 +58,8 @@ export type Checkpoint = {
   href: string | null;
   state: CheckpointState;
   lockedReason: string | null;
+  /** Saved result out of three. Null when unfinished or when this kind of lesson keeps no stars. */
+  stars: number | null;
 };
 
 export type MapSection = {
@@ -75,6 +77,8 @@ export type Chapter = {
   placeEn: string;
   placeVi: string;
   subjectEn: string;
+  /** Short subject for the map label. */
+  tagEn: string;
   blurbEn: string;
   /** Extra practice for this chapter that is not a checkpoint. */
   more: { href: string; label: string } | null;
@@ -98,9 +102,10 @@ type Draft = {
   cleared?: boolean;
   lockedReason?: string;
   comingSoon?: boolean;
+  stars?: number;
 };
 type DraftSection = { id: string; titleEn?: string; items: Draft[] };
-type ChapterInfo = Pick<Chapter, "id" | "placeEn" | "placeVi" | "subjectEn" | "blurbEn" | "more">;
+type ChapterInfo = Pick<Chapter, "id" | "placeEn" | "placeVi" | "subjectEn" | "tagEn" | "blurbEn" | "more">;
 
 function assemble(info: ChapterInfo, order: number, drafts: DraftSection[]): Chapter {
   let number = 0;
@@ -112,6 +117,7 @@ function assemble(info: ChapterInfo, order: number, drafts: DraftSection[]): Cha
         kind: d.kind ?? "lesson",
         titleEn: d.titleEn,
         detail: d.detail ?? null,
+        stars: d.done ? (d.stars ?? null) : null,
       } as const;
       if (d.comingSoon) {
         return { ...base, number: null, minutes: 0, href: null, state: "coming_soon", lockedReason: null };
@@ -228,6 +234,7 @@ function danhVanSections(): DraftSection[] {
         minutes: l.durationMin,
         href: `/danh-van/path/${l.id}`,
         done: isPathLessonComplete(state, l.id),
+        stars: state.lessons[l.id]?.stars,
         open: isPathLessonUnlocked(state, l.id),
       })),
   }));
@@ -329,9 +336,10 @@ function karaokeSections(): DraftSection[] {
 const CHAPTERS: (ChapterInfo & { build: () => DraftSection[] })[] = [
   {
     id: "home",
-    placeEn: "Vietnamese Home",
+    placeEn: "At Home",
     placeVi: "Nhà Việt",
     subjectEn: "Alphabet",
+    tagEn: "Alphabet",
     blurbEn: "29 letters, with each letter’s name and its reading sound.",
     more: { href: "/alphabet", label: "Letter chart and quick check" },
     build: alphabetSections,
@@ -341,6 +349,7 @@ const CHAPTERS: (ChapterInfo & { build: () => DraftSection[] })[] = [
     placeEn: "Lotus Garden",
     placeVi: "Vườn sen",
     subjectEn: "Six tones and marks",
+    tagEn: "Tones",
     blurbEn: "Six tones that change a word’s meaning, and the marks that show them.",
     more: { href: "/dau-thanh?chapter=practice", label: "Extra tone practice" },
     build: toneSections,
@@ -350,6 +359,7 @@ const CHAPTERS: (ChapterInfo & { build: () => DraftSection[] })[] = [
     placeEn: "Local Market",
     placeVi: "Chợ quê",
     subjectEn: "Đánh Vần and word building",
+    tagEn: "Đánh Vần",
     blurbEn: "Join sounds to read whole words: bờ + a = ba.",
     more: { href: "/danh-van", label: "Badges and spelling practice" },
     build: danhVanSections,
@@ -359,24 +369,27 @@ const CHAPTERS: (ChapterInfo & { build: () => DraftSection[] })[] = [
     placeEn: "Vietnamese Café",
     placeVi: "Quán cà phê",
     subjectEn: "Words and everyday sentences",
+    tagEn: "Words",
     blurbEn: "Your first 100 words with pictures, then useful sentences.",
     more: { href: "/vocab/pack/review", label: "Review these words" },
     build: cafeSections,
   },
   {
     id: "saigon",
-    placeEn: "Streets of Saigon",
+    placeEn: "Around Saigon",
     placeVi: "Phố Sài Gòn",
     subjectEn: "Real-life conversations",
+    tagEn: "Conversations",
     blurbEn: "Say hello, give your name, order a coffee, and ask a question.",
     more: null,
     build: saigonSections,
   },
   {
     id: "karaoke",
-    placeEn: "Karaoke Lounge",
+    placeEn: "Karaoke Night",
     placeVi: "Phòng karaoke",
     subjectEn: "Listening, reading and singing",
+    tagEn: "Songs",
     blurbEn: "Learn a song line by line, then sing it.",
     more: { href: "/sing", label: "All songs" },
     build: karaokeSections,
@@ -389,6 +402,21 @@ export function loadAdventureMap(): Chapter[] {
 
 export function chapterCheckpoints(chapter: Chapter): Checkpoint[] {
   return chapter.sections.flatMap((s) => s.checkpoints);
+}
+
+/** How many checkpoints the drawn path holds. */
+export const PAGE_SIZE = 8;
+
+/** One screenful of the path. */
+export type MapPage = { sectionTitle: string | null; checkpoints: Checkpoint[] };
+
+export function chapterPages(chapter: Chapter): MapPage[] {
+  return chapter.sections.flatMap((section) =>
+    Array.from({ length: Math.ceil(section.checkpoints.length / PAGE_SIZE) }, (_, i) => ({
+      sectionTitle: section.titleEn,
+      checkpoints: section.checkpoints.slice(i * PAGE_SIZE, (i + 1) * PAGE_SIZE),
+    })),
+  );
 }
 
 export type MapPosition = { chapter: Chapter; section: MapSection; checkpoint: Checkpoint };

@@ -46,7 +46,7 @@ export function AlphabetChartClient() {
         Each letter has a name and a reading sound. Tap a letter to hear its name.
       </p>
 
-      <div className="overflow-hidden rounded-2xl ring-1 ring-[#e8d9c8]">
+      <div className="overflow-hidden rounded-2xl ring-1 ring-ink">
         <div className="grid grid-cols-[3.25rem_1fr_1fr] gap-2 bg-soft px-3 py-2 text-xs font-medium uppercase tracking-wide text-ink/75">
           <span>Letter</span>
           <span>Letter name</span>

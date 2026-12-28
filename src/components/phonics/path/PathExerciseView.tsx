@@ -250,7 +250,7 @@ export function PathExerciseView({ exercise, onResult, onContinue }: Props) {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) checkTypedRecall();
               }}
               placeholder={heard ? "Type with marks…" : "Listen first…"}
-              className="w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 font-hand text-3xl text-ink outline-none ring-coral/40 focus:ring-2"
+              className="w-full rounded-2xl border border-ink bg-paper px-4 py-3 font-hand text-3xl text-ink outline-none ring-coral/40 focus:ring-2"
             />
             <ViDiacriticHelper
               disabled={!heard || solved}

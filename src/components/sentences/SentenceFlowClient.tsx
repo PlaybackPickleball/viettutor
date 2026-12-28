@@ -186,7 +186,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
                 lang="vi"
                 aria-pressed={selected === i}
                 className={`rounded-2xl px-4 py-2 text-lg ${
-                  selected === i ? "bg-coral-deep text-paper" : "bg-paper text-ink ring-1 ring-[#e8d9c8]"
+                  selected === i ? "bg-coral-deep text-paper" : "bg-paper text-ink ring-1 ring-ink"
                 }`}
                 onClick={() => setSelected(i)}
               >
@@ -211,7 +211,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
           {words.map((w, i) => (
             <li
               key={`${w.surface}-${i}`}
-              className="flex items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-2 ring-1 ring-[#e8d9c8]"
+              className="flex items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-2 ring-1 ring-ink"
             >
               <span className="text-xl text-ink" lang="vi">
                 {w.surface}
@@ -239,7 +239,7 @@ export function SentenceFlowClient({ lessonId, sentenceId }: Props) {
               key={c}
               type="button"
               className={`rounded-2xl bg-paper px-4 py-3 text-left text-ink ring-1 ${
-                picked === c ? (correct ? "ring-2 ring-coral-deep" : "ring-2 ring-ink/40") : "ring-[#e8d9c8]"
+                picked === c ? (correct ? "ring-2 ring-coral-deep" : "ring-2 ring-ink/40") : "ring-ink"
               }`}
               disabled={correct}
               onClick={() => {

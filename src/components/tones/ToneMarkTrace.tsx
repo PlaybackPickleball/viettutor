@@ -44,7 +44,7 @@ export function ToneMarkTrace({ strokePath, guideEn, markLabel }: Props) {
     const ctx = canvasRef.current?.getContext("2d");
     if (!ctx) return;
     const { x, y } = pos(e);
-    ctx.strokeStyle = "#b04d2a";
+    ctx.strokeStyle = "#cf3b30";
     ctx.lineWidth = 4;
     ctx.lineCap = "round";
     ctx.beginPath();
@@ -76,7 +76,7 @@ export function ToneMarkTrace({ strokePath, guideEn, markLabel }: Props) {
         </div>
       ) : (
         <>
-          <div className="relative overflow-hidden rounded-2xl border border-[#e8d9c8] bg-paper">
+          <div className="relative overflow-hidden rounded-2xl border border-ink bg-paper">
             <svg
               viewBox="0 0 100 100"
               className="pointer-events-none absolute inset-0 h-full w-full opacity-40"

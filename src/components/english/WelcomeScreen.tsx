@@ -138,7 +138,7 @@ export function WelcomeScreen({ onSelect }: { onSelect?: (id: ExperienceId) => v
             className="mt-1 flex min-h-12 items-center gap-3 rounded-2xl px-2 text-left text-ink"
           >
             <span
-              className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-soft ring-1 ring-[#e8d9c8]"
+              className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-soft ring-1 ring-ink"
               aria-hidden
             >
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none">

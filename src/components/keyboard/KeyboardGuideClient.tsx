@@ -199,7 +199,7 @@ export function KeyboardGuideClient() {
             type="button"
             aria-pressed={device === item}
             className={`min-h-12 rounded-2xl text-base font-medium ${
-              device === item ? "bg-ink text-paper" : "bg-paper text-ink ring-1 ring-[#e8d9c8]"
+              device === item ? "bg-ink text-paper" : "bg-paper text-ink ring-1 ring-ink"
             }`}
             onClick={() => choose(item)}
           >
@@ -377,7 +377,7 @@ export function KeyboardGuideClient() {
               }
             }}
             placeholder="Type here"
-            className="mt-2 min-h-12 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 text-[22px] text-ink"
+            className="mt-2 min-h-12 w-full rounded-2xl border border-ink bg-paper px-4 py-3 text-[22px] text-ink"
           />
           <ViDiacriticHelper onInsert={(ch) => setWord((value) => value + ch)} />
           <button type="submit" className="teacher-btn-primary mt-3 min-h-12 w-full">
@@ -422,7 +422,7 @@ export function KeyboardGuideClient() {
                     event.preventDefault();
                   }
                 }}
-                className="min-h-12 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 text-[22px] text-ink"
+                className="min-h-12 w-full rounded-2xl border border-ink bg-paper px-4 py-3 text-[22px] text-ink"
               />
               <button
                 type="button"

@@ -296,7 +296,7 @@ export function AlphabetGroupLessonClient({ group }: Props) {
                 <button
                   key={`${tile}-${i}`}
                   type="button"
-                  className="min-w-[3rem] rounded-2xl bg-soft px-4 py-3 font-display text-2xl text-ink ring-1 ring-[#e8d9c8] transition hover:bg-paper"
+                  className="min-w-[3rem] rounded-2xl bg-soft px-4 py-3 font-display text-2xl text-ink ring-1 ring-ink transition hover:bg-paper"
                   lang="vi"
                   onClick={() => toggleBuildTile(tile, step.target)}
                 >

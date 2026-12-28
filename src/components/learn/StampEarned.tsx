@@ -30,7 +30,7 @@ export function StampEarned({ floating = false }: { floating?: boolean }) {
     <section
       role="status"
       data-stamp-earned=""
-      className="relative overflow-hidden rounded-[1.75rem] border border-coral/40 bg-paper px-5 py-5 text-center shadow-soft"
+      className="relative overflow-hidden rounded-[1.75rem] border-2 border-ink bg-paper px-5 py-5 text-center shadow-soft"
     >
       <span className="pointer-events-none absolute inset-0 motion-reduce:hidden" aria-hidden>
         {PETALS.map((p) => (
@@ -51,13 +51,13 @@ export function StampEarned({ floating = false }: { floating?: boolean }) {
           />
         ))}
       </div>
-      <p className="mt-3 font-display text-xl text-ink">
+      <p className="mt-3 font-display text-xl font-bold text-ink">
         {earned.length === 1 ? `${earned[0]!.placeEn} stamp collected` : `${earned.length} stamps collected`}
       </p>
       <p className="mt-1 text-sm text-ink/80">
         {earned.length === 1
           ? `You finished all ${earned[0]!.total} lessons here. The stamp is in your passport.`
-          : `You finished every lesson in ${earned.map((c) => c.placeEn).join(", ")}.`}
+          : `You finished every lesson in these chapters: ${earned.map((c) => c.placeEn).join(", ")}.`}
       </p>
       {floating ? (
         <button type="button" className="teacher-btn-secondary mt-3 w-full" onClick={() => setEarned([])}>

@@ -20,7 +20,7 @@ export function HandwritingPracticeClient() {
       <label className="block">
         <span className="quiet-label">Letter</span>
         <select
-          className="mt-2 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 text-ink"
+          className="mt-2 w-full rounded-2xl border border-ink bg-paper px-4 py-3 text-ink"
           value={letter?.id}
           onChange={(e) => setLetterId(e.target.value)}
         >

@@ -109,7 +109,7 @@ export function PracticeHubClient() {
               {group.titleVi}
             </span>
           </h2>
-          <ul className="mt-2 divide-y divide-[#e8d9c8] rounded-2xl bg-paper ring-1 ring-[#e8d9c8]">
+          <ul className="mt-2 divide-y divide-rule rounded-2xl bg-paper ring-1 ring-ink">
             {group.drills.map((drill) => (
               <Row key={drill.title} {...drill} />
             ))}
@@ -120,7 +120,7 @@ export function PracticeHubClient() {
       {state && state.recommendations.length > 0 ? (
         <section className="mt-6">
           <h2 className="font-display text-lg text-ink">Today’s recommendations</h2>
-          <ul className="mt-2 divide-y divide-[#e8d9c8] rounded-2xl bg-paper ring-1 ring-[#e8d9c8]">
+          <ul className="mt-2 divide-y divide-rule rounded-2xl bg-paper ring-1 ring-ink">
             {state.recommendations.map((r) => (
               <Row key={r.id} href={r.href} title={r.titleEn} blurb={r.detailEn} />
             ))}

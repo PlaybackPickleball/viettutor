@@ -194,7 +194,7 @@ export function VocabQuizClient({ lessonId }: Props) {
             </div>
             <input
               id={inputId}
-              className="mt-2 w-full rounded-2xl border border-[#e8d9c8] bg-paper px-4 py-3 text-lg text-ink"
+              className="mt-2 w-full rounded-2xl border border-ink bg-paper px-4 py-3 text-lg text-ink"
               lang="vi"
               autoCapitalize="off"
               autoCorrect="off"
@@ -224,7 +224,7 @@ export function VocabQuizClient({ lessonId }: Props) {
                     ? "ring-2 ring-coral-deep"
                     : answer?.picked === c
                       ? "ring-2 ring-ink/40"
-                      : "ring-[#e8d9c8]"
+                      : "ring-ink"
                 }`}
                 lang="vi"
                 disabled={Boolean(answer)}

@@ -308,7 +308,7 @@ export function ReadClient() {
           })}
         </div>
 
-        <div className="mt-5 border-t border-[#e8d9c8] pt-4">
+        <div className="mt-5 border-t border-rule pt-4">
           <p className="quiet-label">English subtitle</p>
           {sentenceTranslation ? (
             <p className="mt-2 text-xl leading-relaxed text-ink/75">{sentenceTranslation}</p>

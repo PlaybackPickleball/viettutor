@@ -91,7 +91,7 @@ export const ListenControls = forwardRef<ListenControlsHandle, Props>(
         <button
           type="button"
           className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-paper text-coral-ink shadow-sm ring-1 disabled:opacity-50 ${
-            failed ? "ring-2 ring-coral-deep" : "ring-[#e8d9c8]"
+            failed ? "ring-2 ring-coral-deep" : "ring-ink"
           } ${className ?? ""}`}
           disabled={playing !== null}
           aria-label={failed ? `Audio didn’t play. Retry ${text}` : `Play ${text}`}

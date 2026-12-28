@@ -124,7 +124,7 @@ export function DanhVanHomeClient() {
       ) : null}
 
       <details className="mt-8 group">
-        <summary className="cursor-pointer list-none rounded-2xl bg-soft/80 px-4 py-3 text-sm text-ink/75 ring-1 ring-[#e8d9c8] marker:content-none [&::-webkit-details-marker]:hidden">
+        <summary className="cursor-pointer list-none rounded-2xl bg-soft/80 px-4 py-3 text-sm text-ink/75 ring-1 ring-ink marker:content-none [&::-webkit-details-marker]:hidden">
           <span className="flex items-center justify-between gap-2">
             <span>
               <span className="font-medium text-ink">See all lessons</span>

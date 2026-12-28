@@ -84,7 +84,7 @@ function ProfileBody({ state }: { state: ProfileState }) {
         />
       </section>
 
-      <ul className="mt-4 divide-y divide-[#e8d9c8] rounded-2xl bg-paper ring-1 ring-[#e8d9c8]">
+      <ul className="mt-4 divide-y divide-rule rounded-2xl bg-paper ring-1 ring-ink">
         <Row href="/settings" title="Settings" detail="Text size and sound effects" />
         <li>
           <Link
@@ -111,7 +111,7 @@ function ProfileBody({ state }: { state: ProfileState }) {
         <h2 className="font-display text-xl text-ink" id="progress-heading">
           What you’ve learned
         </h2>
-        <ul className="mt-2 divide-y divide-[#e8d9c8] rounded-2xl bg-paper ring-1 ring-[#e8d9c8]">
+        <ul className="mt-2 divide-y divide-rule rounded-2xl bg-paper ring-1 ring-ink">
           {state.chapters
             .filter((c) => c.id !== "karaoke")
             .map((c) => (
@@ -181,7 +181,7 @@ function ProfileBody({ state }: { state: ProfileState }) {
 function Passport({ chapters, stamps }: Pick<ProfileState, "chapters" | "stamps">) {
   const count = chapters.filter((c) => c.done || stamps[c.id]).length;
   return (
-    <details className="group mt-6 rounded-[1.75rem] border border-[#e8d9c8] bg-paper px-4">
+    <details className="group mt-6 rounded-[1.75rem] border border-ink bg-paper px-4">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 [&::-webkit-details-marker]:hidden">
         <span>
           <span className="font-display text-xl text-ink">Journey passport</span>
@@ -193,7 +193,7 @@ function Passport({ chapters, stamps }: Pick<ProfileState, "chapters" | "stamps"
           ▾
         </span>
       </summary>
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-5 border-t border-dashed border-[#e0d0bc] py-5">
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-5 border-t border-dashed border-rule py-5">
         {chapters.map((c) => {
           const date = stamps[c.id];
           const earned = c.done || Boolean(date);

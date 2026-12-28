@@ -74,7 +74,7 @@ export function QwertyDemo({ telex, result }: Props) {
               <span
                 key={key}
                 className={`flex h-10 min-w-0 flex-1 items-center justify-center rounded-md text-sm ${
-                  active === key ? "bg-coral-deep text-paper" : "bg-paper text-ink ring-1 ring-[#e8d9c8]"
+                  active === key ? "bg-coral-deep text-paper" : "bg-paper text-ink ring-1 ring-ink"
                 }`}
               >
                 {key}
@@ -85,7 +85,7 @@ export function QwertyDemo({ telex, result }: Props) {
         <div className="flex justify-center">
           <span
             className={`flex h-9 w-40 items-center justify-center rounded-md text-xs ${
-              active === "space" ? "bg-coral-deep text-paper" : "bg-paper text-ink ring-1 ring-[#e8d9c8]"
+              active === "space" ? "bg-coral-deep text-paper" : "bg-paper text-ink ring-1 ring-ink"
             }`}
           >
             space

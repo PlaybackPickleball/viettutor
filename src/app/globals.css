@@ -3,20 +3,20 @@
 @tailwind utilities;
 
 :root {
-  --ink: #3d2e24;
-  --jade: #c45c38;
-  --leaf: #d9784f;
-  --mist: #f3e6d8;
-  --paper: #fffaf3;
-  --amber: #e08a45;
-  --soft: #f7efe4;
-  --cream: #f6efe6;
-  --coral: #e07a4a;
-  --lotus: #c45c38;
-  --background: #f3e8dc;
-  --foreground: #3d2e24;
+  --ink: #2b1d16;
+  --jade: #c8402f;
+  --leaf: #3f8f4a;
+  --mist: #f6e7c8;
+  --paper: #fffaea;
+  --amber: #f6ab27;
+  --soft: #fbeed2;
+  --cream: #fdf3dc;
+  --coral: #ea5a48;
+  --lotus: #ee8f9e;
+  --background: #fdf0d3;
+  --foreground: #2b1d16;
   /* Tab bar height without the safe area. */
-  --tab-bar: 4rem;
+  --tab-bar: 4.125rem;
 }
 
 html,
@@ -26,33 +26,19 @@ body {
 
 body {
   color: var(--foreground);
-  background:
-    radial-gradient(900px 520px at 12% -8%, rgba(224, 122, 74, 0.22), transparent 55%),
-    radial-gradient(700px 480px at 100% 8%, rgba(180, 140, 90, 0.18), transparent 50%),
-    radial-gradient(800px 600px at 50% 110%, rgba(120, 150, 130, 0.14), transparent 55%),
-    linear-gradient(180deg, #f8f1e7 0%, #efe4d6 48%, #e8dccb 100%);
-  background-attachment: fixed;
+  background: var(--background);
   font-family: var(--font-sans), sans-serif;
 }
 
-/* Soft “watercolor landscape” wash behind studio shells */
+/* Printed-comic dots behind the studio screens, fading out from the bottom. */
 .scene-wash::before {
   content: "";
   pointer-events: none;
   position: fixed;
-  inset: auto 0 0 0;
-  height: 42vh;
-  background:
-    radial-gradient(ellipse 80% 60% at 20% 80%, rgba(90, 140, 120, 0.18), transparent 70%),
-    radial-gradient(ellipse 70% 50% at 78% 70%, rgba(70, 110, 140, 0.12), transparent 65%),
-    linear-gradient(0deg, rgba(120, 150, 130, 0.08), transparent);
+  inset: 40vh 0 0 0;
+  background: radial-gradient(rgba(234, 90, 72, 0.2) 1.6px, transparent 1.8px) 0 0 / 14px 14px;
+  mask-image: linear-gradient(0deg, #000, transparent);
   z-index: -1;
-}
-
-/* Chapter paintings fade into the page. */
-.journey-art {
-  mix-blend-mode: multiply;
-  mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
 }
 
 @layer utilities {
@@ -77,7 +63,7 @@ body {
     margin-inline: -1.25rem;
     margin-bottom: -1.25rem;
     padding-inline: 1.25rem;
-    background: linear-gradient(180deg, transparent, #f3e8dc 1rem);
+    background: linear-gradient(180deg, transparent, var(--background) 1rem);
   }
 
   /* A standalone text link with a full-size tap area. */
@@ -86,28 +72,28 @@ body {
   }
 
   .ami-card {
-    @apply rounded-[1.75rem] border border-[#e8d9c8] bg-paper/95 shadow-soft;
+    @apply rounded-3xl border-2 border-ink bg-paper shadow-soft;
   }
 
   .teacher-btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-base font-medium transition;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-5 py-3 font-display text-lg font-bold leading-tight transition;
   }
 
   .teacher-btn-primary {
-    @apply teacher-btn bg-coral-deep text-paper shadow-soft hover:bg-coral-ink active:scale-[0.98];
+    @apply teacher-btn border-2 border-ink bg-coral-deep text-paper shadow-soft hover:bg-coral-ink active:translate-y-[3px] active:shadow-none;
   }
 
   /* Audio is a tool inside a step, so it stays quieter than the step's main action. */
   .listen-btn {
-    @apply teacher-btn bg-coral/15 px-5 py-2.5 font-semibold text-coral-ink ring-1 ring-coral/40 hover:bg-coral/25;
+    @apply teacher-btn border-2 border-ink bg-amber/30 px-5 py-2.5 text-ink hover:bg-amber/45;
   }
 
   .teacher-btn-secondary {
-    @apply teacher-btn border border-[#e0d0bc] bg-paper/80 text-ink hover:bg-soft active:scale-[0.98];
+    @apply teacher-btn border-2 border-ink bg-paper text-ink hover:bg-soft active:translate-y-px;
   }
 
   .teacher-btn-amber {
-    @apply teacher-btn bg-coral-deep text-paper shadow-soft hover:bg-coral-ink active:scale-[0.98];
+    @apply teacher-btn border-2 border-ink bg-coral-deep text-paper shadow-soft hover:bg-coral-ink active:translate-y-[3px] active:shadow-none;
   }
 
   .teacher-btn-primary:disabled,
@@ -121,11 +107,11 @@ body {
   }
 
   .circle-btn {
-    @apply flex h-14 w-14 items-center justify-center rounded-full border border-[#e0d0bc] bg-paper text-ink shadow-soft transition active:scale-95;
+    @apply flex h-14 w-14 items-center justify-center rounded-full border-2 border-ink bg-paper text-ink shadow-soft transition active:scale-95;
   }
 
   .circle-btn-primary {
-    @apply flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-coral-deep text-paper shadow-soft transition active:scale-95;
+    @apply flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full border-2 border-ink bg-coral-deep text-paper shadow-soft transition active:scale-95;
   }
 }
 

@@ -378,7 +378,7 @@ export function AlignAdminClient({ songId }: { songId: string }) {
         </ul>
 
         {selected ? (
-          <div className="mt-4 space-y-2 border-t border-[#e8d9c8] pt-3">
+          <div className="mt-4 space-y-2 border-t border-rule pt-3">
             <p className="font-display text-xl text-ink" lang="vi">
               {selected.text}
             </p>

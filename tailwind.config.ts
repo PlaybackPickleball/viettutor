@@ -10,27 +10,29 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: "#3d2e24",
-        jade: "#c45c38",
-        mist: "#f3e6d8",
-        paper: "#fffaf3",
-        amber: "#e08a45",
-        leaf: "#d9784f",
-        soft: "#f7efe4",
-        cream: "#f6efe6",
-        coral: "#e07a4a",
+        ink: "#2b1d16",
+        // Quiet divider inside an outlined panel.
+        rule: "#dcc9ad",
+        jade: "#c8402f",
+        mist: "#f6e7c8",
+        paper: "#fffaea",
+        amber: "#f6ab27",
+        leaf: "#3f8f4a",
+        soft: "#fbeed2",
+        cream: "#fdf3dc",
+        coral: "#ea5a48",
         // Coral is too light for text. Fill for buttons with light labels, ink for coral text.
-        "coral-deep": "#b04d2a",
-        "coral-ink": "#a24220",
-        lotus: "#c45c38",
+        "coral-deep": "#cf3b30",
+        "coral-ink": "#b02d24",
+        lotus: "#ee8f9e",
       },
       fontFamily: {
-        display: ["var(--font-display)", "serif"],
+        display: ["var(--font-display)", "sans-serif"],
         sans: ["var(--font-sans)", "sans-serif"],
         hand: ["var(--font-hand)", "cursive"],
       },
       boxShadow: {
-        soft: "0 16px 36px -20px rgba(61, 46, 36, 0.35)",
+        soft: "0 3px 0 0 #2b1d16",
       },
       keyframes: {
         breathe: {

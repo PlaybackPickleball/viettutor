@@ -441,7 +441,7 @@ export function SingPlayerClient({
                   );
                 })}
               </div>
-              <div className="mt-4 border-t border-[#e8d9c8] pt-3">
+              <div className="mt-4 border-t border-rule pt-3">
                 <p className="quiet-label">English</p>
                 <p className="mt-1 text-lg text-ink/75">
                   {displayLine.translationEn || "Add an English line in the timing editor."}
@@ -480,7 +480,7 @@ export function SingPlayerClient({
                 ))}
               </div>
               {selected ? (
-                <div className="mt-4 border-t border-[#e8d9c8] pt-3">
+                <div className="mt-4 border-t border-rule pt-3">
                   <p className="font-display text-3xl text-ink" lang="vi">
                     {selected.text}
                   </p>
@@ -665,7 +665,7 @@ export function SingPlayerClient({
           ) : (
             <ul className="mt-3 space-y-3">
               {songVocab.map((v) => (
-                <li key={v.expression} className="border-b border-[#e8d9c8] pb-3 last:border-0">
+                <li key={v.expression} className="border-b border-rule pb-3 last:border-0">
                   <p className="font-display text-2xl text-ink" lang="vi">
                     {v.expression}
                   </p>
