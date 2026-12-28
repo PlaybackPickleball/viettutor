@@ -25,7 +25,7 @@ const PLACES: Record<ChapterId, readonly [number, number]> = {
   home: [104, 208],
   lotus: [96, 404],
   market: [416, 524],
-  cafe: [96, 646],
+  cafe: [106, 646],
   saigon: [102, 898],
   karaoke: [410, 900],
 };
@@ -211,7 +211,10 @@ function Place({
   return (
     <button
       type="button"
-      className="absolute z-[5] flex min-h-11 w-[36%] scroll-mb-60 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center"
+      className={`absolute z-[5] flex min-h-11 scroll-mb-60 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center ${
+        // The longest name. Only this place has room beside it for a wider label.
+        chapter.id === "cafe" ? "w-[40%]" : "w-[36%]"
+      }`}
       style={at(PLACES[chapter.id])}
       aria-pressed={selected}
       data-chapter={chapter.id}
