@@ -54,6 +54,6 @@ That background task lasts only as long as the host keeps the function running. 
 
 ## Translation and recap
 
-Captions come from the Realtime session. Show translation uses the course dictionary when the line matches; otherwise it asks the same session for a silent text answer, only while translation is on. The recap is one more silent answer from the same session. Both count toward that session’s cost. Corrections and the goal result appear only when they quote the learner’s captions.
+Captions come from the Realtime session. Show translation uses the course dictionary when the line matches; otherwise it asks the same session for a silent text answer, only while translation is on. The recap is one more silent answer from the same session, returned through a required tool call that points at numbered transcript lines. Both count toward that session’s cost. The provider often reports no input tokens for these silent answers, so the ledger counts at least 300 per translation and 2,000 per recap. Corrections and the goal result appear only when they quote the learner’s captions.
 
 Recap audio uses the course recording when one exists, otherwise the device’s built-in voice.

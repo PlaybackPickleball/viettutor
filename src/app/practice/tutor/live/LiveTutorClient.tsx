@@ -17,19 +17,30 @@ import {
   reduceConversation,
   upsertCaption,
   visibleCaptions,
+  type Command,
   type Conversation,
   type RtEvent,
 } from "@/lib/liveTutor/conversation";
 import { forgetTabPage } from "@/lib/nav/memory";
 import { clock, minutesLabel } from "@/lib/liveTutor/protocol";
 import { knownTranslation, TutorCall, TutorCallError } from "@/lib/liveTutor/realtime";
-import { buildRecap, parseRecapJson, recapRequest, type Recap } from "@/lib/liveTutor/recap";
-import { prefersCalmMotion } from "@/lib/prefs/comfort";
+import {
+  buildRecap,
+  parseRecapJson,
+  RECAP_TOOL,
+  recapInput,
+  recapRequest,
+  recapSuggestion,
+  recapTurns,
+  type Recap,
+} from "@/lib/liveTutor/recap";
 
 type Phase = "ready" | "connecting" | "live" | "wrapping" | "error";
 
 /** Seconds held back before the deadline so the tutor can write the recap. */
-const RECAP_WINDOW = 6;
+const RECAP_WINDOW = 8;
+/** Translations asked for at once, so a long backlog does not flood the session. */
+const TRANSLATE_AT_ONCE = 3;
 
 export function LiveTutorClient() {
   const router = useRouter();
@@ -56,6 +67,10 @@ export function LiveTutorClient() {
   const active = useRef<SessionSetup | null>(null);
   const pushAt = useRef(0);
   const translating = useRef(new Set<string>());
+  const inFlight = useRef(0);
+  /** The tutor turn the controls refer to, kept while replies to those controls play. */
+  const subject = useRef<string | null>(null);
+  const modeling = useRef(false);
   const captionsRef = useRef<HTMLOListElement>(null);
 
   usePracticeClock(phase === "live");
@@ -114,18 +129,18 @@ export function LiveTutorClient() {
       if (endedBy !== "dropped" && spoke) {
         c.interrupt(convo.current.responding, convo.current.playing);
         // Captions can trail speech by a moment.
-        if (convo.current.captions.some((x) => x.who === "learner" && !x.done)) {
-          await new Promise((resolve) => setTimeout(resolve, 600));
+        const trailing = () => convo.current.captions.some((x) => x.who === "learner" && !x.done);
+        for (let waited = 0; waited < 800 && trailing(); waited += 100) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
         }
-        const lines = visibleCaptions(convo.current)
-          .slice(-30)
-          .map((x) => `${x.who === "tutor" ? "Tutor" : "Learner"}: ${x.text.slice(0, 300)}`)
-          .join("\n");
-        const left = c.seconds * 1000 - (Date.now() - startedAt.current) - 300;
-        const wait = Math.min(RECAP_WINDOW * 1000, left);
-        if (wait > 1500) {
-          const raw = await c.aside("recap", recapRequest(scenarioById(s.scenario)!.goal), lines, wait);
-          suggestion = raw ? parseRecapJson(raw) : null;
+        const turns = recapTurns(convo.current.captions);
+        const until = Math.min(Date.now() + RECAP_WINDOW * 1000, startedAt.current + c.seconds * 1000 - 300);
+        const input = recapInput(turns);
+        for (let attempt = 0; attempt < 2 && !suggestion; attempt += 1) {
+          const wait = until - Date.now();
+          if (wait <= (attempt ? 2_500 : 1_500)) break;
+          const raw = await c.aside("recap", recapRequest(s), input, wait, RECAP_TOOL);
+          suggestion = recapSuggestion(raw ? parseRecapJson(raw) : null, turns);
         }
       }
       if (call.current !== c) return;
@@ -160,9 +175,17 @@ export function LiveTutorClient() {
   const onEvent = useCallback(
     (e: RtEvent) => {
       const before = convo.current;
-      const next = reduceConversation(before, e);
+      let next = reduceConversation(before, e);
+      if (modeling.current && e.type === "response.output_audio_transcript.delta") {
+        const id = String(e.item_id ?? "");
+        if (!before.captions.some((x) => x.id === id)) {
+          next = { ...next, captions: upsertCaption(next.captions, id, "tutor", { modeled: true }) };
+        }
+      }
       if (next !== before) update(next);
       if (e.type === "input_audio_buffer.speech_started") {
+        subject.current = null;
+        modeling.current = false;
         setHinted(false);
         setNote(null);
       }
@@ -172,6 +195,7 @@ export function LiveTutorClient() {
       }
       if (e.type === "response.done") {
         const r = e.response as { status?: string; metadata?: unknown };
+        if (!r?.metadata) modeling.current = false;
         if (r?.status === "failed" && !r.metadata) setNote("The tutor missed that reply. Please say it again.");
       }
     },
@@ -182,24 +206,37 @@ export function LiveTutorClient() {
   useEffect(() => {
     const c = call.current;
     if (!english || !c || phase !== "live") return;
-    for (const cap of talk.captions) {
+    // Newest first, so the line on screen is translated before older ones.
+    for (const cap of [...talk.captions].reverse()) {
       if (cap.who !== "tutor" || !cap.done || !cap.text || cap.en !== undefined) continue;
       if (translating.current.has(cap.id)) continue;
-      translating.current.add(cap.id);
       const put = (en: string) =>
         update({ ...convo.current, captions: upsertCaption(convo.current.captions, cap.id, "tutor", { en }) });
       const known = knownTranslation(cap.text);
-      if (known) put(known);
-      else void c.translate(cap.text).then((en) => put(en ?? ""));
+      if (known) {
+        translating.current.add(cap.id);
+        put(known);
+        continue;
+      }
+      if (inFlight.current >= TRANSLATE_AT_ONCE) continue;
+      translating.current.add(cap.id);
+      inFlight.current += 1;
+      void c.translate(cap.text, cap.modeled).then((en) => {
+        if (call.current !== c) return;
+        inFlight.current -= 1;
+        put(en ?? "");
+      });
     }
   }, [english, talk.captions, phase, update]);
 
   const captions = visibleCaptions(talk);
   const lastLength = captions.length * 1000 + (captions.at(-1)?.text.length ?? 0);
+  const englishLength = english ? captions.reduce((sum, x) => sum + 1 + (x.en?.length ?? 0), 1) : 0;
   useEffect(() => {
     const list = captionsRef.current;
-    if (list) list.scrollTo({ top: list.scrollHeight, behavior: prefersCalmMotion() ? "auto" : "smooth" });
-  }, [lastLength]);
+    // Streaming captions restart a smooth scroll on every word, so follow them directly.
+    if (list) list.scrollTo({ top: list.scrollHeight, behavior: "auto" });
+  }, [lastLength, englishLength]);
 
   async function start(useTyping = false) {
     if (!setup || call.current || asking.current) return;
@@ -230,6 +267,9 @@ export function LiveTutorClient() {
     setSetup(s);
     update(EMPTY_CONVERSATION);
     translating.current.clear();
+    inFlight.current = 0;
+    subject.current = null;
+    modeling.current = false;
     const c = new TutorCall(s, mic, {
       event: onEvent,
       dropped: () => void finish("dropped"),
@@ -387,13 +427,20 @@ export function LiveTutorClient() {
     go();
   };
 
-  const command = (word: "REPEAT_SLOWLY" | "HINT" | "FULL_ANSWER") => {
+  const command = (word: Command) => {
     if (!c || wrap) return;
-    afterInterrupt(c, () => c.command(word));
+    subject.current ??= lastTutor?.text ?? null;
+    const line = subject.current;
+    afterInterrupt(c, () => {
+      modeling.current = word === "HINT";
+      c.command(word, line);
+    });
   };
 
   const pushDown = () => {
     if (!c || pushing || wrap) return;
+    subject.current = null;
+    modeling.current = false;
     pushAt.current = Date.now();
     setPushing(true);
     setHinted(false);
@@ -419,6 +466,8 @@ export function LiveTutorClient() {
       update({ ...convo.current, captions: upsertCaption(convo.current.captions, id, "learner", { text, done: true }) });
     });
     setTyped("");
+    subject.current = null;
+    modeling.current = false;
     setHinted(false);
   };
 
@@ -445,7 +494,8 @@ export function LiveTutorClient() {
 
       <ol
         ref={captionsRef}
-        className="mt-3 h-40 min-h-[7rem] flex-1 space-y-2 overflow-y-auto rounded-2xl border border-rule bg-paper p-3 md:max-h-[28rem]"
+        // Size containment lets the list fill the free space and scroll inside it.
+        className="mt-3 h-40 min-h-[7rem] flex-1 space-y-2 overflow-y-auto rounded-2xl border border-rule bg-paper p-3 [contain:size] md:max-h-[28rem]"
         aria-label="Conversation captions"
         aria-live="polite"
         tabIndex={0}

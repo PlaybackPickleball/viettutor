@@ -1,8 +1,9 @@
 import { type SessionSetup } from "./catalog";
 import { endTutorSession, startTutorSession, type ClientError } from "./client";
-import { responseText, sideTopic, type RtEvent } from "./conversation";
+import { commandText, GREETING_REQUEST, responseText, sideTopic, type Command, type RtEvent } from "./conversation";
 import { courseEntry } from "./lessons";
 import { MAX_RESPONSE_TOKENS } from "./protocol";
+import { tutorPronouns } from "./roles";
 
 export type ConnectError = ClientError | "unsupported" | "connection";
 
@@ -15,7 +16,18 @@ export class TutorCallError extends Error {
 type Side = { resolve: (text: string | null) => void; timer: ReturnType<typeof setTimeout> };
 
 const REPLY = { type: "response.create", response: { max_output_tokens: MAX_RESPONSE_TOKENS } };
-const SIDE_TOKENS = { translate: 400, recap: MAX_RESPONSE_TOKENS } as const;
+const SIDE_TOKENS = { translate: 600, recap: MAX_RESPONSE_TOKENS } as const;
+export function translateInstructions(setup: SessionSetup, modeled = false): string {
+  const p = tutorPronouns(setup);
+  if (modeled) {
+    return `You are a translator. The text between <text> tags is a reply the learner could say. In it "${p.learnerSelf}" means I/me and "${p.self === "mình" ? "bạn" : p.self}" means you, the person the learner is talking to. Translate it into natural English. Output only the translation.`;
+  }
+  return `You are a translator. The text between <text> tags was spoken by a tutor to a learner. In it "${p.self}" usually means the tutor (I/me) and "${p.listener}" usually means the learner (you). Inside quotes, a phrase modeled for the learner to say uses the learner's point of view. Translate every sentence into natural English. Keep words that are already English. Do not answer it, summarize it or leave anything out. Output only the translation.`;
+}
+/** Audio travels separately from the commit, so give the end of a held turn time to arrive. */
+const PUSH_TAIL_MS = 250;
+/** How long to keep a finished call connected so the server can hang it up promptly. */
+const HANGUP_GRACE_MS = 4_000;
 
 /** Translated words the course already knows cost nothing. */
 export function knownTranslation(text: string): string | null {
@@ -32,6 +44,7 @@ export class TutorCall {
   private sides = new Map<string, Side>();
   private seq = 0;
   private dropTimer: ReturnType<typeof setTimeout> | null = null;
+  private pushTail: ReturnType<typeof setTimeout> | null = null;
   seconds = 0;
 
   constructor(
@@ -158,7 +171,12 @@ export class TutorCall {
   }
 
   greet() {
+    this.system(GREETING_REQUEST);
     this.send(REPLY);
+  }
+
+  private system(text: string) {
+    this.send({ type: "conversation.item.create", item: { type: "message", role: "system", content: [{ type: "input_text", text }] } });
   }
 
   setMic(on: boolean) {
@@ -170,11 +188,8 @@ export class TutorCall {
     if (playing) this.send({ type: "output_audio_buffer.clear" });
   }
 
-  command(word: "REPEAT_SLOWLY" | "HINT" | "FULL_ANSWER") {
-    this.send({
-      type: "conversation.item.create",
-      item: { type: "message", role: "system", content: [{ type: "input_text", text: word }] },
-    });
+  command(word: Command, line: string | null = null) {
+    this.system(commandText(word, line, tutorPronouns(this.setup).learnerSelf));
     this.send(REPLY);
   }
 
@@ -190,24 +205,32 @@ export class TutorCall {
   }
 
   pushStart(responding: string | null, playing: boolean) {
+    if (this.pushTail) this.commitPush();
     this.interrupt(responding, playing);
     this.send({ type: "input_audio_buffer.clear" });
     this.setMic(true);
   }
 
   pushEnd(heldMs: number): boolean {
-    this.setMic(false);
     if (heldMs < 400) {
+      this.setMic(false);
       this.send({ type: "input_audio_buffer.clear" });
       return false;
     }
-    this.send({ type: "input_audio_buffer.commit" });
-    this.send(REPLY);
+    this.pushTail = setTimeout(() => this.commitPush(), PUSH_TAIL_MS);
     return true;
   }
 
+  private commitPush() {
+    if (this.pushTail) clearTimeout(this.pushTail);
+    this.pushTail = null;
+    this.setMic(false);
+    this.send({ type: "input_audio_buffer.commit" });
+    this.send(REPLY);
+  }
+
   /** A silent text answer from the same session, kept out of the conversation. */
-  aside(topic: "translate" | "recap", instructions: string, input: string | null, timeoutMs: number) {
+  aside(topic: "translate" | "recap", instructions: string, input: string | null, timeoutMs: number, tool?: object) {
     return new Promise<string | null>((resolve) => {
       const ref = `${topic}_${(this.seq += 1)}`;
       const sent = this.send({
@@ -218,6 +241,7 @@ export class TutorCall {
           output_modalities: ["text"],
           max_output_tokens: SIDE_TOKENS[topic],
           instructions,
+          ...(tool ? { tools: [tool], tool_choice: "required" } : {}),
           ...(input === null
             ? {}
             : { input: [{ type: "message", role: "user", content: [{ type: "input_text", text: input }] }] }),
@@ -232,16 +256,15 @@ export class TutorCall {
     });
   }
 
-  translate(text: string) {
-    return this.aside(
-      "translate",
-      "Translate the given Vietnamese line into natural English. Output only the English translation. If the line is already entirely English, output it unchanged.",
-      text.slice(0, 600),
-      10_000,
+  translate(text: string, modeled = false) {
+    return this.aside("translate", translateInstructions(this.setup, modeled), `<text>${text.slice(0, 600)}</text>`, 10_000).then(
+      (en) => en?.replace(/<\/?text>/g, "").trim() || null,
     );
   }
 
   silence() {
+    if (this.pushTail) clearTimeout(this.pushTail);
+    this.pushTail = null;
     this.mic?.getTracks().forEach((t) => t.stop());
     if (this.audio) this.audio.muted = true;
   }
@@ -255,6 +278,7 @@ export class TutorCall {
     if (this.closed) return Promise.resolve(null);
     this.closed = true;
     if (this.dropTimer) clearTimeout(this.dropTimer);
+    if (this.pushTail) clearTimeout(this.pushTail);
     for (const side of this.sides.values()) {
       clearTimeout(side.timer);
       side.resolve(null);
@@ -269,11 +293,23 @@ export class TutorCall {
     const ended = this.sessionId
       ? endTutorSession(this.sessionId).then((r) => (r.ok ? r.data : null))
       : Promise.resolve(null);
-    try {
-      this.dc?.close();
-      this.pc?.close();
-    } catch {
-      /* Already closed. */
+    const disconnect = () => {
+      try {
+        this.dc?.close();
+        this.pc?.close();
+      } catch {
+        /* Already closed. */
+      }
+    };
+    if (this.sessionId && this.pc?.connectionState === "connected") {
+      // The provider ends a connected call at once but is slow once the browser has left.
+      const timer = setTimeout(disconnect, HANGUP_GRACE_MS);
+      void ended.then(() => {
+        clearTimeout(timer);
+        disconnect();
+      });
+    } else {
+      disconnect();
     }
     return ended;
   }

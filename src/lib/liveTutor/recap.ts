@@ -1,4 +1,4 @@
-import { scenarioById, type Phrase, type SessionSetup } from "./catalog";
+import { scenarioById, type Phrase, type ScenarioId, type SessionSetup } from "./catalog";
 import type { Caption } from "./conversation";
 import { courseEntry, phraseKey, practiceLesson } from "./lessons";
 
@@ -39,14 +39,74 @@ const str = (v: unknown, max: number) =>
 const list = (v: unknown): Record<string, unknown>[] =>
   Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === "object") : [];
 
-export function recapRequest(scenarioGoal: string): string {
-  return `Review the conversation above for the learner's recap. Reply with JSON only, no markdown:
-{"goalAchieved": boolean, "goalEvidence": string, "corrections": [{"said": string, "better": string, "why": string}], "vocabulary": [{"vi": string, "en": string}]}
-- goalAchieved is true only if the learner clearly did this in Vietnamese: ${scenarioGoal}
-- goalEvidence quotes the learner's words exactly as transcribed.
-- corrections: up to 3 real mistakes the learner made in Vietnamese. "said" must quote the learner exactly. "better" is natural Southern Vietnamese with diacritics. "why" is one short English sentence. Use an empty list if there were none or if the speech was unclear. Do not correct regional Southern usage.
-- vocabulary: 3 to 5 useful Vietnamese words or short phrases from this conversation, with diacritics, and their English meaning.
-- No scores, ratings or percentages.`;
+/** What counts as reaching each goal, so the review looks for something concrete. */
+const GOAL_CHECKS: Record<ScenarioId, string> = {
+  free: "The LEARNER took part in at least two exchanges in Vietnamese on a topic.",
+  home: "The LEARNER talked about their own day AND asked about the tutor's day or well-being.",
+  cafe: "The LEARNER ordered a drink, asked for one change to it, and asked the price.",
+  market: "The LEARNER asked a price and chose something or an amount to buy.",
+  saigon: "The LEARNER introduced themselves, asked for directions, and suggested or agreed to a plan.",
+  lesson: "The LEARNER used at least two of the words or sentences being practiced.",
+};
+
+const TEXT = { type: "string" };
+const LINE = { type: "integer" };
+const rows = (properties: Record<string, object>) => ({
+  type: "array",
+  items: { type: "object", properties, required: Object.keys(properties) },
+});
+const RECAP_FIELDS = {
+  goal_reached: { type: "boolean" },
+  goal_line: LINE,
+  corrections: rows({ line: LINE, corrected_vietnamese: TEXT, reason_in_english: TEXT }),
+  vocabulary: rows({ vietnamese: TEXT, english: TEXT }),
+};
+
+/** A forced tool call returns usable JSON far more reliably than asking for it in plain text. */
+export const RECAP_TOOL = {
+  type: "function",
+  name: "save_recap",
+  description: "Save the lesson recap.",
+  parameters: { type: "object", properties: RECAP_FIELDS, required: Object.keys(RECAP_FIELDS) },
+};
+
+export function recapRequest(setup: SessionSetup): string {
+  return `You are reviewing a finished Vietnamese lesson for the learner. The numbered transcript follows. Fill in the save_recap tool.
+goal_reached: true if this happened across the LEARNER lines, even in simple or imperfect Vietnamese: ${GOAL_CHECKS[setup.scenario]}
+goal_line: the number of the LEARNER line that best shows this, or 0 if goal_reached is false.
+corrections: up to 3. Where a TUTOR reply corrects or rephrases the LEARNER line before it, give that LEARNER line's number, the TUTOR's own corrected Vietnamese phrase copied from that reply, and one short reason written in English. Add another LEARNER line only for an obvious Vietnamese mistake. Skip LEARNER lines that are entirely in English and correct Southern usage. Use [] when there are none.
+vocabulary: four useful Vietnamese words or short phrases of one to four words taken from the transcript, with English translations.
+No scores or percentages.`;
+}
+
+/** The turns the recap reviews. Line numbers start at 1. */
+export function recapTurns(captions: Pick<Caption, "who" | "text">[]): Pick<Caption, "who" | "text">[] {
+  return captions
+    .filter((c) => c.text.trim())
+    .slice(-30)
+    .map((c) => ({ who: c.who, text: c.text.replace(/\s+/g, " ").trim().slice(0, 300) }));
+}
+
+export function recapInput(turns: Pick<Caption, "who" | "text">[]): string {
+  return turns.map((c, i) => `${i + 1}. ${c.who === "tutor" ? "TUTOR" : "LEARNER"}: ${c.text}`).join("\n");
+}
+
+/** Turns the tool's line numbers back into what the learner said. */
+export function recapSuggestion(
+  raw: Record<string, unknown> | null,
+  turns: Pick<Caption, "who" | "text">[],
+): Record<string, unknown> | null {
+  if (!raw) return null;
+  const learnerLine = (n: unknown) => {
+    const turn = typeof n === "number" && Number.isInteger(n) ? turns[n - 1] : undefined;
+    return turn?.who === "learner" ? turn.text : "";
+  };
+  return {
+    goalAchieved: raw.goal_reached === true,
+    goalEvidence: learnerLine(raw.goal_line),
+    corrections: list(raw.corrections).map((c) => ({ said: learnerLine(c.line), better: c.corrected_vietnamese, why: c.reason_in_english })),
+    vocabulary: list(raw.vocabulary).map((v) => ({ vi: v.vietnamese, en: v.english })),
+  };
 }
 
 export function parseRecapJson(raw: string): Record<string, unknown> | null {
@@ -92,16 +152,17 @@ export function buildRecap(args: {
   const lines = transcript.map((c) => c.text);
   const s = learner.length ? (args.suggestion ?? {}) : {};
 
-  const evidence = str(s.goalEvidence, 240);
+  const evidence = str(s.goalEvidence, 300);
   const goalEvidence = s.goalAchieved === true && words(evidence).length >= 2 && quotedFrom(evidence, learner) ? evidence : null;
 
   const corrections: Correction[] = [];
   for (const c of list(s.corrections)) {
-    const said = str(c.said, 200);
-    const better = str(c.better, 200);
+    const said = str(c.said, 300);
+    const better = str(c.better, 300);
     const why = str(c.why, 240);
     if (!said || !better || !why || phraseKey(said) === phraseKey(better)) continue;
     if (!quotedFrom(said, learner) || /\d+\s*%/.test(why)) continue;
+    if (corrections.some((x) => phraseKey(x.said) === phraseKey(said))) continue;
     corrections.push({ said, better, why });
     if (corrections.length === 3) break;
   }
@@ -115,7 +176,7 @@ export function buildRecap(args: {
   for (const v of list(s.vocabulary)) {
     const vi = str(v.vi, 80);
     const en = str(v.en, 100);
-    if (!quotedFrom(vi, lines)) continue;
+    if (!quotedFrom(vi, lines) || /["“”]/.test(vi)) continue;
     const known = approved.find((a) => phraseKey(a.vi) === phraseKey(vi));
     add(known ?? { vi, en }, !known);
   }

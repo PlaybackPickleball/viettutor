@@ -1,6 +1,6 @@
 import { authorize, fail, ok, readJson } from "@/lib/liveTutor/http";
 import { getSession, markEnding } from "@/lib/liveTutor/ledger";
-import { endCall } from "@/lib/liveTutor/watchdog";
+import { endCall, wakeWatchdog } from "@/lib/liveTutor/watchdog";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -18,8 +18,9 @@ export async function POST(request: Request) {
     let done = session;
     if (session.status !== "ended") {
       await markEnding(id, "learner_ended");
-      // Give the watchdog a moment to close the call with its measured usage.
-      for (let i = 0; i < 8; i += 1) {
+      wakeWatchdog(id);
+      // Give the watchdog time to settle with its measured usage.
+      for (let i = 0; i < 25; i += 1) {
         await new Promise((r) => setTimeout(r, 400));
         done = (await getSession(id)) ?? done;
         if (done.status === "ended") break;

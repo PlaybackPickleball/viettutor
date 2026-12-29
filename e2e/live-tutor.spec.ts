@@ -146,7 +146,8 @@ test("a learner sets up, talks, saves a word and leaves no stars", async ({ page
     page.evaluate(() =>
       window.fakeTutor.sent
         .filter((e) => e.type === "conversation.item.create")
-        .map((e) => (e.item as { content: { text: string }[] }).content[0]!.text),
+        .map((e) => (e.item as { content: { text: string }[] }).content[0]!.text.split(":")[0])
+        .filter((c) => c !== "GREETING"),
     );
   await button(page, "Repeat slowly").click();
   await button(page, "Help me answer").click();
@@ -162,6 +163,17 @@ test("a learner sets up, talks, saves a word and leaves no stars", async ({ page
   await button(page, "Unmute").click();
   await expect(page.getByLabel("Conversation time")).toContainText("left");
   await phoneCheck(page);
+
+  // A long conversation stays inside the caption box instead of pushing the controls away.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 812 });
+  for (let i = 0; i < 8; i += 1) await page.evaluate((n) => window.fakeTutor.reply(`Em uống gì ${n}?`), i);
+  await expect.poll(() => captions.evaluate((l) => l.scrollHeight - l.scrollTop - l.clientHeight)).toBeLessThan(2);
+  expect(await captions.evaluate((l) => l.scrollHeight > l.clientHeight)).toBe(true);
+  const toggle = (await button(page, "Show translation").boundingBox())!;
+  const bar = (await page.locator("[data-lesson-action]").boundingBox())!;
+  expect(toggle.y + toggle.height).toBeLessThanOrEqual(bar.y + 1);
+  await page.setViewportSize(size);
 
   await button(page, "End session").click();
   await expect(page).toHaveURL(/\/practice\/tutor\/recap$/);
@@ -225,7 +237,7 @@ test("push to talk, expiry and leaving close the microphone", async ({ page }) =
   await page.waitForTimeout(500);
   await button(page, "Release to send").dispatchEvent("keyup", { key: " " });
   await expect(page.locator("[data-mic]")).toHaveAttribute("data-mic", "off");
-  expect(await sentTypes(page)).toContain("input_audio_buffer.commit");
+  await expect.poll(() => sentTypes(page)).toContain("input_audio_buffer.commit");
   await page.evaluate(() => window.fakeTutor.learner("Cho em một cái cà phê sữa đá."));
   await expect(page.getByText("This conversation reached its time limit.")).toBeVisible({ timeout: 25_000 });
   await expectReleased(page);

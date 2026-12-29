@@ -17,7 +17,7 @@ import type { SessionSetup } from "./catalog";
 import { loadLiveTutorConfig, parseInvites, type LiveTutorConfig } from "./config";
 import { sessionContext } from "./instructions";
 import { activateSession, allowance, getSession, reserveSession, settleSession } from "./ledger";
-import { addResponseUsage, emptyUsage, usageMicros } from "./pricing";
+import { addResponseUsage, emptyUsage, SIDE_INPUT_ESTIMATE, usageMicros, withSideInput } from "./pricing";
 import { sessionPayload } from "./provider";
 import { guardCall, sweepOverdue, violation, watchCall, type Sideband } from "./watchdog";
 
@@ -264,6 +264,22 @@ describe("watchdog", () => {
     expect(await run).toBe("deadline");
     expect(provider).toEqual(["/realtime/calls/rtc_test/hangup"]);
     expect(await getSession(call.id)).toMatchObject({ status: "ended", billedMicros: 2_000, usageComplete: true });
+  });
+
+  it("ends promptly when the learner hangs up", async () => {
+    const call = await activeCall();
+    const { side } = fakeSideband();
+    const run = watchCall(config(), call, side, { tickMs: 60_000 });
+    const res = await endSession(post("session/end", { sessionId: call.id }, await cookieFor()));
+    expect(res.status).toBe(200);
+    expect(await run).toBe("learner_ended");
+    expect(await getSession(call.id)).toMatchObject({ status: "ended", usageComplete: true, billedMicros: 0 });
+  });
+
+  it("counts input the provider leaves out of side responses", () => {
+    const usage = withSideInput(addResponseUsage(emptyUsage(), { input_tokens: 0 }), "recap", { input_tokens: 0 });
+    expect(usage.inputText).toBe(SIDE_INPUT_ESTIMATE.recap);
+    expect(withSideInput(emptyUsage(), "unknown", { input_tokens: 0 }).inputText).toBe(0);
   });
 
   it("ends a call that spends its reservation", async () => {

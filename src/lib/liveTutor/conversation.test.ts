@@ -4,10 +4,18 @@ import { loadVocab } from "@/lib/vocab/store";
 import { sceneForPath } from "@/lib/nav/scene";
 import { saveTutorWord } from "./browserStore";
 import { parseSetup, SCENARIOS, type SessionSetup } from "./catalog";
-import { EMPTY_CONVERSATION, reduceConversation, visibleCaptions, type Caption, type RtEvent } from "./conversation";
+import {
+  commandText,
+  EMPTY_CONVERSATION,
+  reduceConversation,
+  responseText,
+  visibleCaptions,
+  type Caption,
+  type RtEvent,
+} from "./conversation";
 import { buildInstructions, CORE_INSTRUCTIONS, sessionContext } from "./instructions";
 import { practiceLesson, practiceLessons } from "./lessons";
-import { buildRecap, parseRecapJson } from "./recap";
+import { buildRecap, parseRecapJson, recapInput, recapRequest, recapSuggestion, recapTurns } from "./recap";
 
 const SETUP: SessionSetup = { tutor: "male", level: "beginner", correction: "balanced", scenario: "cafe", mode: "hands_free", role: "chi" };
 
@@ -81,6 +89,30 @@ describe("conversation events", () => {
     const side = { type: "response.created", response: { id: "x", metadata: { topic: "translate" } } };
     expect(reduceConversation(EMPTY_CONVERSATION, side)).toBe(EMPTY_CONVERSATION);
   });
+
+  it("finishes a tutor caption that was cut off", () => {
+    const events: RtEvent[] = [
+      { type: "response.created", response: { id: "r" } },
+      { type: "response.output_audio_transcript.delta", item_id: "t", delta: "Chào em " },
+      { type: "response.done", response: { id: "r", status: "cancelled" } },
+    ];
+    expect(events.reduce(reduceConversation, EMPTY_CONVERSATION).captions[0]).toMatchObject({ text: "Chào em", done: true });
+  });
+
+  it("points controls at the tutor's question", () => {
+    const line = "Dạ chào em. Em uống gì?";
+    expect(commandText("HINT", line)).toMatch(/^HINT:.*"Em uống gì\?"$/);
+    expect(commandText("FULL_ANSWER", line)).toContain('"Em uống gì?"');
+    expect(commandText("REPEAT_SLOWLY", "Chào em, em uống gì hôm nay? You can pick.")).toContain("Chào em em... uống gì hôm... nay");
+    expect(commandText("REPEAT_SLOWLY", "Bạn có thể nói: “Mình rất đói.” Bạn thử nói lại nhé.")).toMatch(/: Mình rất đói$/);
+    expect(commandText("HINT", null)).not.toContain('""');
+  });
+
+  it("reads a side answer from its tool call or final text", () => {
+    const read = (output: unknown[]) => responseText({ type: "response.done", response: { output } });
+    expect(read([{ phase: "commentary", content: [{ text: "Okay." }] }, { type: "function_call", arguments: "{}" }])).toBe("{}");
+    expect(read([{ phase: "commentary", content: [{ text: "Okay." }] }, { content: [{ text: "Hello" }] }])).toBe("Hello");
+  });
 });
 
 describe("recap", () => {
@@ -100,6 +132,31 @@ describe("recap", () => {
     expect(r.corrections.map((c) => c.better)).toEqual(["một ly cà phê"]);
     expect(r.seconds).toBe(61);
     expect(build({ goalAchieved: true, goalEvidence: "never spoken" }).goalEvidence).toBeNull();
+  });
+
+  it("maps the review's line numbers back to the learner's lines", () => {
+    const turns = recapTurns([...CAPTIONS, cap("4", "learner", "  ")]);
+    expect(recapInput(turns)).toBe("1. TUTOR: Em uống gì?\n2. LEARNER: Cho em một cái cà phê sữa đá.\n3. TUTOR: Dạ, một ly cà phê sữa đá nha.");
+    const r = build(
+      recapSuggestion(
+        {
+          goal_reached: true,
+          goal_line: 2,
+          corrections: [
+            { line: 2, corrected_vietnamese: "Cho em một ly cà phê sữa đá.", reason_in_english: "Use ly for drinks." },
+            { line: 3, corrected_vietnamese: "Dạ", reason_in_english: "That was the tutor." },
+            { line: 9, corrected_vietnamese: "Dạ", reason_in_english: "No such line." },
+          ],
+          vocabulary: [{ vietnamese: "ly", english: "glass" }],
+        },
+        turns,
+      ),
+    );
+    expect(r.goalEvidence).toBe("Cho em một cái cà phê sữa đá.");
+    expect(r.corrections).toHaveLength(1);
+    expect(r.words[0]?.vi).toBe("ly");
+    expect(build(recapSuggestion({ goal_reached: true, goal_line: 1 }, turns)).goalEvidence).toBeNull();
+    for (const s of SCENARIOS) expect(recapRequest({ ...SETUP, scenario: s.id })).not.toContain("undefined");
   });
 
   it("offers three to five words and marks AI suggestions", () => {

@@ -90,6 +90,15 @@ export function addResponseUsage(total: Usage, raw: unknown): Usage {
   };
 }
 
+/** Estimated input for a silent side response whose usage reports none. */
+export const SIDE_INPUT_ESTIMATE: Record<string, number> = { translate: 300, recap: 2_000 };
+
+export function withSideInput(total: Usage, topic: string | undefined, raw: unknown): Usage {
+  const estimate = topic && Object.hasOwn(SIDE_INPUT_ESTIMATE, topic) ? SIDE_INPUT_ESTIMATE[topic]! : 0;
+  const missing = Math.max(0, estimate - n(obj(raw).input_tokens));
+  return missing ? { ...total, inputText: total.inputText + missing } : total;
+}
+
 export function addTranscriptionUsage(total: Usage, raw: unknown): Usage {
   const u = obj(raw);
   // Token-billed transcription counts one audio token per 100 ms.

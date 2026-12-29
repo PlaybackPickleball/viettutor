@@ -8,6 +8,8 @@ export type Caption = {
   text: string;
   done: boolean;
   en?: string;
+  /** A reply the tutor modeled for the learner to say. */
+  modeled?: boolean;
 };
 
 export type Conversation = {
@@ -104,6 +106,9 @@ export function reduceConversation(state: Conversation, e: RtEvent): Conversatio
       const mood: TutorMood = state.mood === "listening" ? "listening" : playing ? "speaking" : "idle";
       return {
         ...state,
+        captions: state.captions.some((c) => c.who === "tutor" && !c.done)
+          ? state.captions.map((c) => (c.who === "tutor" && !c.done ? { ...c, text: c.text.trim(), done: true } : c))
+          : state.captions,
         responding: null,
         playing,
         mood,
@@ -119,8 +124,83 @@ export function visibleCaptions(state: Conversation): Caption[] {
   return state.captions.filter((c) => c.text.trim());
 }
 
+export const GREETING_REQUEST =
+  "GREETING: Open the conversation now with only a short greeting and one simple question for the learner. Do not model replies or explain vocabulary yet.";
+
+export type Command = "REPEAT_SLOWLY" | "HINT" | "FULL_ANSWER";
+
+const ENGLISH = /\b(the|you|your|means|please|what|would|try|this|that|and|with|how|want|is|say)\b/i;
+
+function sentences(line: string): string[] {
+  return (line.normalize("NFC").replace(/\s+/g, " ").slice(0, 500).match(/[^.!?…]+[.!?…]?/g) ?? [])
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+/** The Vietnamese sentence worth practicing again, split into short chunks that read slowly. */
+export function slowPhrase(line: string): string | null {
+  const isVietnamese = (x: string) => /[à-ỹđ]/i.test(x) && !ENGLISH.test(x);
+  const all = sentences(line);
+  const vietnamese = all.filter(isVietnamese);
+  const pool = vietnamese.length ? vietnamese : all;
+  // A phrase the tutor quoted for the learner is the one they most likely want again.
+  const quoted = [...line.normalize("NFC").matchAll(/["“]([^"”]{3,120})["”]/g)]
+    .map((m) => m[1]!.trim())
+    .filter((q) => isVietnamese(q) && q.split(/\s+/).length >= 3);
+  const pick = quoted.at(-1) ?? [...pool].reverse().find((x) => x.endsWith("?")) ?? pool.at(-1);
+  if (!pick) return null;
+  const clauses = pick.replace(/["“”()]/g, "").split(/[,;:]+/).map((x) => x.replace(/[.!?…]+/g, " ").trim()).filter(Boolean);
+  let kept: string[] = [];
+  for (const clause of clauses) {
+    const next = clause.split(/\s+/);
+    if (kept.length >= 4 && kept.length + next.length > 12) break;
+    kept = [...kept, ...next];
+  }
+  const parts = kept.slice(0, 14);
+  if (!parts[0]) return null;
+  const chunks: string[] = [];
+  for (let i = 0; i < parts.length; i += 3) chunks.push(parts.slice(i, i + 3).join(" "));
+  return chunks.join("... ") || null;
+}
+
+/**
+ * The request behind a control. `line` is the tutor turn the learner last heard,
+ * before any earlier control reply replaced it.
+ */
+export function commandText(command: Command, line: string | null, learnerSelf?: string): string {
+  const all = line ? sentences(line) : [];
+  const question = [...all].reverse().find((x) => x.endsWith("?"));
+  const turn = all.join(" ").slice(0, 300);
+  const asked = question
+    ? ` The tutor's question the learner must answer: "${question}"`
+    : turn
+      ? ` The tutor last said: "${turn}" Build on what the learner is expected to say next.`
+      : "";
+  const self = learnerSelf ? `"${learnerSelf}"` : "the learner's pronoun";
+  switch (command) {
+    case "REPEAT_SLOWLY": {
+      const phrase = line ? slowPhrase(line) : null;
+      return phrase
+        ? `REPEAT_SLOWLY: Say this exactly once, slowly, pausing at each "...", and say nothing else: ${phrase}`
+        : "REPEAT_SLOWLY: Say your last Vietnamese sentence again once, slowly, in short chunks.";
+    }
+    case "HINT":
+      return `HINT: Act as the language teacher now. Think of a reply for the learner, where ${self} means "I". Say only its first two or three Vietnamese words, as the start of a statement, and stop. Do not ask a question.${asked}`;
+    case "FULL_ANSWER":
+      return `FULL_ANSWER: You are now the language teacher. Model one complete, natural Vietnamese reply for the learner to copy, where ${self} means "I", then briefly ask the learner to repeat it.${asked}`;
+  }
+}
+
 /** The JSON a side response produced. */
 export function responseText(event: RtEvent): string {
-  const output = (event.response as { output?: { content?: { text?: string }[] }[] } | undefined)?.output ?? [];
-  return output.flatMap((o) => o.content ?? []).map((c) => c.text ?? "").join("");
+  const output =
+    (
+      event.response as
+        | { output?: { type?: string; phase?: string; arguments?: string; content?: { text?: string }[] }[] }
+        | undefined
+    )?.output ?? [];
+  const call = output.find((o) => o.type === "function_call");
+  if (call) return call.arguments ?? "";
+  const finals = output.filter((o) => o.phase !== "commentary");
+  return (finals.length ? finals : output).flatMap((o) => o.content ?? []).map((c) => c.text ?? "").join("");
 }

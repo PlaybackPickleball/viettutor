@@ -72,27 +72,31 @@ export async function installFakeCall(page: Page, opts: { denyMic?: boolean } = 
     Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: media });
 
     const side = (r: { metadata: Record<string, string>; input: { content: { text: string }[] }[] }) => {
-      const text =
-        r.metadata.topic === "translate"
-          ? r.input[0]!.content[0]!.text.includes("uống")
-            ? "Hi, what would you like to drink?"
-            : "Okay, one iced milk coffee coming up."
-          : JSON.stringify({
-              goalAchieved: true,
-              goalEvidence: "Cho em một cái cà phê sữa đá",
-              corrections: [
-                { said: "một cái cà phê sữa đá", better: "một ly cà phê sữa đá", why: "Drinks use the word ly." },
-              ],
-              vocabulary: [
-                { vi: "cà phê sữa đá", en: "iced milk coffee" },
-                { vi: "sữa", en: "milk" },
-                { vi: "một ly", en: "one glass" },
-              ],
-            });
+      const asked = r.input[0]!.content[0]!.text;
+      let item: Record<string, unknown>;
+      if (r.metadata.topic === "translate") {
+        const text = asked.includes("uống") ? "Hi, what would you like to drink?" : "Okay, one iced milk coffee coming up.";
+        item = { content: [{ text }] };
+      } else {
+        const line = asked.split("\n").findIndex((l) => l.includes("LEARNER:")) + 1;
+        item = {
+          type: "function_call",
+          arguments: JSON.stringify({
+            goal_reached: true,
+            goal_line: line,
+            corrections: [{ line, corrected_vietnamese: "một ly cà phê sữa đá", reason_in_english: "Drinks use the word ly." }],
+            vocabulary: [
+              { vietnamese: "cà phê sữa đá", english: "iced milk coffee" },
+              { vietnamese: "sữa", english: "milk" },
+              { vietnamese: "một ly", english: "one glass" },
+            ],
+          }),
+        };
+      }
       setTimeout(() => {
         const response = { id: `s${(seq += 1)}`, conversation_id: null, metadata: r.metadata };
         send_({ type: "response.created", response });
-        send_({ type: "response.done", response: { ...response, status: "completed", output: [{ content: [{ text }] }] } });
+        send_({ type: "response.done", response: { ...response, status: "completed", output: [item] } });
       }, 50);
     };
 

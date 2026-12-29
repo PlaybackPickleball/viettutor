@@ -8,7 +8,7 @@ import {
   settleSession,
   type SessionRow,
 } from "./ledger";
-import { addResponseUsage, addTranscriptionUsage, emptyUsage, usageMicros } from "./pricing";
+import { addResponseUsage, addTranscriptionUsage, emptyUsage, usageMicros, withSideInput } from "./pricing";
 import { MAX_RESPONSE_TOKENS } from "./protocol";
 import { hangUp } from "./provider";
 
@@ -20,6 +20,14 @@ export type Sideband = {
 
 const TICK_MS = 2_000;
 const allowedSide = new Set(["translate", "recap"]);
+
+const watchdogs = ((globalThis as unknown as { amiTutorWatchdogs?: Map<string, () => void> }).amiTutorWatchdogs ??=
+  new Map<string, () => void>());
+
+/** Tells a watchdog in this process that its call should end now. */
+export function wakeWatchdog(sessionId: string) {
+  watchdogs.get(sessionId)?.();
+}
 
 type HeaderSocket = new (url: string, init: { headers: Record<string, string> }) => WebSocket;
 
@@ -137,7 +145,10 @@ export async function watchCall(
       if (responses > 20 + (Date.now() - session.startedMs) / 1000) stop("usage_limit");
     } else if (event.type === "response.done") {
       if (response.id && !inFlight.delete(response.id)) complete = false;
-      if (response.usage) usage = addResponseUsage(usage, response.usage);
+      if (response.usage) {
+        usage = addResponseUsage(usage, response.usage);
+        if (response.conversation_id === null) usage = withSideInput(usage, response.metadata?.topic, response.usage);
+      }
       else complete = false;
     } else if (event.type === "conversation.item.input_audio_transcription.completed") {
       usage = addTranscriptionUsage(usage, event.usage);
@@ -154,6 +165,11 @@ export async function watchCall(
 
   let lastSaved = -1;
   let lastWrite = 0;
+  let nudged = false;
+  watchdogs.set(session.id, () => {
+    nudged = true;
+    wake();
+  });
   while (!reason) {
     const left = session.deadlineMs - Date.now();
     if (left <= 0) {
@@ -166,6 +182,10 @@ export async function watchCall(
         clearTimeout(timer);
         resolve();
       };
+      if (nudged) {
+        nudged = false;
+        wake();
+      }
     });
     if (reason) break;
     if (Date.now() >= session.deadlineMs) {
@@ -189,6 +209,7 @@ export async function watchCall(
     }
   }
 
+  watchdogs.delete(session.id);
   const why: string = (reason as string | null) ?? "ended";
   if (sideClosed && why === "disconnected") {
     // The browser closing on End is expected. Any other drop leaves the meter in doubt.
