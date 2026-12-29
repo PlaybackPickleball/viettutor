@@ -1,4 +1,5 @@
 import type { SessionSetup } from "./catalog";
+import type { RevisitItem } from "./memory";
 import type { StartedSession, TutorErrorCode, TutorStatus } from "./protocol";
 
 export type ClientError = TutorErrorCode | "network";
@@ -31,8 +32,8 @@ export async function fetchTutorStatus(): Promise<TutorStatus | { available: fal
   return { available: false, reason: res.code === "network" ? "network" : "unavailable" };
 }
 
-export async function startTutorSession(setup: SessionSetup, sdp: string) {
-  return tutorRequest<{ session: StartedSession }>("session", { body: { setup, sdp, consent: true } });
+export async function startTutorSession(setup: SessionSetup, sdp: string, revisit: RevisitItem[] = []) {
+  return tutorRequest<{ session: StartedSession }>("session", { body: { setup, sdp, consent: true, revisit } });
 }
 
 export function endTutorSession(sessionId: string) {

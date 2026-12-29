@@ -51,6 +51,9 @@ describe("setup", () => {
     expect(text).toContain("call the learner con and call yourself Má");
     const friend = buildInstructions(sessionContext({ ...SETUP, scenario: "saigon", role: "friend" })!, "hands_free");
     expect(friend).toContain("call the learner bạn and call yourself mình");
+    const revisit = buildInstructions(sessionContext(home, [{ said: "một cái cà phê", better: "một ly cà phê", why: "Drinks use ly." }])!, home.mode);
+    expect(revisit).toContain("một ly cà phê");
+    expect(revisit).not.toContain("undefined");
   });
 
   it("grounds lesson practice in lessons with words", () => {
@@ -130,6 +133,30 @@ describe("recap", () => {
     });
     expect(r.goalEvidence).toBe("Cho em một cái cà phê sữa đá");
     expect(r.corrections.map((c) => c.better)).toEqual(["một ly cà phê"]);
+    expect(build(null).corrections[0]).toMatchObject({
+      said: "Cho em một cái cà phê sữa đá.",
+      better: "Cho em một ly cà phê sữa đá.",
+    });
+    expect(
+      build(null, [
+        cap("1", "learner", "Cho tôi một cái cà phê sữa đá."),
+        cap("2", "tutor", "Bạn nói đúng rồi, câu đó nghe rất tự nhiên."),
+      ]).corrections[0]?.better,
+    ).toBe("Cho tôi một ly cà phê sữa đá.");
+    expect(
+      build({
+        corrections: [{ said: "Cho em một cái cà phê sữa đá.", better: "Cho em một cái cà phê sữa đá.", why: "Same." }],
+      }).corrections.map((c) => c.better),
+    ).toEqual(["Cho em một ly cà phê sữa đá."]);
+    expect(
+      buildRecap({
+        setup: SETUP,
+        seconds: 20,
+        captions: [cap("1", "learner", "Tôi không biết.")],
+        suggestion: { corrections: [{ said: "Tôi không biết.", better: "Tôi hông biết.", why: "Southern form." }] },
+        endedBy: "learner",
+      }).corrections,
+    ).toHaveLength(0);
     expect(r.seconds).toBe(61);
     expect(build({ goalAchieved: true, goalEvidence: "never spoken" }).goalEvidence).toBeNull();
   });

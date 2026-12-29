@@ -1,7 +1,7 @@
 import type { SessionSetup } from "./catalog";
 import type { LiveTutorConfig } from "./config";
 import { buildInstructions, type SessionContext } from "./instructions";
-import { MAX_RESPONSE_TOKENS } from "./protocol";
+import { CONVERSATION_MAX_TOKENS } from "./protocol";
 
 
 export function sessionPayload(config: LiveTutorConfig, setup: SessionSetup, ctx: SessionContext) {
@@ -12,7 +12,7 @@ export function sessionPayload(config: LiveTutorConfig, setup: SessionSetup, ctx
     model: config.model,
     instructions: buildInstructions(ctx, setup.mode),
     output_modalities: ["audio"],
-    max_output_tokens: MAX_RESPONSE_TOKENS,
+    max_output_tokens: CONVERSATION_MAX_TOKENS,
     ...(config.model.startsWith("gpt-realtime-2") ? { reasoning: { effort: "low" } } : {}),
     tracing: null,
     tools: [],
@@ -23,16 +23,15 @@ export function sessionPayload(config: LiveTutorConfig, setup: SessionSetup, ctx
           ? {
               model: transcribe,
               languages: ["vi", "en"],
-              prompt: "A learner practicing Southern Vietnamese with a tutor, sometimes asking in English.",
+              prompt: "A learner practicing Southern Vietnamese with a tutor, sometimes asking in English. Keep Southern words such as hông, nha, má, ba, ly, hà, bữa nay and nhiêu.",
             }
           : null,
         turn_detection:
           setup.mode === "hands_free"
             ? {
-                type: "server_vad",
-                threshold: 0.55,
-                prefix_padding_ms: 400,
-                silence_duration_ms: setup.level === "conversational" ? Math.round(config.silenceMs * 0.75) : config.silenceMs,
+                type: "semantic_vad",
+                // Learners pause mid-sentence. Low waits longer; conversational may answer a little sooner.
+                eagerness: setup.level === "conversational" ? "medium" : "low",
                 create_response: true,
                 interrupt_response: true,
               }

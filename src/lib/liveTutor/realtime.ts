@@ -2,6 +2,7 @@ import { type SessionSetup } from "./catalog";
 import { endTutorSession, startTutorSession, type ClientError } from "./client";
 import { commandText, GREETING_REQUEST, responseText, sideTopic, type Command, type RtEvent } from "./conversation";
 import { courseEntry } from "./lessons";
+import type { RevisitItem } from "./memory";
 import { MAX_RESPONSE_TOKENS } from "./protocol";
 import { tutorPronouns } from "./roles";
 
@@ -50,6 +51,7 @@ export class TutorCall {
   constructor(
     private readonly setup: SessionSetup,
     private readonly mic: MediaStream | null,
+    private readonly revisit: RevisitItem[] = [],
     private readonly handlers: {
       event: (e: RtEvent) => void;
       dropped: () => void;
@@ -92,7 +94,7 @@ export class TutorCall {
       await pc.setLocalDescription(offer);
       await waitForIce(pc);
       const sdp = pc.localDescription?.sdp ?? offer.sdp ?? "";
-      const res = await startTutorSession(this.setup, sdp);
+      const res = await startTutorSession(this.setup, sdp, this.revisit);
       if (!res.ok) throw new TutorCallError(res.code);
       this.sessionId = res.data.session.sessionId;
       this.seconds = res.data.session.seconds;
@@ -271,6 +273,15 @@ export class TutorCall {
 
   get isClosed() {
     return this.closed;
+  }
+
+  remoteStream(): MediaStream | null {
+    const src = this.audio?.srcObject;
+    return src instanceof MediaStream ? src : null;
+  }
+
+  localStream(): MediaStream | null {
+    return this.mic;
   }
 
   /** Stops the microphone and audio, closes the connection and asks the server to hang up. */

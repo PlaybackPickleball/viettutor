@@ -3,6 +3,7 @@ import { safetyId } from "@/lib/liveTutor/access";
 import { parseSetup } from "@/lib/liveTutor/catalog";
 import { authorize, fail, ok, readJson } from "@/lib/liveTutor/http";
 import { sessionContext } from "@/lib/liveTutor/instructions";
+import { parseRevisit } from "@/lib/liveTutor/memory";
 import { abandonSession, activateSession, reserveSession } from "@/lib/liveTutor/ledger";
 import { createCall, hangUp, sessionPayload } from "@/lib/liveTutor/provider";
 import { guardCall, sweepOverdue, watchdogReady } from "@/lib/liveTutor/watchdog";
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
     if (!setup || body?.consent !== true || !sdp.startsWith("v=0") || !sdp.includes("m=audio") || sdp.includes("m=video")) {
       return fail("invalid", 400);
     }
-    const context = sessionContext(setup);
+    const context = sessionContext(setup, parseRevisit(body?.revisit));
     if (!context) return fail("invalid", 400);
 
     if (!(await watchdogReady(config))) return fail("unavailable", 503);

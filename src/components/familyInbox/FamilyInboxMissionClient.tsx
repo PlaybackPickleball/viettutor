@@ -153,6 +153,9 @@ export function FamilyInboxMissionClient({ mission }: Props) {
         <button type="button" className="text-link mt-3 self-start" onClick={readAgain}>
           Read this message again
         </button>
+        <Link href="/practice/tutor/scenarios?offer=home&role=mother" className="text-link mt-2 self-start">
+          Talk with Má
+        </Link>
         <LessonAction>
           <Link
             href={next ? `/family-inbox/m/${next.id}` : "/"}

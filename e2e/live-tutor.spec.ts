@@ -181,6 +181,9 @@ test("a learner sets up, talks, saves a word and leaves no stars", async ({ page
   expect(api.ends).toEqual(["s1"]);
   await expect(page.getByText("Goal reached")).toBeVisible();
   await expect(page.getByText("một ly cà phê sữa đá", { exact: true })).toBeVisible();
+  await expect(page.getByText("Practice this correction")).toBeVisible();
+  await page.getByRole("button", { name: "Save to revisit" }).click();
+  await expect(page.getByRole("button", { name: "Saved to revisit" })).toBeVisible();
   const words = page.locator("[data-recap-word]");
   expect(await words.count()).toBeGreaterThanOrEqual(3);
   await expect(page.getByText("AI suggestion").first()).toBeVisible();
@@ -195,14 +198,17 @@ test("a learner sets up, talks, saves a word and leaves no stars", async ({ page
   await phoneCheck(page);
 
   await page.goto("/danh-van/review");
-  await expect(page.locator("section.ami-card p[lang=vi]").first()).toHaveText("sữa");
+  await expect(page.locator("section.ami-card p[lang=vi]").filter({ hasText: "sữa" })).toBeVisible();
   await page.goto("/learn");
   await expect(page.getByText(/of 3 stars/)).toHaveCount(0);
 
   await page.goto("/practice/tutor");
+  await expect(page.getByRole("heading", { name: "Saved to revisit" })).toBeVisible();
   await page.getByText(/^Vietnamese Café ·/).click();
   await button(page, "Delete transcript").click();
   await expect(page.getByRole("heading", { name: "Saved transcripts" })).toHaveCount(0);
+  await button(page, "Delete all saved practice").click();
+  await expect(page.getByRole("heading", { name: "Saved to revisit" })).toHaveCount(0);
 });
 
 test("a denied microphone falls back to typing", async ({ page }) => {
@@ -294,6 +300,7 @@ test("a finished lesson leads to lesson practice", async ({ page }) => {
     for (const word of ["Xin", "chào"]) await button(page, new RegExp(`^${word}`, "i")).click();
     await button(page, "Check").click();
   }
+  await expect(page.getByRole("link", { name: "Use this lesson in conversation" })).toBeVisible();
   await page.getByRole("link", { name: "Practice with your tutor" }).click();
   await page.getByRole("link", { name: "Choose a conversation" }).click();
   await expect(page.getByLabel("Lesson to practice")).toHaveValue("u1-l01");

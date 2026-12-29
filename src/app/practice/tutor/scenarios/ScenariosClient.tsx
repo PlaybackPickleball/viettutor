@@ -45,6 +45,13 @@ export function ScenariosClient() {
       setFromLesson(asked.id);
       setPicked(scenarioById("lesson")!);
     }
+    const params = new URLSearchParams(window.location.search);
+    const offer = scenarioById(params.get("offer"));
+    if (offer && offer.id !== "lesson") {
+      setPicked(offer);
+      const wanted = params.get("role");
+      if (wanted && offer.roles?.includes(wanted as TranslateContext)) setRole(wanted as TranslateContext);
+    }
   }, []);
 
   const back = fromLesson ? `/practice/tutor?lesson=${fromLesson}` : "/practice/tutor";

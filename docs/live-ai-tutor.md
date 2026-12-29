@@ -23,7 +23,7 @@ The AI Live Tutor holds a real-time voice conversation over the OpenAI Realtime 
 | `LIVE_TUTOR_DAILY_BUDGET_USD` | `3` | Global USD budget per UTC day. |
 | `LIVE_TUTOR_MONTHLY_BUDGET_USD` | `25` | Global USD budget per UTC month. |
 | `LIVE_TUTOR_RESERVE_USD_PER_MINUTE` | `0.10` mini, `0.40` full | Amount reserved per minute of a session. |
-| `LIVE_TUTOR_SILENCE_MS` | `1800` | Pause before the tutor answers (500–5000; 75% of this for Conversational). |
+| `LIVE_TUTOR_SILENCE_MS` | `1800` | Kept for configuration checks. Hands-free calls now use semantic turn detection, which waits through a mid-sentence pause. |
 
 Any invalid value disables the tutor. Run `npm run build` to apply `migrations/005_live_tutor.sql`.
 
@@ -56,4 +56,10 @@ That background task lasts only as long as the host keeps the function running. 
 
 Captions come from the Realtime session. Show translation uses the course dictionary when the line matches; otherwise it asks the same session for a silent text answer, only while translation is on. The recap is one more silent answer from the same session, returned through a required tool call that points at numbered transcript lines. Both count toward that session’s cost. The provider often reports no input tokens for these silent answers, so the ledger counts at least 300 per translation and 2,000 per recap. Corrections and the goal result appear only when they quote the learner’s captions.
 
-Recap audio uses the course recording when one exists, otherwise the device’s built-in voice.
+Recap audio uses the course recording when one exists, otherwise the device’s built-in voice. During a conversation and on the recap, each line can be replayed at normal or slower speed. Captured clips stay in memory for that recap only.
+
+## Learning memory
+
+Saved mistakes and useful phrases stay in this browser under `ami-lingua.live-tutor-memory.v1`. The learner chooses what to save. At the start of a later session the app sends at most two of those items, and the tutor weaves one or two into the conversation. The rest of the learner’s history stays out of the session. Saved items can be deleted on the AI Live Tutor screen.
+
+The recap turns corrections into a short hear-then-type or hear-then-say exercise with one retry. Saving a correction also puts the better phrase into My Words for Review. The tutor does not award stars. AI suggestions stay labeled separately from course content.

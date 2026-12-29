@@ -6,6 +6,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LessonAction } from "@/components/lesson/LessonAction";
 import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { LocalMicRecorder } from "@/components/LocalMicRecorder";
+import { FixPractice } from "@/components/liveTutor/FixPractice";
+import { LineReplay } from "@/components/liveTutor/LineReplay";
 import { Icon } from "@/components/ui/Icon";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
 import {
@@ -18,6 +20,8 @@ import {
 } from "@/lib/liveTutor/browserStore";
 import { scenarioById } from "@/lib/liveTutor/catalog";
 import { courseEntry } from "@/lib/liveTutor/lessons";
+import { loadMemory, saveCorrection } from "@/lib/liveTutor/memory";
+import { lessonHref } from "@/lib/liveTutor/offers";
 import { clock } from "@/lib/liveTutor/protocol";
 import type { Recap, VocabSource } from "@/lib/liveTutor/recap";
 import { forgetTabPage } from "@/lib/nav/memory";
@@ -44,12 +48,16 @@ export function RecapClient() {
   const [repeating, setRepeating] = useState<string | null>(null);
   const [audioFailed, setAudioFailed] = useState<string | null>(null);
   const [transcriptId, setTranscriptId] = useState<string | null>(null);
+  const [remembered, setRemembered] = useState<Set<string>>(new Set());
   const run = useRef(0);
 
   useEffect(() => {
     const r = heldRecap();
     setRecap(r);
-    if (r) setSaved(new Set(r.words.filter((w) => findVocabByExpression(w.vi)).map((w) => w.vi)));
+    if (r) {
+      setSaved(new Set(r.words.filter((w) => findVocabByExpression(w.vi)).map((w) => w.vi)));
+      setRemembered(new Set(loadMemory().map((item) => item.better)));
+    }
     window.setTimeout(() => forgetTabPage("/practice/tutor/recap"), 0);
     return () => {
       run.current += 1;
@@ -195,6 +203,25 @@ export function RecapClient() {
                   </p>
                   <p className="mt-1 text-sm text-ink/80">{c.why}</p>
                   {tools(c.better, courseEntry(c.better)?.nativePath ?? null)}
+                  <FixPractice
+                    correction={c}
+                    saved={remembered.has(c.better)}
+                    onSave={() => {
+                      saveCorrection(c, recap.setup.scenario, recap.setup.lessonId);
+                      saveTutorWord(
+                        {
+                          vi: c.better,
+                          en: c.why,
+                          source: "ai",
+                          nativePath: courseEntry(c.better)?.nativePath ?? null,
+                          example: c.said,
+                        },
+                        recap.setup,
+                      );
+                      setRemembered((s) => new Set(s).add(c.better));
+                      setSaved((s) => new Set(s).add(c.better));
+                    }}
+                  />
                 </li>
               ))}
             </ul>
@@ -266,7 +293,24 @@ export function RecapClient() {
             >
               {transcriptId ? "Delete transcript" : "Save transcript"}
             </button>
+            <ol className="mt-3 space-y-2">
+              {recap.transcript.map((line, i) => (
+                <li key={`${line.who}-${i}`}>
+                  <p className="text-[0.7rem] font-semibold text-ink/75">{line.who === "tutor" ? "Tutor" : "You"}</p>
+                  <p className="text-sm text-ink" lang="vi">
+                    {line.text}
+                  </p>
+                  <LineReplay id={line.id} text={line.text} />
+                </li>
+              ))}
+            </ol>
           </section>
+        ) : null}
+
+        {recap.setup.lessonId ? (
+          <Link href={lessonHref(recap.setup.lessonId)} className="text-link">
+            Back to this lesson
+          </Link>
         ) : null}
       </div>
 

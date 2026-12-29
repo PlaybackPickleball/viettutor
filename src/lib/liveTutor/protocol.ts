@@ -1,5 +1,6 @@
-/** Roughly 30 seconds of speech plus text. Caps what one response can cost. */
+/** Caps what one response can cost. Conversation replies stay shorter than recap answers. */
 export const MAX_RESPONSE_TOKENS = 1200;
+export const CONVERSATION_MAX_TOKENS = 420;
 
 export type TutorErrorCode =
   | "disabled"

@@ -15,6 +15,7 @@ import {
   type SavedTranscript,
   type TutorPrefs,
 } from "@/lib/liveTutor/browserStore";
+import { clearMemory, deleteMemoryItem, loadMemory, type MemoryItem } from "@/lib/liveTutor/memory";
 import { CORRECTIONS, LEVELS, TUTORS } from "@/lib/liveTutor/catalog";
 import { tutorRequest } from "@/lib/liveTutor/client";
 import { practiceLesson } from "@/lib/liveTutor/lessons";
@@ -24,10 +25,12 @@ export function TutorSetupClient() {
   const [prefs, setPrefs] = useState<TutorPrefs | null>(null);
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedTranscript[]>([]);
+  const [memory, setMemory] = useState<MemoryItem[]>([]);
 
   useEffect(() => {
     setPrefs(loadPrefs());
     setSaved(loadTranscripts());
+    setMemory(loadMemory());
     setLessonId(practiceLesson(new URLSearchParams(window.location.search).get("lesson"))?.id ?? null);
   }, []);
 
@@ -88,6 +91,44 @@ export function TutorSetupClient() {
               </Link>
             </div>
           </>
+        ) : null}
+
+        {memory.length ? (
+          <section aria-labelledby="saved-memory">
+            <h2 className="font-display text-base text-ink" id="saved-memory">
+              Saved to revisit
+            </h2>
+            <p className="mt-0.5 text-xs text-ink/75">
+              These stay on this device. A later conversation may practice one or two of them.
+            </p>
+            <ul className="mt-2 space-y-2">
+              {memory.map((item) => (
+                <li key={item.id} className="ami-card px-4 py-2">
+                  <p className="text-sm font-semibold text-ink" lang="vi">
+                    {item.better}
+                  </p>
+                  {item.said ? (
+                    <p className="text-xs text-ink/75">
+                      You said: <span lang="vi">{item.said}</span>
+                    </p>
+                  ) : null}
+                  <button type="button" className="text-link" onClick={() => setMemory(deleteMemoryItem(item.id))}>
+                    Delete this item
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className="text-link mt-2"
+              onClick={() => {
+                clearMemory();
+                setMemory([]);
+              }}
+            >
+              Delete all saved practice
+            </button>
+          </section>
         ) : null}
 
         {saved.length ? (
