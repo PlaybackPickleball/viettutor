@@ -1,12 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { StampEarned } from "@/components/learn/StampEarned";
 import { HeroArt } from "@/components/ui/HeroArt";
+import { Icon } from "@/components/ui/Icon";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Stars } from "@/components/ui/Stars";
 import { loadAdventureMap, mapPositions, type Chapter } from "@/lib/learn/adventureMap";
 import type { StarCount } from "@/lib/learn/stars";
+import { practiceLesson } from "@/lib/liveTutor/lessons";
 
 type Props = {
   /** The lesson's id on the journey map, to show its chapter. */
@@ -55,6 +58,16 @@ export function LessonResult({ lessonId, stars = null, best = null, improved = f
           </p>
           <ProgressBar value={chapter.completed} total={chapter.total} />
         </div>
+      ) : null}
+      {practiceLesson(lessonId) ? (
+        <Link
+          href={`/practice/tutor?lesson=${lessonId}`}
+          className="ami-card flex min-h-14 items-center gap-3 px-4 py-3 text-sm font-semibold text-ink hover:bg-soft/60"
+        >
+          <Icon name="mic" className="text-coral-ink" />
+          <span className="flex-1">Practice with your tutor</span>
+          <Icon name="right" size={18} className="text-ink/60" />
+        </Link>
       ) : null}
       <StampEarned />
     </div>

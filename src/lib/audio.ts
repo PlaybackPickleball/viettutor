@@ -14,6 +14,8 @@ type SpeakOpts = {
   nativePath?: string | null;
   /** Default true when nativePath is set. */
   preferNative?: boolean;
+  /** Without a recording, use the device voice and skip the paid cloud voice. */
+  deviceVoice?: boolean;
 };
 
 let cloudAudio: HTMLAudioElement | null = null;
@@ -250,6 +252,10 @@ export async function speakVietnamese(text: string, opts?: SpeakOpts): Promise<v
   }
 
   if (trimmed) {
+    if (opts?.deviceVoice) {
+      stopCloudAudio();
+      return speakWithWebSpeech(trimmed, opts);
+    }
     try {
       const ok = await speakWithCloudTts(trimmed, opts);
       if (ok) return;

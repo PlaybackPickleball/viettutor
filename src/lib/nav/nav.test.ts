@@ -30,6 +30,7 @@ describe("tabs", () => {
     expect(tabForPath("/vocab")).toBe("practice");
     expect(tabForPath("/vocab/pack/u4-l01")).toBe("learn");
     expect(tabForPath("/studio/a/hear")).toBe("practice");
+    expect(tabForPath("/practice/tutor")).toBe("practice");
     expect(tabForPath("/sing/my/new")).toBe("karaoke");
     expect(tabForPath("/profile")).toBeNull();
   });
@@ -41,6 +42,7 @@ describe("tabs", () => {
       "/danh-van/review",
       "/sing/my/abc",
       "/sing/hat-mua",
+      "/practice/tutor/live",
     ])
       expect(isImmersive(path), path).toBe(true);
     for (const path of [
@@ -52,6 +54,8 @@ describe("tabs", () => {
       "/sing",
       "/sing/my",
       "/sing/admin",
+      "/practice/tutor",
+      "/practice/tutor/recap",
     ])
       expect(isImmersive(path), path).toBe(false);
   });

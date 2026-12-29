@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { TutorImage } from "@/components/liveTutor/TutorPortrait";
 import { AppHeader } from "@/components/nav/AppHeader";
 import { HeroArt } from "@/components/ui/HeroArt";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -102,6 +103,26 @@ export function PracticeHubClient() {
             Start review
           </Link>
         ) : null}
+      </section>
+
+      <section className="ami-card mt-3 px-4 py-4" aria-labelledby="tutor-heading">
+        <div className="flex items-center gap-3.5">
+          <TutorImage tutor="female" className="h-16 w-16 rounded-full" />
+          <div className="min-w-0 flex-1">
+            <span className="pill-coral">Pilot</span>
+            <h2 className="mt-1.5 font-display text-lg text-ink" id="tutor-heading">
+              AI Live Tutor
+            </h2>
+            <p className="text-sm text-ink/75">Talk with a patient tutor in everyday Vietnamese.</p>
+          </div>
+        </div>
+        <Link
+          href="/practice/tutor"
+          className={`${state && due === 0 ? "teacher-btn-primary" : "teacher-btn-secondary"} mt-3 w-full`}
+        >
+          <Icon name="mic" size={18} />
+          Talk with your tutor
+        </Link>
       </section>
 
       <section className="mt-5" aria-labelledby="skills-heading">

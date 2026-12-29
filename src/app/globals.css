@@ -289,3 +289,141 @@ html[data-motion="reduce"] .tone-pitch-draw {
 html[data-motion="reduce"] .motion-only {
   display: none;
 }
+
+/* Live tutor portrait. Each state comes from the call's own events. */
+.tutor-portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(6.5rem, 20vh, 10rem);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: #e6efe6;
+  box-shadow: 0 0 0 3px #e6ddd1;
+  transition: box-shadow 0.3s ease;
+}
+
+.tutor-portrait[data-mood="idle"] img {
+  animation: tutor-breathe 4.5s ease-in-out infinite;
+}
+
+.tutor-portrait[data-mood="listening"] {
+  box-shadow: 0 0 0 4px #4e785e;
+}
+
+.tutor-portrait[data-mood="listening"]::after,
+.tutor-portrait[data-mood="speaking"]::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  border: 2px solid #4e785e;
+  opacity: 0;
+  animation: tutor-ring 1.8s ease-out infinite;
+}
+
+.tutor-portrait[data-mood="thinking"] {
+  box-shadow: 0 0 0 4px #d39a20;
+}
+
+.tutor-portrait[data-mood="thinking"] img {
+  animation: tutor-tilt 2.4s ease-in-out infinite;
+}
+
+.tutor-portrait[data-mood="speaking"] {
+  box-shadow: 0 0 0 4px #c84435;
+}
+
+.tutor-portrait[data-mood="speaking"]::after {
+  border-color: #c84435;
+  animation-duration: 1.2s;
+}
+
+.tutor-portrait[data-mood="speaking"] img {
+  animation: tutor-nod 1.6s ease-in-out infinite;
+}
+
+html[data-art="simple"] .tutor-portrait {
+  width: 5rem;
+  height: 5rem;
+}
+
+.tutor-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+}
+
+.tutor-bars i {
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  background: #c84435;
+  animation: tutor-bar 0.9s ease-in-out infinite;
+}
+
+.tutor-bars i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.tutor-bars i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.tutor-bars[data-mood="thinking"] i {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #b08018;
+  animation-name: tutor-dot;
+}
+
+@keyframes tutor-breathe {
+  50% {
+    transform: scale(1.012);
+  }
+}
+
+@keyframes tutor-ring {
+  0% {
+    transform: scale(0.97);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes tutor-tilt {
+  50% {
+    transform: rotate(-2deg);
+  }
+}
+
+@keyframes tutor-nod {
+  50% {
+    transform: translateY(1.5px) rotate(1deg);
+  }
+}
+
+@keyframes tutor-bar {
+  0%,
+  100% {
+    transform: scaleY(0.4);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes tutor-dot {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+html[data-motion="reduce"] .tutor-portrait::after {
+  animation: none !important;
+}

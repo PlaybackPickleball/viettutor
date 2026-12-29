@@ -49,6 +49,7 @@ const IMMERSIVE = [
   /^\/family-inbox\/m\//,
   /^\/hear-write$/,
   /^\/studio\//,
+  /^\/practice\/tutor\/live$/,
   /^\/sing\/my\/./,
   /^\/sing\/(?!my$|admin)[^/]+$/,
 ];

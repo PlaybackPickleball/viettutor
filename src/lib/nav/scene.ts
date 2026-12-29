@@ -3,6 +3,7 @@ import type { Scene } from "@/components/ui/HeroArt";
 /** Checked in order, so the narrower path comes first. */
 const SCENES: [RegExp, Scene | null][] = [
   [/^\/learn\/level/, "home"],
+  [/^\/practice\/tutor/, null],
   [/^\/(profile|settings|keyboard)/, null],
   [/^\/(danh-van\/review|vocab\/pack\/review)/, "practice"],
   [/^\/(scan|vocab\/pack)/, "translate"],
