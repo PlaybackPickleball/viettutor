@@ -50,7 +50,7 @@ let latest: Recap | null = null;
 export const holdRecap = (recap: Recap | null) => void (latest = recap);
 export const heldRecap = () => latest;
 
-export type SavedTranscript = { id: string; savedAt: string; title: string; lines: Recap["transcript"] };
+export type SavedTranscript = { id: string; savedAt: string; title: string; lines: { who: "tutor" | "learner"; text: string }[] };
 
 export function loadTranscripts(): SavedTranscript[] {
   try {
@@ -62,7 +62,12 @@ export function loadTranscripts(): SavedTranscript[] {
 }
 
 export function saveTranscript(title: string, lines: Recap["transcript"]): SavedTranscript {
-  const entry = { id: `t${Date.now()}`, savedAt: new Date().toISOString(), title, lines };
+  const entry = {
+    id: `t${Date.now()}`,
+    savedAt: new Date().toISOString(),
+    title,
+    lines: lines.map(({ who, text }) => ({ who, text })),
+  };
   localStorage.setItem(TRANSCRIPTS_KEY, JSON.stringify([entry, ...loadTranscripts()].slice(0, 20)));
   return entry;
 }

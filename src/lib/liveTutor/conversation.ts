@@ -185,7 +185,7 @@ export function commandText(command: Command, line: string | null, learnerSelf?:
         : "REPEAT_SLOWLY: Say your last Vietnamese sentence again once, slowly, in short chunks.";
     }
     case "HINT":
-      return `HINT: Act as the language teacher now. Think of a reply for the learner, where ${self} means "I". Say only its first two or three Vietnamese words, as the start of a statement, and stop. Do not ask a question.${asked}`;
+      return `HINT: Act as the language teacher now. Think of a reply for the learner, where ${self} means "I". Say a useful starter of three to five Vietnamese words from that reply, and stop. Do not stop at dạ, ừ, or a pronoun alone. Do not ask a question.${asked}`;
     case "FULL_ANSWER":
       return `FULL_ANSWER: You are now the language teacher. Model one complete, natural Vietnamese reply for the learner to copy, where ${self} means "I", then briefly ask the learner to repeat it.${asked}`;
   }

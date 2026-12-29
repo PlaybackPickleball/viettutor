@@ -10,7 +10,10 @@ import { TutorNotice } from "@/components/liveTutor/TutorNotice";
 import { LivePortrait, TutorImage } from "@/components/liveTutor/TutorPortrait";
 import { Icon } from "@/components/ui/Icon";
 import { usePracticeClock } from "@/hooks/usePracticeClock";
+import { LineReplay } from "@/components/liveTutor/LineReplay";
 import { heldSetup, holdRecap } from "@/lib/liveTutor/browserStore";
+import { holdClips, rememberClip, type LineClip } from "@/lib/liveTutor/clips";
+import { revisitForSession } from "@/lib/liveTutor/memory";
 import { scenarioById, type SessionSetup } from "@/lib/liveTutor/catalog";
 import {
   EMPTY_CONVERSATION,
@@ -72,6 +75,11 @@ export function LiveTutorClient() {
   const subject = useRef<string | null>(null);
   const modeling = useRef(false);
   const captionsRef = useRef<HTMLOListElement>(null);
+  const clips = useRef<LineClip[]>([]);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const chunks = useRef<BlobPart[]>([]);
+  const recordingId = useRef<string | null>(null);
+  const recordingWho = useRef<LineClip["who"]>("learner");
 
   usePracticeClock(phase === "live");
 
@@ -84,6 +92,40 @@ export function LiveTutorClient() {
     convo.current = next;
     setTalk(next);
   }, []);
+
+  const stopClip = useCallback(() => {
+    const rec = recorder.current;
+    recorder.current = null;
+    if (rec && rec.state !== "inactive") rec.stop();
+  }, []);
+
+  const startClip = useCallback(
+    (id: string, who: LineClip["who"], stream: MediaStream | null) => {
+      stopClip();
+      if (!id || !stream || typeof MediaRecorder === "undefined") return;
+      try {
+        const rec = new MediaRecorder(stream);
+        chunks.current = [];
+        recordingId.current = id;
+        recordingWho.current = who;
+        rec.ondataavailable = (e) => {
+          if (e.data.size) chunks.current.push(e.data);
+        };
+        rec.onstop = () => {
+          const blob = new Blob(chunks.current, { type: rec.mimeType || "audio/webm" });
+          if (!blob.size || !recordingId.current) return;
+          const clip = { id: recordingId.current, who: recordingWho.current, url: URL.createObjectURL(blob) };
+          clips.current = [...clips.current.filter((c) => c.id !== clip.id), clip];
+          rememberClip(clip);
+        };
+        recorder.current = rec;
+        rec.start();
+      } catch {
+        recorder.current = null;
+      }
+    },
+    [stopClip],
+  );
 
   const teardown = useCallback(() => {
     const c = call.current;
@@ -145,6 +187,7 @@ export function LiveTutorClient() {
       }
       if (call.current !== c) return;
       void teardown();
+      holdClips(clips.current);
       holdRecap(buildRecap({ setup: s, seconds, captions: convo.current.captions, suggestion, endedBy }));
       router.replace("/practice/tutor/recap");
     },
@@ -183,12 +226,22 @@ export function LiveTutorClient() {
         }
       }
       if (next !== before) update(next);
+      if (e.type === "response.output_audio_transcript.delta" || e.type === "response.output_audio_transcript.done") {
+        const id = String(e.item_id ?? "");
+        if (id && recordingWho.current === "tutor") recordingId.current = id;
+      }
       if (e.type === "input_audio_buffer.speech_started") {
         subject.current = null;
         modeling.current = false;
         setHinted(false);
         setNote(null);
+        startClip(String(e.item_id ?? ""), "learner", call.current?.localStream() ?? null);
       }
+      if (e.type === "input_audio_buffer.speech_stopped") stopClip();
+      if (e.type === "output_audio_buffer.started") {
+        startClip(`tutor-${Date.now()}`, "tutor", call.current?.remoteStream() ?? null);
+      }
+      if (e.type === "output_audio_buffer.stopped" || e.type === "output_audio_buffer.cleared") stopClip();
       if (e.type === "error") {
         const kind = (e.error as { type?: string } | undefined)?.type;
         if (kind === "server_error" || kind === "insufficient_quota") void finish("dropped");
@@ -199,7 +252,7 @@ export function LiveTutorClient() {
         if (r?.status === "failed" && !r.metadata) setNote("The tutor missed that reply. Please say it again.");
       }
     },
-    [finish, update],
+    [finish, startClip, stopClip, update],
   );
 
   // English appears only while it is switched on.
@@ -270,7 +323,8 @@ export function LiveTutorClient() {
     inFlight.current = 0;
     subject.current = null;
     modeling.current = false;
-    const c = new TutorCall(s, mic, {
+    clips.current = [];
+    const c = new TutorCall(s, mic, revisitForSession(), {
       event: onEvent,
       dropped: () => void finish("dropped"),
       playbackBlocked: setBlockedAudio,
@@ -357,7 +411,8 @@ export function LiveTutorClient() {
           {!blocked ? (
             <p className="rounded-2xl bg-soft px-4 py-3 text-sm text-ink">
               <strong>This is an AI voice.</strong> When you start, your microphone turns on and what you say or type is
-              sent to OpenAI so the tutor can reply. ẤMi Viet doesn’t keep voice recordings.
+              sent to OpenAI so the tutor can reply. Replay clips stay on this device for this conversation and recap,
+              then disappear. ẤMi Viet doesn’t upload those clips.
             </p>
           ) : null}
         </div>
@@ -512,6 +567,7 @@ export function LiveTutorClient() {
                 {cap.en === undefined ? "Translating…" : cap.en || "Translation unavailable."}
               </p>
             ) : null}
+            {cap.done && cap.text ? <LineReplay id={cap.id} text={cap.text} /> : null}
           </li>
         ))}
       </ol>

@@ -14,7 +14,7 @@ export type Recap = {
   goalEvidence: string | null;
   corrections: Correction[];
   words: RecapWord[];
-  transcript: Pick<Caption, "who" | "text">[];
+  transcript: Pick<Caption, "id" | "who" | "text">[];
   endedBy: "learner" | "time" | "dropped";
 };
 
@@ -32,6 +32,17 @@ export function quotedFrom(quote: string, lines: string[]): boolean {
   if (q.length === 0) return false;
   const needle = ` ${q.join(" ")} `;
   return lines.some((line) => ` ${words(line).join(" ")} `.includes(needle));
+}
+
+/** Northern and Southern forms of the same everyday word are not mistakes. */
+function southernEquivalent(said: string, better: string): boolean {
+  const fold = (text: string) =>
+    phraseKey(text)
+      .replace(/\bkhông\b/g, "hông")
+      .replace(/\bnhé\b/g, "nha")
+      .replace(/\bmẹ\b/g, "má")
+      .replace(/\bbố\b/g, "ba");
+  return fold(said) === fold(better);
 }
 
 const str = (v: unknown, max: number) =>
@@ -74,7 +85,7 @@ export function recapRequest(setup: SessionSetup): string {
   return `You are reviewing a finished Vietnamese lesson for the learner. The numbered transcript follows. Fill in the save_recap tool.
 goal_reached: true if this happened across the LEARNER lines, even in simple or imperfect Vietnamese: ${GOAL_CHECKS[setup.scenario]}
 goal_line: the number of the LEARNER line that best shows this, or 0 if goal_reached is false.
-corrections: up to 3. Where a TUTOR reply corrects or rephrases the LEARNER line before it, give that LEARNER line's number, the TUTOR's own corrected Vietnamese phrase copied from that reply, and one short reason written in English. Add another LEARNER line only for an obvious Vietnamese mistake. Skip LEARNER lines that are entirely in English and correct Southern usage. Use [] when there are none.
+corrections: up to 3. Quote only words that appear in that LEARNER line. Where a TUTOR reply corrects or rephrases the LEARNER line before it, give that LEARNER line's number, the TUTOR's own corrected Vietnamese phrase copied from that reply, and one short reason written in English. Add another LEARNER line only for an obvious Vietnamese mistake such as a wrong classifier (cái for a drink that should be ly). Skip LEARNER lines that are entirely in English. Do not correct natural Southern usage such as hông, nha, má, or ly. Use [] when there are none.
 vocabulary: four useful Vietnamese words or short phrases of one to four words taken from the transcript, with English translations.
 No scores or percentages.`;
 }
@@ -147,7 +158,7 @@ export function buildRecap(args: {
   const scenario = scenarioById(args.setup.scenario)!;
   const lesson = practiceLesson(args.setup.lessonId);
   const approved = lesson ? lesson.items : scenario.vocabulary;
-  const transcript = args.captions.filter((c) => c.text.trim()).map(({ who, text }) => ({ who, text: text.trim() }));
+  const transcript = args.captions.filter((c) => c.text.trim()).map(({ id, who, text }) => ({ id, who, text: text.trim() }));
   const learner = transcript.filter((c) => c.who === "learner").map((c) => c.text);
   const lines = transcript.map((c) => c.text);
   const s = learner.length ? (args.suggestion ?? {}) : {};
@@ -162,9 +173,24 @@ export function buildRecap(args: {
     const why = str(c.why, 240);
     if (!said || !better || !why || phraseKey(said) === phraseKey(better)) continue;
     if (!quotedFrom(said, learner) || /\d+\s*%/.test(why)) continue;
+    if (southernEquivalent(said, better)) continue;
     if (corrections.some((x) => phraseKey(x.said) === phraseKey(said))) continue;
     corrections.push({ said, better, why });
     if (corrections.length === 3) break;
+  }
+  // The app keeps a drink-classifier mistake even when the live tutor missed it.
+  if (corrections.length < 3) {
+    for (let i = 0; i < transcript.length && corrections.length < 3; i += 1) {
+      const said = transcript[i]!;
+      if (said.who !== "learner") continue;
+      if (!/\bcái\b/i.test(said.text) || !/cà phê|trà|nước|sinh tố/i.test(said.text)) continue;
+      if (corrections.some((c) => quotedFrom(c.said, [said.text]) || phraseKey(c.said) === phraseKey(said.text))) continue;
+      corrections.push({
+        said: said.text,
+        better: said.text.replace(/\bcái\b/i, "ly"),
+        why: "Drinks are counted with ly, not cái.",
+      });
+    }
   }
 
   const picked: RecapWord[] = [];

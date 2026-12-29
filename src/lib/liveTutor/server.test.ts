@@ -127,11 +127,13 @@ describe("configuration", () => {
   it("configures patient turn taking that the learner can interrupt", () => {
     const payload = sessionPayload(config(), SETUP, sessionContext(SETUP)!);
     expect(payload.audio.input.turn_detection).toMatchObject({
-      type: "server_vad",
-      silence_duration_ms: 1800,
+      type: "semantic_vad",
+      eagerness: "low",
       interrupt_response: true,
       create_response: true,
     });
+    expect(payload.max_output_tokens).toBe(420);
+    expect(payload.model).toBe("gpt-realtime-2.1-mini");
     expect(payload.tracing).toBeNull();
     const ptt = { ...SETUP, mode: "push_to_talk" as const, tutor: "male" as const };
     const manual = sessionPayload(config(), ptt, sessionContext(ptt)!);
