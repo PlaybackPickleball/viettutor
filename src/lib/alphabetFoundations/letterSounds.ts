@@ -6,6 +6,8 @@
  */
 
 import { alphabetNativePathForGrapheme } from "@/lib/alphabetAudio";
+import { detectToneId, resolveSequence, toneNameVi } from "@/lib/phonics/engine";
+import { getSyllableByWritten } from "@/lib/phonics/learningPath/syllables";
 import { vocabAudioPathForPackId } from "@/lib/vocabulary/audio";
 import { getChartLetter, type AlphabetChartLetter } from "./chart";
 import type { AudioReviewStatus } from "./groups";
@@ -75,6 +77,12 @@ const BLENDS: Record<string, { parts: string[]; word: string; meaningEn: string 
   y: { parts: ["lờ", "y"], word: "ly", meaningEn: "glass" },
 };
 
+/** The chart shows a tone step for A and B. Lessons keep ba, because tones come later. */
+const CHART_BLENDS: typeof BLENDS = {
+  a: { parts: ["bờ", "a"], word: "bá", meaningEn: "paternal aunt (regional)" },
+  b: { parts: ["bờ", "a"], word: "bá", meaningEn: "paternal aunt (regional)" },
+};
+
 function cue(text: string, nativePath: string | null): AlphabetCue {
   return {
     text,
@@ -105,22 +113,51 @@ function vowelSoundSharesNameClip(grapheme: string): boolean {
   );
 }
 
-export function letterSoundCue(grapheme: string): AlphabetCue | null {
+export function letterSoundCue(
+  grapheme: string,
+  opts?: { forChart?: boolean },
+): AlphabetCue | null {
   const letter = getChartLetter(grapheme);
   if (!letter?.danhVanSound) return null;
   // Consonant name clips say bê, xê, ca… never the blending sound.
   // A vowel clip may be reused only when the spoken name is the vowel itself.
-  const nativePath = vowelSoundSharesNameClip(grapheme)
-    ? alphabetNativePathForGrapheme(grapheme)
-    : null;
+  // The alphabet chart must not play those letter-name clips.
+  const nativePath =
+    !opts?.forChart && vowelSoundSharesNameClip(grapheme)
+      ? alphabetNativePathForGrapheme(grapheme)
+      : null;
   return cue(letter.danhVanSound, nativePath);
 }
 
-export function getLetterTeach(grapheme: string): LetterTeach | null {
+/**
+ * Chart spelling sequence from authored Southern Đánh Vần steps.
+ * Prefers the learning-path syllable, then a verified engine sequence.
+ * Does not invent a new blend; falls back to the chart parts and appends
+ * the tone name only when that syllable already carries a tone mark.
+ */
+export function spellingSequenceParts(word: string, fallbackParts: string[]): string[] {
+  const authored = getSyllableByWritten(word)?.sequence ?? null;
+  const resolved = authored ?? (detectToneId(word) === "ngang" ? null : resolveSequence(word));
+  if (resolved?.length) {
+    const utterances = resolved.map((step) => step.utterance);
+    if (utterances[utterances.length - 1] === word) {
+      return utterances.slice(0, -1);
+    }
+  }
+  const tone = detectToneId(word);
+  if (tone === "ngang") return fallbackParts;
+  const toneName = toneNameVi(tone);
+  return fallbackParts.includes(toneName) ? fallbackParts : [...fallbackParts, toneName];
+}
+
+export function getLetterTeach(
+  grapheme: string,
+  opts?: { forChart?: boolean },
+): LetterTeach | null {
   const letter = getChartLetter(grapheme);
-  const blend = BLENDS[grapheme];
+  const blend = (opts?.forChart ? CHART_BLENDS[grapheme] : undefined) ?? BLENDS[grapheme];
   const nameCue = letterNameCue(grapheme);
-  const soundCue = letterSoundCue(grapheme);
+  const soundCue = letterSoundCue(grapheme, opts);
   if (!letter || !blend || !nameCue || !soundCue) return null;
   return {
     letter,
@@ -128,16 +165,12 @@ export function getLetterTeach(grapheme: string): LetterTeach | null {
     soundCue,
     blend: {
       grapheme,
-      parts: blend.parts,
+      parts: spellingSequenceParts(blend.word, blend.parts),
       word: blend.word,
       meaningEn: blend.meaningEn,
       wordCue: wordCue(blend.word),
     },
   };
-}
-
-export function listLetterTeach(): LetterTeach[] {
-  return ALPHABET_TEACH_ORDER.map((g) => getLetterTeach(g)).filter((x): x is LetterTeach => Boolean(x));
 }
 
 const ALPHABET_TEACH_ORDER = [
@@ -171,6 +204,10 @@ const ALPHABET_TEACH_ORDER = [
   "x",
   "y",
 ] as const;
+
+export function listLetterTeach(): LetterTeach[] {
+  return ALPHABET_TEACH_ORDER.map((g) => getLetterTeach(g)).filter((x): x is LetterTeach => Boolean(x));
+}
 
 export const CONSONANT_NAME_SOUND: ReadonlyArray<{
   letter: string;
@@ -347,12 +384,12 @@ export function nameSoundPracticeForGroup(groupId: string): NameSoundQuestion[] 
   return questions;
 }
 
-export function cueForBlendPart(part: string): AlphabetCue {
+export function cueForBlendPart(part: string, opts?: { forChart?: boolean }): AlphabetCue {
   const asLetter = getChartLetter(part);
   if (asLetter?.kind === "vowel") {
-    return letterSoundCue(part) ?? cue(part, null);
+    return letterSoundCue(part, opts) ?? cue(part, null);
   }
   const consonant = CONSONANT_NAME_SOUND.find((row) => row.sound === part);
-  if (consonant) return letterSoundCue(consonant.letter) ?? cue(part, null);
+  if (consonant) return letterSoundCue(consonant.letter, opts) ?? cue(part, null);
   return cue(part, null);
 }

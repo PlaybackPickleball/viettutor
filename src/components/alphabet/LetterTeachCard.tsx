@@ -15,8 +15,18 @@ async function playCue(cue: AlphabetCue): Promise<void> {
   });
 }
 
-export function LetterTeachCard({ grapheme, plain = false }: { grapheme: string; /** No card frame, for use inside a lesson card. */ plain?: boolean }) {
-  const teach = getLetterTeach(grapheme);
+export function LetterTeachCard({
+  grapheme,
+  plain = false,
+  chartAudio = false,
+}: {
+  grapheme: string;
+  /** No card frame, for use inside a lesson card. */
+  plain?: boolean;
+  /** Alphabet chart: play đánh vần only; never offer the alphabet letter-name clip. */
+  chartAudio?: boolean;
+}) {
+  const teach = getLetterTeach(grapheme, { forChart: chartAudio });
   const [active, setActive] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,7 +57,7 @@ export function LetterTeachCard({ grapheme, plain = false }: { grapheme: string;
     try {
       for (const part of teach.blend.parts) {
         setActive(part);
-        await playCue(cueForBlendPart(part));
+        await playCue(cueForBlendPart(part, { forChart: chartAudio }));
       }
       setActive(teach.blend.word);
       // Whole word, not letter names joined together.
@@ -68,14 +78,25 @@ export function LetterTeachCard({ grapheme, plain = false }: { grapheme: string;
       </p>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <CueButton
-          label="Name"
-          labelVi="Tên chữ"
-          value={teach.nameCue.text}
-          active={active === "name"}
-          disabled={busy}
-          onPlay={() => run("name", teach.nameCue)}
-        />
+        {chartAudio ? (
+          <div className="rounded-2xl px-3 py-2">
+            <span className="block text-xs text-ink/75">
+              Name · <span lang="vi">Tên chữ</span>
+            </span>
+            <span className="font-display text-xl text-ink" lang="vi">
+              {teach.nameCue.text}
+            </span>
+          </div>
+        ) : (
+          <CueButton
+            label="Name"
+            labelVi="Tên chữ"
+            value={teach.nameCue.text}
+            active={active === "name"}
+            disabled={busy}
+            onPlay={() => run("name", teach.nameCue)}
+          />
+        )}
         <CueButton
           label="Sound"
           labelVi="Đánh vần"

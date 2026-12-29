@@ -7,6 +7,7 @@ import {
   letterSoundCue,
   listLetterTeach,
   nameSoundPracticeForGroup,
+  spellingSequenceParts,
 } from "./letterSounds";
 import {
   loadNameSoundProgress,
@@ -51,6 +52,28 @@ describe("letter names and spelling sounds", () => {
     expect(getLetterTeach("y")?.blend.word).toBe("ly");
     expect(getLetterTeach("b")?.blend.wordCue.nativePath).toContain("v006");
     expect(ALPHABET_CHART_LETTERS).toHaveLength(29);
+  });
+
+  it("puts the tone name into spelling sequences that carry an accent", () => {
+    expect(spellingSequenceParts("bá", ["bờ", "a"])).toEqual(["bờ", "a", "ba", "sắc"]);
+    expect(getLetterTeach("b", { forChart: true })?.blend.parts).toEqual(["bờ", "a", "ba", "sắc"]);
+    expect(getLetterTeach("a", { forChart: true })?.blend.parts).toEqual(["bờ", "a", "ba", "sắc"]);
+    expect(getLetterTeach("c")?.blend.parts).toEqual(["cờ", "a", "ca", "sắc"]);
+    expect(getLetterTeach("l")?.blend.parts).toEqual(["lờ", "a", "la", "sắc"]);
+    expect(getLetterTeach("g")?.blend.parts).toEqual(["gờ", "a", "ga", "huyền"]);
+    expect(getLetterTeach("v")?.blend.parts).toContain("huyền");
+    expect(getLetterTeach("m")?.blend.parts).toEqual(["mờ", "a"]);
+    expect(letterSoundCue("b", { forChart: true })?.nativePath).toBeNull();
+    expect(letterSoundCue("a", { forChart: true })?.nativePath).toBeNull();
+    expect(letterSoundCue("a")?.nativePath).toContain("/audio/vi/alphabet/");
+  });
+
+  it("keeps ba in the first lesson and its practice, where tones are not taught yet", () => {
+    expect(getLetterTeach("a")?.blend.parts).toEqual(["bờ", "a"]);
+    expect(getLetterTeach("b", { forChart: true })?.blend.word).toBe("bá");
+    const g1 = nameSoundPracticeForGroup("g1");
+    expect(g1.find((q) => q.kind === "blend")?.correctId).toBe("ba");
+    expect(g1.find((q) => q.kind === "type")?.cue.nativePath).toContain("v006");
   });
 
   it("does not ask sound questions that C/K or I/Y would make ambiguous", () => {

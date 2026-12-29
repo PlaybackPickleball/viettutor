@@ -5,14 +5,14 @@ import { LessonHeader } from "@/components/lesson/LessonHeader";
 import { AlphabetIntro } from "@/components/alphabet/AlphabetIntro";
 import { LetterTeachCard } from "@/components/alphabet/LetterTeachCard";
 import { speakVietnamese, stopSpeaking } from "@/lib/audio";
-import { letterNameCue } from "@/lib/alphabetFoundations/letterSounds";
+import { letterSoundCue } from "@/lib/alphabetFoundations/letterSounds";
 import { ALPHABET_CHART_LETTERS, ALPHABET_CONTEXT_DIGRAPHS } from "@/lib/alphabetFoundations/chart";
 import { markChartOpened } from "@/lib/alphabetFoundations/progress";
 import { browserStore } from "@/lib/experience/store";
 
 export function AlphabetChartClient() {
   const [active, setActive] = useState(ALPHABET_CHART_LETTERS[0]?.grapheme ?? "a");
-  const [nameError, setNameError] = useState<string | null>(null);
+  const [soundError, setSoundError] = useState<string | null>(null);
   const speakGen = useRef(0);
 
   useEffect(() => {
@@ -25,17 +25,16 @@ export function AlphabetChartClient() {
     const next = ALPHABET_CHART_LETTERS.find((l) => l.grapheme === grapheme);
     if (!next) return;
     setActive(grapheme);
-    setNameError(null);
+    setSoundError(null);
     const gen = ++speakGen.current;
     stopSpeaking();
-    const nameCue = letterNameCue(next.grapheme);
-    void speakVietnamese(nameCue?.text ?? next.letterNameVi, {
-      nativePath: nameCue?.nativePath ?? undefined,
-      preferNative: Boolean(nameCue?.nativePath),
+    const soundCue = letterSoundCue(next.grapheme, { forChart: true });
+    void speakVietnamese(soundCue?.text ?? next.danhVanSound ?? next.grapheme, {
+      preferNative: false,
     }).catch(() => {
       if (gen !== speakGen.current) return;
       stopSpeaking();
-      setNameError("Couldn’t speak the letter name. Tap the letter again, or use Listen for the sound.");
+      setSoundError("The audio didn’t play. Tap the letter to try again.");
     });
   }
 
@@ -43,7 +42,7 @@ export function AlphabetChartClient() {
     <div className="studio-shell animate-riseIn overflow-x-clip">
       <LessonHeader backHref="/alphabet" backLabel="Alphabet" title="29 letters" titleVi="Bảng chữ cái" />
       <p className="mb-4 text-sm text-ink/80">
-        Each letter has a name and a reading sound. Tap a letter to hear its name.
+        Each letter has a name and a đánh vần sound. Tap a letter to hear its đánh vần sound.
       </p>
 
       <div className="overflow-hidden rounded-2xl ring-1 ring-rule">
@@ -84,10 +83,10 @@ export function AlphabetChartClient() {
         </div>
       </div>
 
-      <LetterTeachCard grapheme={letter.grapheme} />
-      {nameError ? (
+      <LetterTeachCard grapheme={letter.grapheme} chartAudio />
+      {soundError ? (
         <p className="mt-3 text-sm text-coral-ink" role="alert">
-          {nameError}
+          {soundError}
         </p>
       ) : null}
 
