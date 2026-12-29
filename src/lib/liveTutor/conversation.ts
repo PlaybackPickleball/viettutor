@@ -1,0 +1,126 @@
+/** What the live screen knows about the call, built only from Realtime session events. */
+
+export type TutorMood = "idle" | "listening" | "thinking" | "speaking";
+
+export type Caption = {
+  id: string;
+  who: "learner" | "tutor";
+  text: string;
+  done: boolean;
+  en?: string;
+};
+
+export type Conversation = {
+  mood: TutorMood;
+  captions: Caption[];
+  responding: string | null;
+  playing: boolean;
+  replies: number;
+};
+
+export type RtEvent = { type: string; [key: string]: unknown };
+
+export const EMPTY_CONVERSATION: Conversation = {
+  mood: "idle",
+  captions: [],
+  responding: null,
+  playing: false,
+  replies: 0,
+};
+
+type Resp = { id?: string; conversation_id?: string | null; status?: string; metadata?: Record<string, string> | null };
+
+export function sideTopic(event: RtEvent): { topic: string; ref?: string } | null {
+  const r = event.response as Resp | undefined;
+  if (!r?.metadata?.topic) return null;
+  return { topic: r.metadata.topic, ref: r.metadata.ref };
+}
+
+export function upsertCaption(captions: Caption[], id: string, who: Caption["who"], patch: Partial<Caption>): Caption[] {
+  const at = captions.findIndex((c) => c.id === id);
+  if (at < 0) return [...captions, { id, who, text: "", done: false, ...patch }];
+  return captions.map((c, i) => (i === at ? { ...c, ...patch } : c));
+}
+
+function append(captions: Caption[], id: string, who: Caption["who"], delta: string): Caption[] {
+  const before = captions.find((c) => c.id === id)?.text ?? "";
+  return upsertCaption(captions, id, who, { text: before + delta });
+}
+
+export function reduceConversation(state: Conversation, e: RtEvent): Conversation {
+  const item = String(e.item_id ?? "");
+  const text = (key: string) => String(e[key] ?? "");
+  switch (e.type) {
+    case "input_audio_buffer.speech_started":
+      return {
+        ...state,
+        mood: "listening",
+        playing: false,
+        captions: upsertCaption(state.captions, item, "learner", {}),
+      };
+    case "input_audio_buffer.speech_stopped":
+      return { ...state, mood: "thinking" };
+    case "input_audio_buffer.committed":
+      return {
+        ...state,
+        mood: state.mood === "speaking" ? state.mood : "thinking",
+        captions: upsertCaption(state.captions, item, "learner", {}),
+      };
+    case "conversation.item.input_audio_transcription.delta":
+      return { ...state, captions: append(state.captions, item, "learner", text("delta")) };
+    case "conversation.item.input_audio_transcription.completed":
+      return {
+        ...state,
+        captions: upsertCaption(state.captions, item, "learner", { text: text("transcript").trim(), done: true }),
+      };
+    case "conversation.item.input_audio_transcription.failed":
+      return { ...state, captions: upsertCaption(state.captions, item, "learner", { text: "", done: true }) };
+    case "response.created": {
+      if (sideTopic(e)) return state;
+      const r = e.response as Resp | undefined;
+      return { ...state, responding: r?.id ?? "", mood: state.mood === "listening" ? "listening" : "thinking" };
+    }
+    case "output_audio_buffer.started":
+      return { ...state, playing: true, mood: "speaking" };
+    case "output_audio_buffer.stopped":
+    case "output_audio_buffer.cleared":
+      return {
+        ...state,
+        playing: false,
+        mood: state.mood === "listening" ? "listening" : state.responding !== null ? "thinking" : "idle",
+      };
+    case "response.output_audio_transcript.delta":
+      return { ...state, captions: append(state.captions, item, "tutor", text("delta")) };
+    case "response.output_audio_transcript.done":
+      return {
+        ...state,
+        captions: upsertCaption(state.captions, item, "tutor", { text: text("transcript").trim(), done: true }),
+      };
+    case "response.done": {
+      if (sideTopic(e)) return state;
+      const r = e.response as Resp | undefined;
+      const cancelled = r?.status === "cancelled";
+      const playing = cancelled ? false : state.playing;
+      const mood: TutorMood = state.mood === "listening" ? "listening" : playing ? "speaking" : "idle";
+      return {
+        ...state,
+        responding: null,
+        playing,
+        mood,
+        replies: state.replies + (r?.status === "completed" ? 1 : 0),
+      };
+    }
+    default:
+      return state;
+  }
+}
+
+export function visibleCaptions(state: Conversation): Caption[] {
+  return state.captions.filter((c) => c.text.trim());
+}
+
+/** The JSON a side response produced. */
+export function responseText(event: RtEvent): string {
+  const output = (event.response as { output?: { content?: { text?: string }[] }[] } | undefined)?.output ?? [];
+  return output.flatMap((o) => o.content ?? []).map((c) => c.text ?? "").join("");
+}

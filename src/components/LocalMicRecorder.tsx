@@ -7,12 +7,14 @@ type Props = {
   label?: string;
   /** Fired after a non-empty local take is saved (never uploaded). */
   onRecorded?: () => void;
+  /** Keeps these buttons secondary when another control is the screen's main action. */
+  quiet?: boolean;
 };
 
 /**
  * Private mic take: MediaRecorder → local blob URL playback. Never uploaded.
  */
-export function LocalMicRecorder({ disabled, label = "Record yourself", onRecorded }: Props) {
+export function LocalMicRecorder({ disabled, label = "Record yourself", onRecorded, quiet = false }: Props) {
   const [recording, setRecording] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,14 +75,14 @@ export function LocalMicRecorder({ disabled, label = "Record yourself", onRecord
         {!recording ? (
           <button
             type="button"
-            className="teacher-btn-amber py-2 text-sm"
+            className={`${quiet ? "teacher-btn-secondary" : "teacher-btn-amber"} py-2 text-sm`}
             disabled={disabled}
             onClick={() => void start()}
           >
             Start recording
           </button>
         ) : (
-          <button type="button" className="teacher-btn-primary py-2 text-sm" onClick={stop}>
+          <button type="button" className={`${quiet ? "teacher-btn-secondary" : "teacher-btn-primary"} py-2 text-sm`} onClick={stop}>
             Stop
           </button>
         )}

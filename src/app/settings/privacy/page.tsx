@@ -11,6 +11,10 @@ const STAYS = [
     "Your voice in lessons",
     "Recordings you make to compare by ear play back on this device and are not uploaded.",
   ],
+  [
+    "AI Live Tutor transcripts",
+    "Transcripts stay in this browser only if you choose to save them. You can delete them on the AI Live Tutor screen.",
+  ],
   ["Your songs", "Music you add to My songs is stored on this device."],
   ["Family Inbox", "The family is made up. Your replies are practice and nobody receives them."],
 ];
@@ -34,6 +38,10 @@ const SENT = [
     "The part of the photo you select, and words you ask about, are sent to be read and explained. If that isn’t available, the photo is read on this device.",
   ],
   ["Microphone in Translate", "Your browser turns speech into text, and may use its own online service."],
+  [
+    "AI Live Tutor",
+    "After you start a conversation, your microphone audio or typed replies go to OpenAI, which creates the tutor’s AI voice, captions and recap. We also send your chosen tutor settings, conversation and lesson words. ẤMi Viet doesn’t record your voice. Our server keeps your pilot access and the time and cost of each conversation.",
+  ],
   ["Word lessons", "Results are also sent to the app’s server. It keeps them only for signed-in accounts."],
 ];
 
